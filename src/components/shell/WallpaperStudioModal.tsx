@@ -150,3 +150,4 @@ export const WallpaperStudioModal: React.FC<WallpaperStudioModalProps> = ({
     </div>
   );
 };
+

@@ -44,3 +44,4 @@ export const CadenceLogo: React.FC<CadenceLogoProps> = ({
     </svg>
   );
 };
+

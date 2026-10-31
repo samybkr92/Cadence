@@ -38,3 +38,4 @@ export const DitheredWallpaper: React.FC<DitheredWallpaperProps> = ({ wallpaperI
     />
   );
 };
+

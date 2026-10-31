@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 
+export const dynamic = 'force-dynamic';
+
 const MODEL_MAP: Record<string, keyof typeof prisma> = {
   todos: 'todoTask',
   habits: 'habit',
@@ -149,3 +151,4 @@ export async function DELETE(
     );
   }
 }
+

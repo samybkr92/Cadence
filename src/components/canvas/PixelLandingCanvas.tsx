@@ -131,3 +131,4 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = ({ isLightM
     />
   );
 };
+

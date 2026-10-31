@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     let pref = await prisma.userPreference.findUnique({
@@ -65,3 +67,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
