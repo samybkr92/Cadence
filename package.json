@@ -3,13 +3,13 @@
   "version": "1.0.0",
   "description": "CADENCE — Personal Operating System & Life Planner",
   "scripts": {
-    "dev": "next dev",
-    "build": "prisma generate && next build",
+    "dev": "node scripts/prepare-db.js && next dev",
+    "build": "node scripts/prepare-db.js && prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
-    "postinstall": "prisma generate",
-    "db:push": "prisma db push",
-    "db:generate": "prisma generate"
+    "postinstall": "node scripts/prepare-db.js && prisma generate",
+    "db:push": "node scripts/prepare-db.js && prisma db push",
+    "db:generate": "node scripts/prepare-db.js && prisma generate"
   },
   "repository": {
     "type": "git",
@@ -26,7 +26,7 @@
     "@prisma/client": "^6.4.1",
     "framer-motion": "^12.4.7",
     "lucide-react": "^0.460.0",
-    "next": "^15.1.7",
+    "next": "^15.3.9",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.1",

@@ -2,10 +2,21 @@ import { PrismaClient } from '@prisma/client';
 import path from 'path';
 import fs from 'fs';
 
-// Setup database URL with Vercel serverless /tmp fallback if using SQLite
+// Setup database URL with Vercel serverless /tmp fallback if using SQLite, or Supabase PostgreSQL
 function getDatabaseUrl(): string {
-  if (process.env.DATABASE_URL) {
-    return process.env.DATABASE_URL;
+  const env = process.env;
+  const postgresUrl =
+    env.POSTGRES_PRISMA_URL ||
+    env.POSTGRES_URL ||
+    env.SUPABASE_DATABASE_URL ||
+    env.DATABASE_URL;
+
+  if (postgresUrl && (postgresUrl.startsWith('postgresql://') || postgresUrl.startsWith('postgres://'))) {
+    return postgresUrl;
+  }
+
+  if (env.DATABASE_URL) {
+    return env.DATABASE_URL;
   }
 
   // If in Vercel environment and using SQLite, copy template DB to /tmp
