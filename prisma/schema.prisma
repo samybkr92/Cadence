@@ -1,0 +1,182 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./cadence.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model UserPreference {
+  id                String   @id @default("default_user")
+  wallpaperId       Int      @default(1)
+  landingPolarity   String   @default("dark") // "dark" | "light"
+  activeSplitName   String   @default("Push")
+  layoutConfigJson  String   @default("[]")   // Stores custom widget order, visibility & column spans
+  gym30DaysJson     String   @default("[]")   // 30-day array of "done" | "rest" | "missed" | "today"
+  updatedAt         DateTime @updatedAt
+}
+
+model TodoTask {
+  id               String   @id @default(cuid())
+  title            String
+  dueDate          String?
+  dayOfWeek        String   @default("Mon") // Mon..Sun
+  bucket           String   @default("Today") // "Today" | "Tomorrow" | "Next 7 days"
+  calendarDay      Int      @default(29)
+  category         String   @default("Work")
+  priority         String   @default("High") // "High" | "Medium" | "Low"
+  completed        Boolean  @default(false)
+  pomodorosLogged  Int      @default(0)
+  notes            String   @default("")
+  createdAt        DateTime @default(now())
+}
+
+model Habit {
+  id        String   @id @default(cuid())
+  name      String
+  daysJson  String   @default("[false,false,false,false,false,false,false]") // Mon-Sun booleans
+  streak    Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model PomodoroSession {
+  id           String   @id @default(cuid())
+  durationMins Int      @default(25)
+  mode         String   @default("FOCUS")
+  linkedModule String?  // "study" | "todo" | "skill"
+  linkedItemId String?
+  completedAt  DateTime @default(now())
+}
+
+model GymExercise {
+  id            String   @id @default(cuid())
+  splitName     String   @default("Push") // "Push" | "Pull" | "Legs" | custom
+  name          String
+  sets          Int      @default(4)
+  reps          String   @default("8-10")
+  weightLbs     Float    @default(135)
+  completedSets Int      @default(0)
+  createdAt     DateTime @default(now())
+}
+
+model MealItem {
+  id              String   @id @default(cuid())
+  dayOfWeek       String   @default("Mon")
+  slot            String   @default("Breakfast") // Breakfast | Lunch | Dinner | Snack
+  name            String
+  calories        Int      @default(0)
+  proteinG        Int      @default(0)
+  carbsG          Int      @default(0)
+  fatG            Int      @default(0)
+  ingredientsJson String   @default("[]")
+  createdAt       DateTime @default(now())
+}
+
+model GroceryItem {
+  id        String   @id @default(cuid())
+  name      String
+  category  String   @default("Produce")
+  quantity  String   @default("1 unit")
+  price     Float    @default(0)
+  checked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model StudySubject {
+  id          String   @id @default(cuid())
+  subject     String
+  examDate    String?
+  hoursLogged Float    @default(0)
+  targetHours Float    @default(30)
+  topicsJson  String   @default("[]") // Array of { id, title, status: "Todo" | "Review" | "Mastered" }
+  createdAt   DateTime @default(now())
+}
+
+model SkillRoadmap {
+  id             String   @id @default(cuid())
+  name           String
+  type           String   @default("Certification") // "Certification" | "Skill"
+  targetDate     String?
+  progressPct    Int      @default(0)
+  milestonesJson String   @default("[]") // Array of { id, title, done }
+  createdAt      DateTime @default(now())
+}
+
+model BookItem {
+  id          String   @id @default(cuid())
+  title       String
+  author      String   @default("")
+  status      String   @default("Reading") // "Reading" | "Queued" | "Completed"
+  currentPage Int      @default(0)
+  totalPages  Int      @default(300)
+  notes       String   @default("")
+  createdAt   DateTime @default(now())
+}
+
+model MovieItem {
+  id        String   @id @default(cuid())
+  title     String
+  genre     String   @default("Film")
+  status    String   @default("Watchlist") // "Watchlist" | "Watching" | "Watched"
+  rating    Int      @default(5)
+  createdAt DateTime @default(now())
+}
+
+model FinanceTransaction {
+  id        String   @id @default(cuid())
+  title     String
+  amount    Float
+  type      String   @default("expense") // "income" | "expense"
+  category  String   @default("Lifestyle") // Housing | Groceries | Gym & Health | Studies | Lifestyle | Income
+  date      String
+  createdAt DateTime @default(now())
+}
+
+model WishlistItem {
+  id          String   @id @default(cuid())
+  name        String
+  category    String   @default("Gear")
+  priority    String   @default("High")
+  price       Float
+  savedAmount Float    @default(0)
+  purchased   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model MonthlyGoal {
+  id           String   @id @default(cuid())
+  title        String
+  category     String   @default("Personal")
+  currentValue Float    @default(0)
+  targetValue  Float    @default(10)
+  unit         String   @default("units")
+  createdAt    DateTime @default(now())
+}
+
+model FuturePlan {
+  id             String   @id @default(cuid())
+  title          String
+  horizon        String   @default("Next 6 Months") // "Next 6 Months" | "1-2 Years" | "3-5 Years"
+  progressPct    Int      @default(0)
+  milestonesJson String   @default("[]")
+  createdAt      DateTime @default(now())
+}
+
+model IdeaNote {
+  id        String   @id @default(cuid())
+  title     String
+  category  String   @default("Concept")
+  status    String   @default("Draft")
+  details   String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model Achievement {
+  id         String   @id @default(cuid())
+  title      String
+  category   String   @default("Milestone")
+  xp         Int      @default(500)
+  unlockedAt String
+  createdAt  DateTime @default(now())
+}

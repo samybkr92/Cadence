@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CADENCE — Personal Operating System</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --glass-bg: rgba(16, 17, 20, 0.76);
+      --glass-card: rgba(20, 21, 25, 0.84);
+      --glass-card-hover: rgba(28, 30, 36, 0.92);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --text-main: #f4f4f6;
+      --text-dim: #9ca3af;
+      --accent: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: #070709;
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-display-modern {
+      font-family: 'Syne', 'Inter', sans-serif;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .font-dot {
+      font-family: 'Silkscreen', 'JetBrains Mono', monospace;
+    }
+
+    /* Outer App Shell matching Screenshot 4 (Black Rounded Frame + Left Icon Rail + Frosted Glass) */
+    .cadence-shell {
+      border: 8px solid #050507;
+      border-radius: 30px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .cadence-card {
+      background: var(--glass-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 1.25rem;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .cadence-card:hover {
+      border-color: rgba(255, 255, 255, 0.26);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+    }
+
+    .cadence-subcard {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+    }
+
+    .cadence-input {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-radius: 11px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .cadence-input:focus {
+      border-color: #ffffff;
+      background: rgba(0, 0, 0, 0.7);
+    }
+
+    .cadence-input::placeholder {
+      color: rgba(255, 255, 255, 0.38);
+    }
+
+    .rail-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.55);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .rail-icon-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .rail-icon-btn.active {
+      color: #050507;
+      background: #ffffff;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+    }
+
+    .gym-pill {
+      height: 14px;
+      border-radius: 999px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .gym-pill.done { background-color: #ffffff; }
+    .gym-pill.rest { background-color: transparent; border: 1px dashed rgba(255,255,255,0.25); }
+    .gym-pill.today { background-color: transparent; border: 2px solid #3b82f6; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen select-none">
+
+  <!-- ========================================================================= -->
+  <!-- 1. INTERACTIVE PIXEL-SQUARE GRID LANDING PAGE                             -->
+  <!--    Small square pixel buttons that turn grey where the cursor moves       -->
+  <!-- ========================================================================= -->
+  <section id="landing-page" class="relative w-full h-screen overflow-hidden flex flex-col justify-between bg-[#050507]">
+    <!-- Interactive Pixel Matrix Canvas (Small square buttons reacting to cursor) -->
+    <canvas id="pixel-grid-canvas" class="absolute inset-0 w-full h-full pointer-events-auto z-0"></canvas>
+
+    <!-- Minimal Landing Top Bar -->
+    <header class="relative z-10 max-w-7xl w-full mx-auto px-6 pt-6 flex items-center justify-between pointer-events-none">
+      <div class="flex items-center gap-3 pointer-events-auto">
+        <!-- 8-Ray Geometric Star Logo -->
+        <div class="w-9 h-9 rounded-xl bg-black/80 border border-white/20 flex items-center justify-center">
+          <svg viewBox="0 0 100 100" class="w-5 h-5" fill="none">
+            <line x1="50" y1="10" x2="50" y2="39" stroke="#ffffff" stroke-width="6"/>
+            <line x1="50" y1="61" x2="50" y2="90" stroke="#ffffff" stroke-width="6"/>
+            <line x1="10" y1="50" x2="39" y2="50" stroke="#ffffff" stroke-width="6"/>
+            <line x1="61" y1="50" x2="90" y2="50" stroke="#ffffff" stroke-width="6"/>
+            <line x1="27" y1="27" x2="42" y2="42" stroke="#ffffff" stroke-width="6"/>
+            <line x1="27" y1="73" x2="42" y2="58" stroke="#ffffff" stroke-width="6"/>
+            <line x1="73" y1="73" x2="58" y2="58" stroke="#ffffff" stroke-width="6"/>
+            <line x1="73" y1="27" x2="49" y2="51" stroke="#ffffff" stroke-width="6"/>
+          </svg>
+        </div>
+        <span id="landing-brand-text" class="font-mono-tech text-xs tracking-[0.28em] uppercase text-white">CADENCE // OS</span>
+      </div>
+
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button onclick="toggleLandingPolarity()" id="landing-polarity-btn" class="px-3.5 py-1.5 rounded-full text-[11px] font-mono-tech bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md transition">
+          Grid: Black / Grey
+        </button>
+        <button onclick="enterWorkspace()" class="px-5 py-2 rounded-full text-xs font-semibold bg-white text-black hover:bg-neutral-200 transition">
+          Enter Workspace
+        </button>
+      </div>
+    </header>
+
+    <!-- Center Monumental Title + Old vs. New Self Visual Card -->
+    <div class="relative z-10 max-w-4xl w-full mx-auto px-6 my-auto text-center pointer-events-none space-y-6">
+      <!-- 8-Ray Geometric Star Emblem with Hairline Axis Crosshairs -->
+      <div class="mx-auto w-20 h-20 rounded-2xl bg-black/85 border border-white/20 flex items-center justify-center shadow-2xl">
+        <svg viewBox="0 0 200 200" class="w-16 h-16" fill="none">
+          <line x1="100" y1="0" x2="100" y2="200" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+          <line x1="0" y1="100" x2="200" y2="100" stroke="rgba(255,255,200,0.16)" stroke-width="1"/>
+          <line x1="0" y1="0" x2="200" y2="200" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+          <line x1="0" y1="200" x2="200" y2="0" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+          <line x1="100" y1="34" x2="100" y2="82" stroke="#ffffff" stroke-width="6.5"/>
+          <line x1="100" y1="118" x2="100" y2="166" stroke="#ffffff" stroke-width="6.5"/>
+          <line x1="34" y1="100" x2="82" y2="100" stroke="#ffffff" stroke-width="6.5"/>
+          <line x1="118" y1="100" x2="166" y2="100" stroke="#ffffff" stroke-width="6.5"/>
+          <line x1="62" y1="62" x2="86" y2="86" stroke="#ffffff" stroke-width="6.5"/>
+          <line x1="62" y1="138" x2="86" y2="114" stroke="#ffffff" stroke-width="6.5"/>
+          <line x1="138" y1="138" x2="114" y2="114" stroke="#ffffff" stroke-width="6.5"/>
+          <line x1="138" y1="62" x2="98" y2="102" stroke="#ffffff" stroke-width="6.5"/>
+        </svg>
+      </div>
+
+      <div class="space-y-2">
+        <h1 id="landing-main-title" class="font-display-modern font-extrabold text-5xl sm:text-7xl lg:text-8xl tracking-tighter leading-none text-white">
+          CADENCE
+        </h1>
+        <p id="landing-subtitle" class="font-mono-tech text-xs sm:text-sm tracking-[0.22em] uppercase text-neutral-400">
+          OLD VERSION OF YOU — TO — NEW VERSION OF YOU
+        </p>
+      </div>
+
+
+
+      <div class="pt-2 pointer-events-auto">
+        <button onclick="enterWorkspace()" class="px-8 py-3.5 rounded-full font-semibold text-sm bg-white text-black hover:scale-105 active:scale-95 transition shadow-[0_0_35px_rgba(255,255,255,0.35)]">
+          Launch Cadence Workspace
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Hint -->
+    <div class="relative z-10 text-center pb-5 pointer-events-none">
+      <span id="landing-footer-hint" class="font-mono-tech text-[11px] tracking-widest uppercase text-neutral-500">
+        MOVE CURSOR TO ILLUMINATE PIXEL MATRIX
+      </span>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 2. MAIN WORKSPACE SHELL (MATCHING SCREENSHOT 4: DITHERED WALLPAPER +      -->
+  <!--    BLACK ROUNDED FRAME + LEFT ICON RAIL + FROSTED GLASS BENTO)            -->
+  <!-- ========================================================================= -->
+  <div id="workspace-page" class="hidden relative min-h-screen w-full p-2 sm:p-4 lg:p-6 flex items-stretch justify-center">
+    <!-- Full-Bleed Procedural Dithered Pixel Wallpaper Canvas (50 Wallpapers) -->
+    <canvas id="wallpaper-bg-canvas" class="fixed inset-0 w-full h-full object-cover -z-10"></canvas>
+
+    <!-- Rounded Black-Framed Glass App Container (Exact Screenshot 4 Frame) -->
+    <div class="cadence-shell max-w-[1560px] w-full min-h-[calc(100vh-3rem)] flex flex-col md:flex-row">
+
+      <!-- LEFT VERTICAL BLACK ICON RAIL (Exact Screenshot 4 Left Bar) -->
+      <aside class="w-full md:w-16 bg-[#050507] border-b md:border-b-0 md:border-r border-white/10 px-3 py-3 md:py-5 flex md:flex-col items-center justify-between gap-2 shrink-0 z-20">
+        <!-- Top 8-Ray Cadence Star Icon -->
+        <button onclick="setWorkspaceSection('overview')" title="Cadence Overview" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+          <svg viewBox="0 0 100 100" class="w-5 h-5" fill="none">
+            <line x1="50" y1="10" x2="50" y2="39" stroke="#ffffff" stroke-width="6"/>
+            <line x1="50" y1="61" x2="50" y2="90" stroke="#ffffff" stroke-width="6"/>
+            <line x1="10" y1="50" x2="39" y2="50" stroke="#ffffff" stroke-width="6"/>
+            <line x1="61" y1="50" x2="90" y2="50" stroke="#ffffff" stroke-width="6"/>
+            <line x1="27" y1="27" x2="42" y2="42" stroke="#ffffff" stroke-width="6"/>
+            <line x1="27" y1="73" x2="42" y2="58" stroke="#ffffff" stroke-width="6"/>
+            <line x1="73" y1="73" x2="58" y2="58" stroke="#ffffff" stroke-width="6"/>
+            <line x1="73" y1="27" x2="49" y2="51" stroke="#ffffff" stroke-width="6"/>
+          </svg>
+        </button>
+
+        <!-- Center Navigation Icons -->
+        <div class="flex md:flex-col items-center gap-1.5 overflow-x-auto">
+          <button onclick="setWorkspaceSection('overview')" id="rail-btn-overview" class="rail-icon-btn active" title="All Modules Bento">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          </button>
+          <button onclick="setWorkspaceSection('daily')" id="rail-btn-daily" class="rail-icon-btn" title="To-Do, Habits, Pomodoro & Calendar">
+            <i data-lucide="check-square" class="w-4 h-4"></i>
+          </button>
+          <button onclick="setWorkspaceSection('gym')" id="rail-btn-gym" class="rail-icon-btn" title="Gym Program & 30-Day Split">
+            <i data-lucide="dumbbell" class="w-4 h-4"></i>
+          </button>
+          <button onclick="setWorkspaceSection('nutrition')" id="rail-btn-nutrition" class="rail-icon-btn" title="Meal Planner & Groceries">
+            <i data-lucide="utensils" class="w-4 h-4"></i>
+          </button>
+          <button onclick="setWorkspaceSection('growth')" id="rail-btn-growth" class="rail-icon-btn" title="Studies, Books & Certifications">
+            <i data-lucide="GraduationCap" class="w-4 h-4"></i>
+          </button>
+          <button onclick="setWorkspaceSection('finance')" id="rail-btn-finance" class="rail-icon-btn" title="Money Organizer & Wish List">
+            <i data-lucide="landmark" class="w-4 h-4"></i>
+          </button>
+          <button onclick="setWorkspaceSection('vision')" id="rail-btn-vision" class="rail-icon-btn" title="Monthly Goals, Future Plans, Ideas, Movies & Achievements">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Bottom Wallpaper & Landing Buttons -->
+        <div class="flex md:flex-col items-center gap-1.5">
+          <button onclick="toggleWallpaperDrawer(true)" class="rail-icon-btn" title="Choose from 50 Wallpapers & Colors">
+            <i data-lucide="palette" class="w-4 h-4"></i>
+          </button>
+          <button onclick="returnToLandingPage()" class="rail-icon-btn" title="Back to Interactive Pixel Landing Page">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </aside>
+
+      <!-- INNER GLASS WORKSPACE CONTENT -->
+      <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- Top Workspace Header -->
+        <header class="px-5 sm:px-8 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-black/30">
+          <div class="flex items-center gap-3">
+            <span class="font-display-modern font-bold text-lg tracking-tight text-white">CADENCE</span>
+            <span class="text-white/25">/</span>
+            <span id="active-section-label" class="font-mono-tech text-xs uppercase tracking-wider text-neutral-300">ALL MODULES</span>
+            <span id="active-wallpaper-badge" class="hidden sm:inline-block text-[11px] font-mono-tech px-2.5 py-0.5 rounded-full bg-white/10 text-neutral-200 border border-white/10">
+              BG #01: Golden Pixel Clouds
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="cycleWallpaperQuick(-1)" class="px-2.5 py-1.5 rounded-xl text-xs font-mono-tech bg-white/10 hover:bg-white/20 border border-white/15 transition" title="Previous Wallpaper">
+              Prev BG
+            </button>
+            <button onclick="cycleWallpaperQuick(1)" class="px-2.5 py-1.5 rounded-xl text-xs font-mono-tech bg-white/10 hover:bg-white/20 border border-white/15 transition" title="Next Wallpaper">
+              Next BG
+            </button>
+            <button onclick="toggleWallpaperDrawer(true)" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black hover:bg-neutral-200 transition">
+              50 Wallpapers & Colors
+            </button>
+            <button onclick="openBackupModal()" class="px-3 py-1.5 rounded-xl text-xs font-mono-tech bg-black/50 hover:bg-black/80 border border-white/15 text-neutral-300">
+              Data
+            </button>
+          </div>
+        </header>
+
+        <!-- Main Scrollable Bento Workspace -->
+        <main class="p-5 sm:p-8 space-y-6 flex-1 overflow-y-auto">
+
+          <!-- TOP WORKSPACE SUMMARY BAR -->
+          <div class="cadence-card p-5">
+            <div class="flex flex-col justify-between space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">PERSONAL EVOLUTION ENGINE</div>
+                  <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Your Workspace Starts Clean — Build Your Daily Cadence</h2>
+                </div>
+                <div class="text-right font-mono-tech">
+                  <span class="text-[10px] text-neutral-400 block">ACTIVE ITEMS</span>
+                  <span id="total-user-items-badge" class="text-lg font-bold text-white">0</span>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs font-mono-tech text-neutral-300">
+                  <span>COMPLETION & DISCIPLINE ALIGNMENT</span>
+                  <span id="evolution-score-label" class="text-white font-bold">0%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-black/50 border border-white/10 overflow-hidden">
+                  <div id="evolution-score-bar" class="h-full bg-white transition-all duration-300" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Quick Filter Pills -->
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                <button onclick="setWorkspaceSection('overview')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-tech bg-white/10 hover:bg-white/20">All 15 Modules</button>
+                <button onclick="setWorkspaceSection('daily')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-tech bg-white/10 hover:bg-white/20">To-Do, Habits & Calendar</button>
+                <button onclick="setWorkspaceSection('gym')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-tech bg-white/10 hover:bg-white/20">Gym & 30-Day Split</button>
+                <button onclick="setWorkspaceSection('nutrition')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-tech bg-white/10 hover:bg-white/20">Meals & Groceries</button>
+                <button onclick="setWorkspaceSection('growth')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-tech bg-white/10 hover:bg-white/20">Studies, Books & Certs</button>
+                <button onclick="setWorkspaceSection('finance')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-tech bg-white/10 hover:bg-white/20">Money & Wish List</button>
+                <button onclick="setWorkspaceSection('vision')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-tech bg-white/10 hover:bg-white/20">Goals, Future, Ideas & Movies</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- DYNAMIC 12-COLUMN BENTO GRID FOR ALL 15 MODULES -->
+          <div id="bento-modules-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"></div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 3. 50 WALLPAPERS & COLORS STUDIO DRAWER (DITHERED CLOUDS, MOTIFS, SOLIDS) -->
+  <!-- ========================================================================= -->
+  <div id="wallpaper-drawer-backdrop" onclick="toggleWallpaperDrawer(false)" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden"></div>
+  <aside id="wallpaper-drawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-[#0c0d10] border-l border-white/15 z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 border-b border-white/10 flex items-center justify-between">
+      <div>
+        <h3 class="font-bold text-base text-white">50 Colorized Wallpapers & Solid Colors</h3>
+        <p class="text-xs text-neutral-400">Dithered pixel clouds (like your screenshot), pixel waves, landscapes, grids & basic colors</p>
+      </div>
+      <button onclick="toggleWallpaperDrawer(false)" class="px-3 py-1 rounded-lg bg-white/10 text-xs text-white">Close</button>
+    </div>
+
+    <div class="p-5 overflow-y-auto flex-1 space-y-6 text-xs">
+      <div>
+        <div class="font-mono-tech uppercase text-[11px] text-neutral-400 mb-2.5">01 // Dithered Pixel Clouds (1–14)</div>
+        <div id="wp-grid-clouds" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <div>
+        <div class="font-mono-tech uppercase text-[11px] text-neutral-400 mb-2.5">02 // Pixel Horizons, Waves, Dunes & Botanicals (15–26)</div>
+        <div id="wp-grid-motifs" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <div>
+        <div class="font-mono-tech uppercase text-[11px] text-neutral-400 mb-2.5">03 // Dot-Matrix, Halftone & Architectural Grids (27–36)</div>
+        <div id="wp-grid-grids" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <div>
+        <div class="font-mono-tech uppercase text-[11px] text-neutral-400 mb-2.5">04 // Basic Solid & Minimal Matte Colors (37–50)</div>
+        <div id="wp-grid-solids" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========================================================================= -->
+  <!-- 4. DATA & BACKUP MODAL                                                    -->
+  <!-- ========================================================================= -->
+  <div id="backup-modal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="cadence-card max-w-lg w-full space-y-4 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-sm text-white">Manage Workspace Data (JSON)</span>
+        <button onclick="closeBackupModal()" class="px-2.5 py-1 rounded-lg bg-white/10 text-white">Close</button>
+      </div>
+      <p class="text-neutral-400">
+        Your workspace starts 100% clean so you only see what you add. Everything you add auto-saves in your browser.
+      </p>
+      <textarea id="backup-json-textarea" rows="7" class="w-full cadence-input font-mono-tech text-[11px]"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button onclick="clearAllUserData()" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30">Clear All Entries</button>
+        <div class="flex gap-2">
+          <button onclick="copyBackupJson()" class="px-3 py-1.5 rounded-lg bg-white/10 text-white">Copy JSON</button>
+          <button onclick="importBackupJson()" class="px-4 py-1.5 rounded-lg bg-white text-black font-semibold">Restore JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================================= -->
+  <!-- 5. APPLICATION ENGINE: PIXEL LANDING + 50 WALLPAPERS + 15 CLEAN MODULES   -->
+  <!-- ========================================================================= -->
+  <script>
+    const STORAGE_KEY = 'cadence_user_clean_v8';
+
+    // 50 Curated Wallpapers:
+    // 1-14: Dithered Pixel Clouds (matching Screenshot 4 in 14 palettes)
+    // 15-26: Pixel Waves, Mountain Ridges, Desert Dunes & Botanical Motifs
+    // 27-36: Dot-Matrix, Halftone, Topo & Blueprint Grids
+    // 37-50: Basic Solid & Matte Colors
+    const WALLPAPERS = [
+      // 1-14: Dithered Pixel Clouds
+      { id: 1, group: 'clouds', type: 'clouds', name: 'Golden Hour Clouds', skyTop: '#5b7285', skyBot: '#8fa3ad', cloudLight: '#f6e4ba', cloudMid: '#d5bd94', cloudShadow: '#7b8c96' },
+      { id: 2, group: 'clouds', type: 'clouds', name: 'Classic Cream Cumulus', skyTop: '#3e5467', skyBot: '#738b99', cloudLight: '#fff3d6', cloudMid: '#dec8a4', cloudShadow: '#637885' },
+      { id: 3, group: 'clouds', type: 'clouds', name: 'Rose Quartz Dusk', skyTop: '#4a354f', skyBot: '#8b5e73', cloudLight: '#ffd6e0', cloudMid: '#e09f9e', cloudShadow: '#6d4961' },
+      { id: 4, group: 'clouds', type: 'clouds', name: 'Matcha Horizon Sky', skyTop: '#2c4c43', skyBot: '#5e8576', cloudLight: '#e9f7ca', cloudMid: '#b5d6a7', cloudShadow: '#45695e' },
+      { id: 5, group: 'clouds', type: 'clouds', name: 'Midnight Moon Cloud', skyTop: '#0f172a', skyBot: '#1e293b', cloudLight: '#94a3b8', cloudMid: '#475569', cloudShadow: '#1e293b' },
+      { id: 6, group: 'clouds', type: 'clouds', name: 'Peach Sunrise Drift', skyTop: '#5c3c47', skyBot: '#b56576', cloudLight: '#ffcdb2', cloudMid: '#ffb4a2', cloudShadow: '#6d597a' },
+      { id: 7, group: 'clouds', type: 'clouds', name: 'Nordic Slate Mist', skyTop: '#2b3137', skyBot: '#4f5861', cloudLight: '#d8dee4', cloudMid: '#9aa4ec', cloudShadow: '#3e464f' },
+      { id: 8, group: 'clouds', type: 'clouds', name: 'Kyoto Violet Twilight', skyTop: '#241b35', skyBot: '#523b70', cloudLight: '#f3c4fb', cloudMid: '#b892ff', cloudShadow: '#3c2a56' },
+      { id: 9, group: 'clouds', type: 'clouds', name: 'Amber Desert Sky', skyTop: '#5f371f', skyBot: '#9c6644', cloudLight: '#ffedd8', cloudMid: '#e6b89c', cloudShadow: '#7f4f24' },
+      { id: 10, group: 'clouds', type: 'clouds', name: 'Ocean Breeze Cumulus', skyTop: '#1d4e89', skyBot: '#00b4d8', cloudLight: '#caf0f8', cloudMid: '#90e0ef', cloudShadow: '#0077b6' },
+      { id: 11, group: 'clouds', type: 'clouds', name: 'Crimson Afterglow', skyTop: '#370617', skyBot: '#9d0208', cloudLight: '#ffba08', cloudMid: '#f48c06', cloudShadow: '#6a040f' },
+      { id: 12, group: 'clouds', type: 'clouds', name: 'Lavender Dream Cloud', skyTop: '#3b3355', skyBot: '#5d5d81', cloudLight: '#fefcfd', cloudMid: '#bfcde0', cloudShadow: '#494368' },
+      { id: 13, group: 'clouds', type: 'clouds', name: 'Monochrome Silver Sky', skyTop: '#18181b', skyBot: '#3f3f46', cloudLight: '#f4f4f5', cloudMid: '#a1a1aa', cloudShadow: '#27272a' },
+      { id: 14, group: 'clouds', type: 'clouds', name: 'Pistachio Mint Cloud', skyTop: '#1b4332', skyBot: '#40916c', cloudLight: '#d8f3dc', cloudMid: '#95d5b2', cloudShadow: '#2d6a4f' },
+
+      // 15-26: Pixel Horizons, Waves, Dunes & Botanicals
+      { id: 15, group: 'motifs', type: 'mountains', name: 'Alpine Pixel Peaks', skyTop: '#1e293b', skyBot: '#64748b', cloudLight: '#f8fafc', cloudMid: '#475569', cloudShadow: '#0f172a' },
+      { id: 16, group: 'motifs', type: 'mountains', name: 'Fuji Sunset Ridge', skyTop: '#3c1642', skyBot: '#f07167', cloudLight: '#fed9b7', cloudMid: '#6d597a', cloudShadow: '#1d1128' },
+      { id: 17, group: 'motifs', type: 'mountains', name: 'Emerald Pine Valley', skyTop: '#081c15', skyBot: '#2d6a4f', cloudLight: '#b7e4c7', cloudMid: '#1b4332', cloudShadow: '#05100c' },
+      { id: 18, group: 'motifs', type: 'waves', name: 'Kanagawa Pixel Sea', skyTop: '#1d3557', skyBot: '#457b9d', cloudLight: '#f1faee', cloudMid: '#a8dadc', cloudShadow: '#0f1e36' },
+      { id: 19, group: 'motifs', type: 'waves', name: 'Bioluminescent Tide', skyTop: '#03045e', skyBot: '#0077b6', cloudLight: '#90e0ef', cloudMid: '#00b4d8', cloudShadow: '#02023a' },
+      { id: 20, group: 'motifs', type: 'waves', name: 'Coral Reef Ripples', skyTop: '#5f0f40', skyBot: '#9a031e', cloudLight: '#fb8b24', cloudMid: '#e36414', cloudShadow: '#380428' },
+      { id: 21, group: 'motifs', type: 'dunes', name: 'Sahara Pixel Dunes', skyTop: '#432818', skyBot: '#99582a', cloudLight: '#ffe6a7', cloudMid: '#bb9457', cloudShadow: '#6f1d1b' },
+      { id: 22, group: 'motifs', type: 'dunes', name: 'White Sands Moonrise', skyTop: '#1b263b', skyBot: '#415a77', cloudLight: '#e0e1dd', cloudMid: '#778da9', cloudShadow: '#0d1b2a' },
+      { id: 23, group: 'motifs', type: 'aurora', name: 'Borealis Pixel Curtain', skyTop: '#050814', skyBot: '#0f292f', cloudLight: '#14b8a6', cloudMid: '#6366f1', cloudShadow: '#10b981' },
+      { id: 24, group: 'motifs', type: 'aurora', name: 'Solar Flare Ribbon', skyTop: '#140508', skyBot: '#2f0f18', cloudLight: '#f43f5e', cloudMid: '#f59e0b', cloudShadow: '#881337' },
+      { id: 25, group: 'motifs', type: 'sunset', name: 'Cyber Retro Sun', skyTop: '#10002b', skyBot: '#5a189a', cloudLight: '#ff9e00', cloudMid: '#ff007f', cloudShadow: '#240046' },
+      { id: 26, group: 'motifs', type: 'sunset', name: 'California Gold Sun', skyTop: '#2b2d42', skyBot: '#8d99ae', cloudLight: '#ef233c', cloudMid: '#edf2f4', cloudShadow: '#1a1b28' },
+
+      // 27-36: Dot-Matrix, Halftone & Architectural Grids
+      { id: 27, group: 'grids', type: 'dotmatrix', name: 'Nothing-OS Ember Dots', skyTop: '#0d0d10', skyBot: '#18181c', cloudLight: '#ff4522', cloudMid: '#52525b', cloudShadow: '#27272a' },
+      { id: 28, group: 'grids', type: 'dotmatrix', name: 'Monochrome Silver Dots', skyTop: '#09090b', skyBot: '#141417', cloudLight: '#ffffff', cloudMid: '#52525b', cloudShadow: '#27272a' },
+      { id: 29, group: 'grids', type: 'dotmatrix', name: 'Emerald Radar Matrix', skyTop: '#04120e', skyBot: '#09221b', cloudLight: '#10b981', cloudMid: '#065f46', cloudShadow: '#064e3b' },
+      { id: 30, group: 'grids', type: 'blueprint', name: 'Architect Blueprint', skyTop: '#0f2042', skyBot: '#173166', cloudLight: '#60a5fa', cloudMid: '#2563eb', cloudShadow: '#1e3a8a' },
+      { id: 31, group: 'grids', type: 'blueprint', name: 'Graphite CAD Grid', skyTop: '#141416', skyBot: '#1c1c20', cloudLight: '#71717a', cloudMid: '#3f3f46', cloudShadow: '#27272a' },
+      { id: 32, group: 'grids', type: 'halftone', name: 'Warm Paper Halftone', skyTop: '#d6cfc2', skyBot: '#bfb6a6', cloudLight: '#292524', cloudMid: '#78716c', cloudShadow: '#a8a29e' },
+      { id: 33, group: 'grids', type: 'halftone', name: 'Crimson Zine Halftone', skyTop: '#1f1014', skyBot: '#33151d', cloudLight: '#fb7185', cloudMid: '#9f1239', cloudShadow: '#4c0519' },
+      { id: 34, group: 'grids', type: 'topo', name: 'Topographic Elevation', skyTop: '#121614', skyBot: '#1b241f', cloudLight: '#a7f3d0', cloudMid: '#34d399', cloudShadow: '#065f46' },
+      { id: 35, group: 'grids', type: 'checker', name: 'Micro Dither Weave', skyTop: '#18181b', skyBot: '#27272a', cloudLight: '#52525b', cloudMid: '#3f3f46', cloudShadow: '#09090b' },
+      { id: 36, group: 'grids', type: 'checker', name: 'Warm Bronze Weave', skyTop: '#241c15', skyBot: '#382b20', cloudLight: '#d97706', cloudMid: '#78350f', cloudShadow: '#1c1510' },
+
+      // 37-50: Basic Solid & Minimal Matte Colors
+      { id: 37, group: 'solids', type: 'solid', name: 'Pure Pitch Black', color: '#070709' },
+      { id: 38, group: 'solids', type: 'solid', name: 'Notion Matte Dark', color: '#191919' },
+      { id: 39, group: 'solids', type: 'solid', name: 'Graphite Slate', color: '#27272a' },
+      { id: 40, group: 'solids', type: 'solid', name: 'Warm Espresso', color: '#231b18' },
+      { id: 41, group: 'solids', type: 'solid', name: 'Deep Pine Forest', color: '#11221c' },
+      { id: 42, group: 'solids', type: 'solid', name: 'Midnight Oxford', color: '#0f172a' },
+      { id: 43, group: 'solids', type: 'solid', name: 'Burgundy Bordeaux', color: '#281117' },
+      { id: 44, group: 'solids', type: 'solid', name: 'Plum Aubergine', color: '#21152b' },
+      { id: 45, group: 'solids', type: 'solid', name: 'Warm Sand Linen', color: '#d8cfc2' },
+      { id: 46, group: 'solids', type: 'solid', name: 'Matcha Sage Tint', color: '#cad8cc' },
+      { id: 47, group: 'solids', type: 'solid', name: 'Dusty Rose Blush', color: '#dfc8c8' },
+      { id: 48, group: 'solids', type: 'solid', name: 'Powder Sky Blue', color: '#c6d6e3' },
+      { id: 49, group: 'solids', type: 'solid', name: 'Lavender Mist', color: '#d3cce3' },
+      { id: 50, group: 'solids', type: 'solid', name: 'Crisp Studio White', color: '#ececeb' }
+    ];
+
+    // Default state starts 100% CLEAN (zero fake pre-populated tasks/items!)
+    function getCleanDefaultState() {
+      return {
+        ui: {
+          section: 'overview',
+          wallpaperId: 1,
+          landingLightMode: false
+        },
+        goals: [],
+        todos: [],
+        habits: [],
+        pomodoro: {
+          seconds: 25 * 60,
+          modeLabel: '25M FOCUS',
+          running: false,
+          sessions: 0
+        },
+        gym: {
+          splitName: 'Push',
+          durationMin: 60,
+          workoutActive: false,
+          pills30: Array.from({ length: 30 }, (_, i) => (i === 29 ? 'today' : 'rest')),
+          exercises: []
+        },
+        meals: [],
+        groceries: [],
+        studies: [],
+        books: [],
+        skills: [],
+        money: {
+          transactions: []
+        },
+        wishlist: [],
+        movies: [],
+        ideas: [],
+        futureplans: [],
+        achievements: []
+      };
+    }
+
+    let state = loadState();
+    let pomoIntervalId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return Object.assign(getCleanDefaultState(), JSON.parse(raw));
+        }
+      } catch (e) {}
+      return getCleanDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-xl bg-white text-black text-xs font-mono-tech font-semibold shadow-2xl';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, 2200);
+    }
+
+    function playChime() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(528, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.32);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 1. INTERACTIVE PIXEL-SQUARE BUTTON GRID LANDING PAGE ENGINE
+    //    Small square pixel buttons that turn grey when the cursor moves over them
+    // =========================================================================
+    let pixelCanvas, pixelCtx;
+    let pixelCols = 0, pixelRows = 0;
+    const PIXEL_SIZE = 22;
+    const PIXEL_GAP = 3;
+    let pixelCells = [];
+    let cursorX = -999, cursorY = -999;
+
+    function initPixelGridLanding() {
+      pixelCanvas = document.getElementById('pixel-grid-canvas');
+      if (!pixelCanvas) return;
+      pixelCtx = pixelCanvas.getContext('2d');
+
+      const resizeGrid = () => {
+        pixelCanvas.width = window.innerWidth;
+        pixelCanvas.height = window.innerHeight;
+        const step = PIXEL_SIZE + PIXEL_GAP;
+        pixelCols = Math.ceil(pixelCanvas.width / step);
+        pixelRows = Math.ceil(pixelCanvas.height / step);
+        pixelCells = new Float32Array(pixelCols * pixelRows);
+      };
+
+      resizeGrid();
+      window.addEventListener('resize', resizeGrid);
+
+      window.addEventListener('mousemove', (e) => {
+        cursorX = e.clientX;
+        cursorY = e.clientY;
+        const step = PIXEL_SIZE + PIXEL_GAP;
+        const col = Math.floor(cursorX / step);
+        const row = Math.floor(cursorY / step);
+        const radius = 5;
+        for (let r = row - radius; r <= row + radius; r++) {
+          for (let c = col - radius; c <= col + radius; c++) {
+            if (r >= 0 && r < pixelRows && c >= 0 && c < pixelCols) {
+              const dist = Math.hypot(c - col, r - row);
+              if (dist <= radius) {
+                const intensity = Math.max(0, 1 - dist / (radius + 0.5));
+                const idx = r * pixelCols + c;
+                if (intensity > pixelCells[idx]) {
+                  pixelCells[idx] = intensity;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      window.addEventListener('click', (e) => {
+        const step = PIXEL_SIZE + PIXEL_GAP;
+        const col = Math.floor(e.clientX / step);
+        const row = Math.floor(e.clientY / step);
+        const radius = 9;
+        for (let r = row - radius; r <= row + radius; r++) {
+          for (let c = col - radius; c <= col + radius; c++) {
+            if (r >= 0 && r < pixelRows && c >= 0 && c < pixelCols) {
+              const dist = Math.hypot(c - col, r - row);
+              if (dist <= radius) {
+                pixelCells[r * pixelCols + c] = 1.0;
+              }
+            }
+          }
+        }
+      });
+
+      const renderLoop = () => {
+        requestAnimationFrame(renderLoop);
+        if (!pixelCtx) return;
+        const isLight = state.ui.landingLightMode;
+        pixelCtx.fillStyle = isLight ? '#e5e5e5' : '#040406';
+        pixelCtx.fillRect(0, 0, pixelCanvas.width, pixelCanvas.height);
+
+        const step = PIXEL_SIZE + PIXEL_GAP;
+        for (let r = 0; r < pixelRows; r++) {
+          for (let c = 0; c < pixelCols; c++) {
+            const idx = r * pixelCols + c;
+            const val = pixelCells[idx];
+            if (val > 0.005) {
+              pixelCells[idx] *= 0.94;
+            } else {
+              pixelCells[idx] = 0;
+            }
+
+            if (isLight) {
+              // White pixel buttons that turn grey/charcoal where cursor moves
+              const shade = Math.round(250 - val * 145);
+              pixelCtx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
+            } else {
+              // Black pixel buttons (#0d0d11) that turn grey/silver where cursor moves
+              const shade = Math.round(13 + val * 155);
+              pixelCtx.fillStyle = `rgb(${shade}, ${shade}, ${shade + 4})`;
+            }
+
+            pixelCtx.fillRect(c * step, r * step, PIXEL_SIZE, PIXEL_SIZE);
+          }
+        }
+      };
+
+      renderLoop();
+    }
+
+    function toggleLandingPolarity() {
+      state.ui.landingLightMode = !state.ui.landingLightMode;
+      const isLight = state.ui.landingLightMode;
+      const btn = document.getElementById('landing-polarity-btn');
+      const title = document.getElementById('landing-main-title');
+      const sub = document.getElementById('landing-subtitle');
+      const brand = document.getElementById('landing-brand-text');
+      const hint = document.getElementById('landing-footer-hint');
+
+      if (btn) btn.textContent = isLight ? 'Grid: White / Grey' : 'Grid: Black / Grey';
+      if (title) title.className = `font-display-modern font-extrabold text-5xl sm:text-7xl lg:text-8xl tracking-tighter leading-none ${isLight ? 'text-black' : 'text-white'}`;
+      if (sub) sub.className = `font-mono-tech text-xs sm:text-sm tracking-[0.22em] uppercase ${isLight ? 'text-neutral-700' : 'text-neutral-400'}`;
+      if (brand) brand.className = `font-mono-tech text-xs tracking-[0.28em] uppercase ${isLight ? 'text-black' : 'text-white'}`;
+      if (hint) hint.className = `font-mono-tech text-[11px] tracking-widest uppercase ${isLight ? 'text-neutral-700' : 'text-neutral-500'}`;
+      saveState();
+    }
+
+    function enterWorkspace() {
+      document.getElementById('landing-page').classList.add('hidden');
+      document.getElementById('workspace-page').classList.remove('hidden');
+      drawSelectedWallpaper();
+      renderWorkspace();
+    }
+
+    function returnToLandingPage() {
+      document.getElementById('workspace-page').classList.add('hidden');
+      document.getElementById('landing-page').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 2. 50 DITHERED PIXEL WALLPAPERS & BASIC COLORS GENERATOR
+    //    Renders authentic Bayer-dithered pixel clouds (matching Screenshot 4),
+    //    landscapes, waves, dot-matrix grids, and basic solid colors!
+    // =========================================================================
+    const BAYER_4X4 = [
+      [ 0/16,  8/16,  2/16, 10/16],
+      [12/16,  4/16, 14/16,  6/16],
+      [ 3/16, 11/16,  1/16,  9/16],
+      [15/16,  7/16, 13/16,  5/16]
+    ];
+
+    function pseudoNoise(x, y, seed = 1) {
+      const n = Math.sin(x * 12.9898 + y * 78.233 + seed * 43.12) * 43758.5453;
+      return n - Math.floor(n);
+    }
+
+    function smoothCloudField(nx, ny, seed) {
+      let val = 0;
+      let amp = 0.55;
+      let freq = 3.2;
+      for (let o = 0; o < 4; o++) {
+        val += (Math.sin(nx * freq + seed + Math.cos(ny * freq * 0.8)) * 0.5 + 0.5) * amp;
+        freq *= 2.1;
+        amp *= 0.5;
+      }
+      // Bias clouds toward lower-middle horizon like Screenshot 4
+      const horizonBoost = Math.max(0, (ny - 0.18) * 1.15);
+      return val * 0.65 + horizonBoost * 0.55;
+    }
+
+    function renderWallpaperToCanvas(canvas, wp, pixelScale = 6) {
+      if (!canvas || !wp) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      if (wp.type === 'solid') {
+        ctx.fillStyle = wp.color;
+        ctx.fillRect(0, 0, w, h);
+        return;
+      }
+
+      const cols = Math.ceil(w / pixelScale);
+      const rows = Math.ceil(h / pixelScale);
+      const seed = wp.id * 1.73;
+
+      for (let r = 0; r < rows; r++) {
+        const ny = r / rows;
+        for (let c = 0; c < cols; c++) {
+          const nx = c / cols;
+          const bayer = BAYER_4X4[r % 4][c % 4];
+
+          let color = wp.skyTop;
+
+          if (wp.type === 'clouds') {
+            const skyGrad = ny + (bayer - 0.5) * 0.18;
+            color = skyGrad > 0.52 ? wp.skyBot : wp.skyTop;
+
+            const density = smoothCloudField(nx * 1.6, ny * 1.3, seed);
+            if (density + bayer * 0.28 > 0.78) {
+              // Cloud body with illuminated top edge and dithered shadow bottom
+              const lightFactor = smoothCloudField(nx * 1.6, (ny - 0.06) * 1.3, seed) - density;
+              if (lightFactor + bayer * 0.22 < -0.02) {
+                color = wp.cloudLight;
+              } else if (density + bayer * 0.2 > 0.92) {
+                color = wp.cloudMid;
+              } else {
+                color = wp.cloudShadow;
+              }
+            }
+          } else if (wp.type === 'mountains') {
+            color = ny + (bayer - 0.5) * 0.15 > 0.45 ? wp.skyBot : wp.skyTop;
+            const ridge1 = 0.42 + Math.sin(nx * 5 + seed) * 0.12 + Math.cos(nx * 13) * 0.05;
+            const ridge2 = 0.62 + Math.cos(nx * 4 + seed) * 0.1 + Math.sin(nx * 11) * 0.04;
+            if (ny + bayer * 0.06 > ridge2) color = wp.cloudShadow;
+            else if (ny + bayer * 0.06 > ridge1) color = wp.cloudMid;
+            else if (Math.abs(ny - ridge1) < 0.03 && bayer > 0.4) color = wp.cloudLight;
+          } else if (wp.type === 'waves') {
+            const wave = Math.sin(nx * 14 + ny * 8 + seed) * 0.5 + 0.5;
+            if (wave + bayer * 0.35 > 0.92) color = wp.cloudLight;
+            else if (wave + bayer * 0.3 > 0.68) color = wp.cloudMid;
+            else if (ny > 0.5) color = wp.skyBot;
+            else color = wp.skyTop;
+          } else if (wp.type === 'dunes') {
+            const dune = 0.48 + Math.sin(nx * 4.5 + seed) * 0.14;
+            if (ny > dune) {
+              color = (nx * 10 + bayer) % 1 > 0.45 ? wp.cloudLight : wp.cloudMid;
+            } else {
+              color = ny + bayer * 0.2 > 0.3 ? wp.skyBot : wp.skyTop;
+            }
+          } else if (wp.type === 'aurora') {
+            color = wp.skyTop;
+            const ribbon = Math.sin(nx * 6 + seed) * 0.18 + 0.45;
+            const dist = Math.abs(ny - ribbon);
+            if (dist + bayer * 0.15 < 0.16) color = wp.cloudLight;
+            else if (dist + bayer * 0.18 < 0.28) color = wp.cloudMid;
+          } else if (wp.type === 'sunset') {
+            const cx = nx - 0.5, cy = (ny - 0.48) * (h / w);
+            const dist = Math.hypot(cx, cy);
+            if (dist < 0.22 && (r % 3 !== 0 || ny < 0.45)) {
+              color = ny + bayer * 0.15 < 0.48 ? wp.cloudLight : wp.cloudMid;
+            } else if (ny > 0.62) {
+              color = (c % 4 === 0 || r % 3 === 0) ? wp.cloudMid : wp.cloudShadow;
+            } else {
+              color = ny + bayer * 0.2 > 0.35 ? wp.skyBot : wp.skyTop;
+            }
+          } else if (wp.type === 'dotmatrix') {
+            color = wp.skyTop;
+            if (r % 2 === 0 && c % 2 === 0) {
+              const pulse = Math.sin(nx * 8 + ny * 6 + seed);
+              color = pulse > 0.75 ? wp.cloudLight : wp.cloudMid;
+            }
+          } else if (wp.type === 'blueprint') {
+            color = (r % 6 === 0 || c % 6 === 0) ? wp.cloudMid : wp.skyTop;
+            if (r % 24 === 0 && c % 24 === 0) color = wp.cloudLight;
+          } else if (wp.type === 'halftone' || wp.type === 'topo' || wp.type === 'checker') {
+            const v = Math.sin(nx * 10 + seed) * Math.cos(ny * 10 + seed) * 0.5 + 0.5;
+            color = v + bayer * 0.4 > 0.75 ? wp.cloudLight : v + bayer * 0.3 > 0.45 ? wp.cloudMid : wp.skyTop;
+          }
+
+          ctx.fillStyle = color;
+          ctx.fillRect(c * pixelScale, r * pixelScale, pixelScale, pixelScale);
+        }
+      }
+    }
+
+    function drawSelectedWallpaper() {
+      const canvas = document.getElementById('wallpaper-bg-canvas');
+      if (!canvas) return;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const wp = WALLPAPERS.find(w => w.id === state.ui.wallpaperId) || WALLPAPERS[0];
+      renderWallpaperToCanvas(canvas, wp, 6);
+
+      const badge = document.getElementById('active-wallpaper-badge');
+      if (badge) {
+        badge.textContent = `BG #${String(wp.id).padStart(2, '0')}: ${wp.name}`;
+      }
+    }
+
+    function selectWallpaper(id) {
+      state.ui.wallpaperId = id;
+      saveState();
+      drawSelectedWallpaper();
+      renderWallpaperDrawerThumbs();
+      const wp = WALLPAPERS.find(w => w.id === id);
+      if (wp) showToast(`Wallpaper #${id}: ${wp.name}`);
+    }
+
+    function cycleWallpaperQuick(delta) {
+      let nextId = ((state.ui.wallpaperId - 1 + delta + WALLPAPERS.length) % WALLPAPERS.length) + 1;
+      selectWallpaper(nextId);
+    }
+
+    function toggleWallpaperDrawer(open) {
+      const drawer = document.getElementById('wallpaper-drawer');
+      const backdrop = document.getElementById('wallpaper-drawer-backdrop');
+      if (open) {
+        drawer.classList.remove('translate-x-full');
+        backdrop.classList.remove('hidden');
+        renderWallpaperDrawerThumbs();
+      } else {
+        drawer.classList.add('translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function renderWallpaperDrawerThumbs() {
+      const groups = {
+        clouds: document.getElementById('wp-grid-clouds'),
+        motifs: document.getElementById('wp-grid-motifs'),
+        grids: document.getElementById('wp-grid-grids'),
+        solids: document.getElementById('wp-grid-solids')
+      };
+
+      Object.entries(groups).forEach(([gKey, container]) => {
+        if (!container) return;
+        const list = WALLPAPERS.filter(w => w.group === gKey);
+        container.innerHTML = list.map(wp => {
+          const isSelected = state.ui.wallpaperId === wp.id;
+          const previewStyle = wp.type === 'solid'
+            ? `background: ${wp.color};`
+            : `background: linear-gradient(135deg, ${wp.skyTop} 0%, ${wp.skyBot} 55%, ${wp.cloudLight} 100%);`;
+          return `
+            <button onclick="selectWallpaper(${wp.id})" class="p-2 rounded-xl border text-left transition ${isSelected ? 'border-white bg-white/15' : 'border-white/10 bg-white/5 hover:border-white/30'}">
+              <div class="h-12 w-full rounded-lg mb-1.5 border border-black/30" style="${previewStyle}"></div>
+              <div class="font-mono-tech text-[10px] text-neutral-400">#${String(wp.id).padStart(2, '0')}</div>
+              <div class="font-semibold text-[11px] text-white truncate">${wp.name}</div>
+            </button>
+          `;
+        }).join('');
+      });
+    }
+
+    // =========================================================================
+    // 3. USER-DRIVEN 15-MODULE BENTO WORKSPACE (ZERO FAKE ITEMS!)
+    // =========================================================================
+    function setWorkspaceSection(sec) {
+      state.ui.section = sec;
+      saveState();
+      renderWorkspace();
+    }
+
+    function renderWorkspace() {
+      const sections = ['overview', 'daily', 'gym', 'nutrition', 'growth', 'finance', 'vision'];
+      sections.forEach(s => {
+        const btn = document.getElementById('rail-btn-' + s);
+        if (btn) {
+          btn.className = state.ui.section === s ? 'rail-icon-btn active' : 'rail-icon-btn';
+        }
+      });
+
+      const labels = {
+        overview: 'ALL 15 MODULES',
+        daily: 'DAILY // TO-DO, HABITS & POMODORO',
+        gym: 'ATHLETIC // GYM SPLIT & 30-DAY CONSISTENCY',
+        nutrition: 'NUTRITION // MEAL PLANNER & GROCERIES',
+        growth: 'GROWTH // STUDIES, BOOKS & CERTIFICATIONS',
+        finance: 'FINANCE // MONEY ORGANIZER & WISH LIST',
+        vision: 'VISION // GOALS, FUTURE PLANS, IDEAS, MOVIES & WINS'
+      };
+      const lbl = document.getElementById('active-section-label');
+      if (lbl) lbl.textContent = labels[state.ui.section] || 'WORKSPACE';
+
+      // Calculate total user-created items & completion score
+      const totalItems =
+        state.goals.length +
+        state.todos.length +
+        state.habits.length +
+        state.gym.exercises.length +
+        state.meals.length +
+        state.groceries.length +
+        state.studies.length +
+        state.books.length +
+        state.skills.length +
+        state.money.transactions.length +
+        state.wishlist.length +
+        state.movies.length +
+        state.ideas.length +
+        state.futureplans.length +
+        state.achievements.length;
+
+      const doneItems =
+        state.todos.filter(t => t.done).length +
+        state.groceries.filter(g => g.checked).length +
+        state.achievements.length +
+        state.pomodoro.sessions;
+
+      const scorePct = totalItems > 0 ? Math.min(100, Math.round(((doneItems + totalItems * 0.4) / Math.max(1, totalItems)) * 100)) : 0;
+
+      const totalBadge = document.getElementById('total-user-items-badge');
+      const scoreLbl = document.getElementById('evolution-score-label');
+      const scoreBar = document.getElementById('evolution-score-bar');
+      if (totalBadge) totalBadge.textContent = String(totalItems);
+      if (scoreLbl) scoreLbl.textContent = `${scorePct}%`;
+      if (scoreBar) scoreBar.style.width = `${scorePct}%`;
+
+      const grid = document.getElementById('bento-modules-grid');
+      if (!grid) return;
+
+      const sec = state.ui.section;
+      const cards = [];
+
+      if (sec === 'overview' || sec === 'daily') {
+        cards.push(renderTodosAndCalendarCard());
+        cards.push(renderPomodoroCard());
+        cards.push(renderHabitsCard());
+      }
+      if (sec === 'overview' || sec === 'gym') {
+        cards.push(renderGymBentoCard());
+      }
+      if (sec === 'overview' || sec === 'nutrition') {
+        cards.push(renderMealsCard());
+        cards.push(renderGroceriesCard());
+      }
+      if (sec === 'overview' || sec === 'growth') {
+        cards.push(renderStudiesCard());
+        cards.push(renderSkillsCard());
+        cards.push(renderBooksCard());
+      }
+      if (sec === 'overview' || sec === 'finance') {
+        cards.push(renderMoneyCard());
+        cards.push(renderWishlistCard());
+      }
+      if (sec === 'overview' || sec === 'vision') {
+        cards.push(renderMonthlyGoalsCard());
+        cards.push(renderFuturePlansCard());
+        cards.push(renderIdeasCard());
+        cards.push(renderMoviesCard());
+        cards.push(renderAchievementsCard());
+      }
+
+      grid.innerHTML = cards.join('');
+      updatePomodoroClockUI();
+
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 1: WEEKLY TO-DO LIST
+    // -------------------------------------------------------------------------
+    function renderTodosAndCalendarCard() {
+      const rows = state.todos.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">No tasks yet — add your first task below.</div>`
+        : state.todos.map(t => `
+            <div class="p-2.5 rounded-xl cadence-subcard flex items-center justify-between gap-2 text-xs">
+              <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleUserTodo('${t.id}')" class="rounded bg-transparent border-white/30" />
+                <span class="truncate ${t.done ? 'line-through text-neutral-500' : 'text-white font-medium'}">${t.title}</span>
+              </label>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 rounded bg-white/10 font-mono-tech text-[10px]">${t.day}</span>
+                <span class="px-2 py-0.5 rounded bg-white/10 font-mono-tech text-[10px]">${t.priority}</span>
+                <button onclick="deleteUserTodo('${t.id}')" class="text-neutral-400 hover:text-white px-1">×</button>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-4 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">01 // EXECUTION</span>
+                <h3 class="text-base font-bold text-white">Weekly To-Do List</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.todos.filter(t=>t.done).length}/${state.todos.length}</span>
+            </div>
+            <div class="space-y-2 max-h-60 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex flex-wrap gap-2">
+            <input id="in-todo-title" type="text" placeholder="Add your task..." class="cadence-input flex-1 min-w-[120px]" />
+            <select id="in-todo-day" class="cadence-input">
+              <option value="Mon">Mon</option><option value="Tue">Tue</option><option value="Wed">Wed</option>
+              <option value="Thu">Thu</option><option value="Fri">Fri</option><option value="Sat">Sat</option><option value="Sun">Sun</option>
+            </select>
+            <select id="in-todo-prio" class="cadence-input">
+              <option value="High">High</option><option value="Med">Med</option><option value="Low">Low</option>
+            </select>
+            <button onclick="addUserTodo()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserTodo() {
+      const title = document.getElementById('in-todo-title')?.value.trim();
+      if (!title) return;
+      state.todos.unshift({
+        id: 'td_' + Date.now(),
+        title,
+        day: document.getElementById('in-todo-day')?.value || 'Mon',
+        priority: document.getElementById('in-todo-prio')?.value || 'High',
+        done: false
+      });
+      saveState(); renderWorkspace();
+    }
+    function toggleUserTodo(id) {
+      const t = state.todos.find(x => x.id === id);
+      if (t) { t.done = !t.done; saveState(); renderWorkspace(); }
+    }
+    function deleteUserTodo(id) {
+      state.todos = state.todos.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 2: POMODORO FOCUS TIMER
+    // -------------------------------------------------------------------------
+    function renderPomodoroCard() {
+      return `
+        <section class="lg:col-span-4 cadence-card flex flex-col justify-between space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">02 // DEEP WORK</span>
+              <h3 class="text-base font-bold text-white">Pomodoro Timer</h3>
+            </div>
+            <span class="text-xs font-mono-tech px-2.5 py-0.5 rounded-full bg-white/10" id="pomo-sessions-pill">${state.pomodoro.sessions} sessions</span>
+          </div>
+
+          <div class="py-4 px-4 rounded-2xl cadence-subcard flex items-center justify-between">
+            <div>
+              <div class="text-[10px] font-mono-tech text-neutral-400" id="pomo-mode-text">${state.pomodoro.modeLabel}</div>
+              <div id="pomo-clock-text" class="font-mono-tech font-bold text-4xl text-white tracking-tight mt-0.5">25:00</div>
+            </div>
+            <div class="flex flex-col gap-2">
+              <button onclick="togglePomodoroRun()" id="pomo-run-btn" class="px-5 py-2 rounded-full text-xs font-semibold bg-white text-black hover:bg-neutral-200 transition">
+                ${state.pomodoro.running ? 'Pause' : 'Start'}
+              </button>
+              <button onclick="resetPomodoroClock()" class="text-[11px] font-mono-tech text-neutral-400 hover:text-white">Reset</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div class="flex gap-1.5">
+              <button onclick="setPomodoroMins(25, '25M FOCUS')" class="px-2.5 py-1 rounded-lg text-xs font-mono-tech bg-white/10 hover:bg-white/20">25m</button>
+              <button onclick="setPomodoroMins(50, '50M DEEP')" class="px-2.5 py-1 rounded-lg text-xs font-mono-tech bg-white/10 hover:bg-white/20">50m</button>
+              <button onclick="setPomodoroMins(5, '5M BREAK')" class="px-2.5 py-1 rounded-lg text-xs font-mono-tech bg-white/10 hover:bg-white/20">5m</button>
+            </div>
+            <button onclick="logPomodoroSession()" class="text-xs font-mono-tech text-neutral-300 hover:text-white underline">+Log Session</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function updatePomodoroClockUI() {
+      const m = Math.floor(state.pomodoro.seconds / 60);
+      const s = state.pomodoro.seconds % 60;
+      const el = document.getElementById('pomo-clock-text');
+      if (el) el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function setPomodoroMins(mins, label) {
+      if (pomoIntervalId) clearInterval(pomoIntervalId);
+      state.pomodoro.running = false;
+      state.pomodoro.seconds = mins * 60;
+      state.pomodoro.modeLabel = label;
+      saveState(); renderWorkspace();
+    }
+
+    function togglePomodoroRun() {
+      if (state.pomodoro.running) {
+        clearInterval(pomoIntervalId);
+        state.pomodoro.running = false;
+        renderWorkspace();
+        return;
+      }
+      state.pomodoro.running = true;
+      playChime();
+      renderWorkspace();
+      pomoIntervalId = setInterval(() => {
+        state.pomodoro.seconds = Math.max(0, state.pomodoro.seconds - 1);
+        updatePomodoroClockUI();
+        if (state.pomodoro.seconds <= 0) {
+          clearInterval(pomoIntervalId);
+          state.pomodoro.running = false;
+          logPomodoroSession();
+        }
+      }, 1000);
+    }
+
+    function resetPomodoroClock() {
+      if (pomoIntervalId) clearInterval(pomoIntervalId);
+      state.pomodoro.running = false;
+      state.pomodoro.seconds = 25 * 60;
+      renderWorkspace();
+    }
+
+    function logPomodoroSession() {
+      if (pomoIntervalId) clearInterval(pomoIntervalId);
+      state.pomodoro.running = false;
+      state.pomodoro.sessions += 1;
+      state.pomodoro.seconds = 25 * 60;
+      playChime();
+      saveState(); renderWorkspace();
+      showToast('Logged completed Pomodoro session');
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 3: 7-DAY HABIT MATRIX
+    // -------------------------------------------------------------------------
+    function renderHabitsCard() {
+      const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+      const rows = state.habits.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Add your daily habits to track 7-day consistency.</div>`
+        : state.habits.map(h => `
+            <div class="p-2.5 rounded-xl cadence-subcard flex items-center justify-between gap-2 text-xs">
+              <span class="font-medium text-white truncate">${h.name}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${h.days.map((d, idx) => `
+                  <button onclick="toggleUserHabit('${h.id}', ${idx})" class="w-5 h-5 rounded text-[10px] font-mono-tech transition ${d ? 'bg-white text-black font-bold' : 'bg-black/40 text-neutral-400 border border-white/10'}">${days[idx]}</button>
+                `).join('')}
+                <button onclick="deleteUserHabit('${h.id}')" class="text-neutral-400 hover:text-white pl-1">×</button>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-4 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">03 // CONSISTENCY</span>
+                <h3 class="text-base font-bold text-white">7-Day Habit Tracker</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.habits.length} habits</span>
+            </div>
+            <div class="space-y-2 max-h-60 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-habit-name" type="text" placeholder="Add a daily habit..." class="cadence-input flex-1" />
+            <button onclick="addUserHabit()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserHabit() {
+      const name = document.getElementById('in-habit-name')?.value.trim();
+      if (!name) return;
+      state.habits.push({ id: 'hb_' + Date.now(), name, days: [false,false,false,false,false,false,false] });
+      saveState(); renderWorkspace();
+    }
+    function toggleUserHabit(id, idx) {
+      const h = state.habits.find(x => x.id === id);
+      if (h) { h.days[idx] = !h.days[idx]; saveState(); renderWorkspace(); }
+    }
+    function deleteUserHabit(id) {
+      state.habits = state.habits.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 4: GYM PROGRAM & 30-DAY CAPSULE GRID (SCREENSHOT 2 STYLE)
+    // -------------------------------------------------------------------------
+    function renderGymBentoCard() {
+      const doneDays = state.gym.pills30.filter(p => p === 'done').length;
+      const pillsHtml = state.gym.pills30.map((st, idx) => `
+        <div onclick="toggleGym30Day('${idx}')" class="gym-pill ${st}" title="Day ${idx + 1}: Click to toggle completed workout"></div>
+      `).join('');
+
+      const exRows = state.gym.exercises.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Add your exercises, sets, reps, and weights below.</div>`
+        : state.gym.exercises.map(ex => `
+            <div class="p-3 rounded-xl cadence-subcard flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <div class="font-semibold text-white">${ex.name}</div>
+                <div class="text-[11px] font-mono-tech text-neutral-400">${ex.sets} sets × ${ex.reps} reps @ ${ex.weight}</div>
+              </div>
+              <div class="flex items-center gap-1">
+                ${Array.from({ length: ex.sets }, (_, i) => `
+                  <button onclick="toggleUserGymSet('${ex.id}', ${i + 1})" class="w-7 h-6 rounded-full text-[10px] font-mono-tech ${i < ex.done ? 'bg-white text-black font-bold' : 'bg-black/50 text-neutral-400 border border-white/15'}">S${i + 1}</button>
+                `).join('')}
+                <button onclick="deleteUserGymEx('${ex.id}')" class="text-neutral-400 hover:text-white pl-1">×</button>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-6 cadence-card flex flex-col justify-between space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-black/50 border border-white/10 space-y-3">
+              <div class="flex items-center justify-between text-xs text-neutral-400">
+                <span>Today's Split</span>
+                <span>${state.gym.exercises.length} exercises</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input
+                  id="in-gym-split-title"
+                  type="text"
+                  value="${state.gym.splitName}"
+                  onchange="updateGymSplitName(this.value)"
+                  class="text-2xl font-bold text-white bg-transparent border border-dashed border-white/30 rounded-xl px-3 py-1 w-full outline-none"
+                />
+              </div>
+              <button onclick="toggleGymWorkoutState()" class="w-full py-2.5 rounded-full bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition">
+                ${state.gym.workoutActive ? 'Finish Workout & Mark Today Done' : 'Start Workout'}
+              </button>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-black/50 border border-white/10 space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-neutral-400">Last 30 days</span>
+                <span class="font-mono-tech text-white">${doneDays} workouts logged</span>
+              </div>
+              <div class="grid grid-cols-10 gap-1.5 pt-1">${pillsHtml}</div>
+              <div class="text-[10px] font-mono-tech text-neutral-400 pt-1">Click any capsule to mark workout day</div>
+            </div>
+          </div>
+
+          <div class="space-y-2 max-h-52 overflow-y-auto pr-1">${exRows}</div>
+
+          <div class="pt-3 border-t border-white/10 flex flex-wrap gap-2">
+            <input id="in-gym-ex" type="text" placeholder="Exercise name..." class="cadence-input flex-1 min-w-[130px]" />
+            <input id="in-gym-sets" type="number" placeholder="Sets" value="4" class="cadence-input w-16" />
+            <input id="in-gym-reps" type="text" placeholder="Reps" value="8-10" class="cadence-input w-20" />
+            <input id="in-gym-wt" type="text" placeholder="Weight (e.g. 80kg)" class="cadence-input w-28" />
+            <button onclick="addUserGymEx()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function updateGymSplitName(val) {
+      state.gym.splitName = (val || 'Push').trim();
+      saveState();
+    }
+    function toggleGymWorkoutState() {
+      state.gym.workoutActive = !state.gym.workoutActive;
+      if (!state.gym.workoutActive) {
+        state.gym.pills30[29] = 'done';
+        playChime();
+        showToast('Workout completed and marked on 30-day grid');
+      }
+      saveState(); renderWorkspace();
+    }
+    function toggleGym30Day(idx) {
+      const cur = state.gym.pills30[idx];
+      state.gym.pills30[idx] = cur === 'done' ? 'rest' : 'done';
+      saveState(); renderWorkspace();
+    }
+    function addUserGymEx() {
+      const name = document.getElementById('in-gym-ex')?.value.trim();
+      if (!name) return;
+      state.gym.exercises.push({
+        id: 'gx_' + Date.now(),
+        name,
+        sets: Math.max(1, Math.min(8, Number(document.getElementById('in-gym-sets')?.value) || 4)),
+        reps: document.getElementById('in-gym-reps')?.value.trim() || '8-10',
+        weight: document.getElementById('in-gym-wt')?.value.trim() || '60kg',
+        done: 0
+      });
+      saveState(); renderWorkspace();
+    }
+    function toggleUserGymSet(id, sNum) {
+      const ex = state.gym.exercises.find(x => x.id === id);
+      if (ex) { ex.done = ex.done === sNum ? sNum - 1 : sNum; saveState(); renderWorkspace(); }
+    }
+    function deleteUserGymEx(id) {
+      state.gym.exercises = state.gym.exercises.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 5: MEAL PLANNER
+    // -------------------------------------------------------------------------
+    function renderMealsCard() {
+      const totKcal = state.meals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+      const totPro = state.meals.reduce((a, m) => a + (Number(m.protein) || 0), 0);
+
+      const rows = state.meals.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Add your meals and macros below.</div>`
+        : state.meals.map(m => `
+            <div class="p-2.5 rounded-xl cadence-subcard flex items-center justify-between gap-2 text-xs">
+              <div>
+                <span class="px-2 py-0.5 rounded bg-white/10 font-mono-tech text-[10px] mr-1.5">${m.slot}</span>
+                <span class="text-white font-medium">${m.name}</span>
+              </div>
+              <div class="flex items-center gap-2 font-mono-tech shrink-0">
+                <span>${m.kcal} kcal</span>
+                <span class="text-neutral-400">${m.protein}g P</span>
+                <button onclick="deleteUserMeal('${m.id}')" class="text-neutral-400 hover:text-white">×</button>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-3 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">05 // NUTRITION</span>
+                <h3 class="text-base font-bold text-white">Meal Planner</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-300">${totKcal} kcal · ${totPro}g P</span>
+            </div>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <div class="flex gap-2">
+              <select id="in-meal-slot" class="cadence-input">
+                <option value="Breakfast">Breakfast</option><option value="Lunch">Lunch</option>
+                <option value="Dinner">Dinner</option><option value="Snack">Snack</option>
+              </select>
+              <input id="in-meal-name" type="text" placeholder="Meal name..." class="cadence-input flex-1 min-w-[90px]" />
+            </div>
+            <div class="flex gap-2">
+              <input id="in-meal-kcal" type="number" placeholder="Calories" class="cadence-input w-1/2" />
+              <input id="in-meal-pro" type="number" placeholder="Protein (g)" class="cadence-input w-1/2" />
+              <button onclick="addUserMeal()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserMeal() {
+      const name = document.getElementById('in-meal-name')?.value.trim();
+      if (!name) return;
+      state.meals.push({
+        id: 'ml_' + Date.now(),
+        slot: document.getElementById('in-meal-slot')?.value || 'Meal',
+        name,
+        kcal: Number(document.getElementById('in-meal-kcal')?.value) || 0,
+        protein: Number(document.getElementById('in-meal-pro')?.value) || 0
+      });
+      saveState(); renderWorkspace();
+    }
+    function deleteUserMeal(id) {
+      state.meals = state.meals.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 6: GROCERIES
+    // -------------------------------------------------------------------------
+    function renderGroceriesCard() {
+      const totalCost = state.groceries.reduce((a, g) => a + (Number(g.price) || 0), 0);
+      const rows = state.groceries.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Your grocery list is empty — add items below.</div>`
+        : state.groceries.map(g => `
+            <div class="p-2.5 rounded-xl cadence-subcard flex items-center justify-between gap-2 text-xs">
+              <label class="flex items-center gap-2 cursor-pointer flex-1 truncate">
+                <input type="checkbox" ${g.checked ? 'checked' : ''} onchange="toggleUserGrocery('${g.id}')" class="rounded bg-transparent border-white/30" />
+                <span class="${g.checked ? 'line-through text-neutral-500' : 'text-white'}">${g.name}</span>
+              </label>
+              <div class="flex items-center gap-2 font-mono-tech">
+                <span>$${g.price}</span>
+                <button onclick="deleteUserGrocery('${g.id}')" class="text-neutral-400 hover:text-white">×</button>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-3 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">06 // SUPPLY</span>
+                <h3 class="text-base font-bold text-white">Groceries</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-300">Est. $${totalCost}</span>
+            </div>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-groc-name" type="text" placeholder="Add grocery item..." class="cadence-input flex-1 min-w-[90px]" />
+            <input id="in-groc-price" type="number" placeholder="$" class="cadence-input w-16" />
+            <button onclick="addUserGrocery()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserGrocery() {
+      const name = document.getElementById('in-groc-name')?.value.trim();
+      if (!name) return;
+      state.groceries.push({
+        id: 'gr_' + Date.now(),
+        name,
+        price: Number(document.getElementById('in-groc-price')?.value) || 0,
+        checked: false
+      });
+      saveState(); renderWorkspace();
+    }
+    function toggleUserGrocery(id) {
+      const g = state.groceries.find(x => x.id === id);
+      if (g) { g.checked = !g.checked; saveState(); renderWorkspace(); }
+    }
+    function deleteUserGrocery(id) {
+      state.groceries = state.groceries.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 7: STUDIES
+    // -------------------------------------------------------------------------
+    function renderStudiesCard() {
+      const rows = state.studies.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Add subjects, courses, or exams to track hours.</div>`
+        : state.studies.map(s => {
+            const pct = Math.min(100, Math.round((s.hours / Math.max(1, s.target)) * 100));
+            return `
+              <div class="p-3 rounded-xl cadence-subcard space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-white">${s.subject}</span>
+                  <div class="flex items-center gap-1.5 font-mono-tech">
+                    <span>${s.hours}/${s.target}h</span>
+                    <button onclick="stepUserStudy('${s.id}')" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white hover:text-black">+1h</button>
+                    <button onclick="deleteUserStudy('${s.id}')" class="text-neutral-400 hover:text-white">×</button>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
+                  <div class="h-full bg-white" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <section class="lg:col-span-4 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">07 // ACADEMICS</span>
+                <h3 class="text-base font-bold text-white">Studies Tracker</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.studies.length} subjects</span>
+            </div>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-study-subj" type="text" placeholder="Subject name..." class="cadence-input flex-1" />
+            <input id="in-study-hrs" type="number" placeholder="Target hrs" class="cadence-input w-24" />
+            <button onclick="addUserStudy()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserStudy() {
+      const subject = document.getElementById('in-study-subj')?.value.trim();
+      if (!subject) return;
+      state.studies.push({
+        id: 'st_' + Date.now(),
+        subject,
+        hours: 0,
+        target: Math.max(1, Number(document.getElementById('in-study-hrs')?.value) || 20)
+      });
+      saveState(); renderWorkspace();
+    }
+    function stepUserStudy(id) {
+      const s = state.studies.find(x => x.id === id);
+      if (s) { s.hours += 1; saveState(); renderWorkspace(); }
+    }
+    function deleteUserStudy(id) {
+      state.studies = state.studies.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 8: SKILLS & CERTIFICATIONS (FUTURE LEARNING PLANNER)
+    // -------------------------------------------------------------------------
+    function renderSkillsCard() {
+      const rows = state.skills.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Plan future skills and certifications you want to master.</div>`
+        : state.skills.map(sk => `
+            <div class="p-3 rounded-xl cadence-subcard space-y-2 text-xs">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="font-semibold text-white">${sk.name}</span>
+                  <span class="text-[10px] font-mono-tech text-neutral-400 ml-2">${sk.targetDate}</span>
+                </div>
+                <div class="flex items-center gap-1.5 font-mono-tech">
+                  <span>${sk.progress}%</span>
+                  <button onclick="stepUserSkill('${sk.id}')" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white hover:text-black">+10%</button>
+                  <button onclick="deleteUserSkill('${sk.id}')" class="text-neutral-400 hover:text-white">×</button>
+                </div>
+              </div>
+              <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
+                <div class="h-full bg-white" style="width:${sk.progress}%"></div>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-4 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">08 // ROADMAP</span>
+                <h3 class="text-base font-bold text-white">Skills & Certifications</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.skills.length} planned</span>
+            </div>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-skill-name" type="text" placeholder="Skill or Certification..." class="cadence-input flex-1" />
+            <input id="in-skill-date" type="text" placeholder="Target date" class="cadence-input w-24" />
+            <button onclick="addUserSkill()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserSkill() {
+      const name = document.getElementById('in-skill-name')?.value.trim();
+      if (!name) return;
+      state.skills.push({
+        id: 'sk_' + Date.now(),
+        name,
+        targetDate: document.getElementById('in-skill-date')?.value.trim() || 'Future',
+        progress: 0
+      });
+      saveState(); renderWorkspace();
+    }
+    function stepUserSkill(id) {
+      const sk = state.skills.find(x => x.id === id);
+      if (sk) { sk.progress = Math.min(100, sk.progress + 10); saveState(); renderWorkspace(); }
+    }
+    function deleteUserSkill(id) {
+      state.skills = state.skills.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 9: BOOKS LIBRARY
+    // -------------------------------------------------------------------------
+    function renderBooksCard() {
+      const rows = state.books.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Add books you are reading or want to read.</div>`
+        : state.books.map(b => {
+            const pct = Math.min(100, Math.round((b.page / Math.max(1, b.total)) * 100));
+            return `
+              <div class="p-3 rounded-xl cadence-subcard space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-white truncate">${b.title}</span>
+                  <div class="flex items-center gap-1.5 font-mono-tech shrink-0">
+                    <span>p.${b.page}/${b.total}</span>
+                    <button onclick="stepUserBook('${b.id}')" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white hover:text-black">+10p</button>
+                    <button onclick="deleteUserBook('${b.id}')" class="text-neutral-400 hover:text-white">×</button>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
+                  <div class="h-full bg-white" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <section class="lg:col-span-4 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">09 // READING</span>
+                <h3 class="text-base font-bold text-white">Bookshelf</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.books.length} books</span>
+            </div>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-book-title" type="text" placeholder="Book title..." class="cadence-input flex-1" />
+            <input id="in-book-pages" type="number" placeholder="Pages" class="cadence-input w-20" />
+            <button onclick="addUserBook()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserBook() {
+      const title = document.getElementById('in-book-title')?.value.trim();
+      if (!title) return;
+      state.books.push({
+        id: 'bk_' + Date.now(),
+        title,
+        page: 0,
+        total: Math.max(1, Number(document.getElementById('in-book-pages')?.value) || 250)
+      });
+      saveState(); renderWorkspace();
+    }
+    function stepUserBook(id) {
+      const b = state.books.find(x => x.id === id);
+      if (b) { b.page = Math.min(b.total, b.page + 10); saveState(); renderWorkspace(); }
+    }
+    function deleteUserBook(id) {
+      state.books = state.books.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 10: MONEY ORGANIZER
+    // -------------------------------------------------------------------------
+    function renderMoneyCard() {
+      const inc = state.money.transactions.filter(t => t.type === 'income').reduce((a, b) => a + b.amount, 0);
+      const exp = state.money.transactions.filter(t => t.type === 'expense').reduce((a, b) => a + b.amount, 0);
+      const net = inc - exp;
+
+      const rows = state.money.transactions.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Log your income and expenses below.</div>`
+        : state.money.transactions.map(tx => `
+            <div class="p-2.5 rounded-xl cadence-subcard flex items-center justify-between gap-2 text-xs">
+              <span class="text-white font-medium truncate">${tx.title}</span>
+              <div class="flex items-center gap-2 font-mono-tech shrink-0">
+                <span class="${tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">${tx.type === 'income' ? '+' : '-'}$${tx.amount}</span>
+                <button onclick="deleteUserTx('${tx.id}')" class="text-neutral-400 hover:text-white">×</button>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-6 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">10 // CASHFLOW</span>
+                <h3 class="text-base font-bold text-white">Money Organizer</h3>
+              </div>
+              <span class="text-xs font-mono-tech ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">Net: $${net.toLocaleString()}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs font-mono-tech">
+              <div class="p-2.5 rounded-xl cadence-subcard">
+                <span class="text-[10px] text-neutral-400 block">INCOME</span>
+                <span class="text-sm font-bold text-white">+$${inc.toLocaleString()}</span>
+              </div>
+              <div class="p-2.5 rounded-xl cadence-subcard">
+                <span class="text-[10px] text-neutral-400 block">EXPENSES</span>
+                <span class="text-sm font-bold text-white">-$${exp.toLocaleString()}</span>
+              </div>
+            </div>
+            <div class="space-y-2 max-h-48 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex flex-wrap gap-2">
+            <input id="in-tx-title" type="text" placeholder="Income or expense title..." class="cadence-input flex-1 min-w-[120px]" />
+            <input id="in-tx-amt" type="number" placeholder="$" class="cadence-input w-24" />
+            <select id="in-tx-type" class="cadence-input">
+              <option value="expense">Expense (-)</option>
+              <option value="income">Income (+)</option>
+            </select>
+            <button onclick="addUserTx()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserTx() {
+      const title = document.getElementById('in-tx-title')?.value.trim();
+      if (!title) return;
+      state.money.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        title,
+        amount: Math.max(0, Number(document.getElementById('in-tx-amt')?.value) || 0),
+        type: document.getElementById('in-tx-type')?.value || 'expense'
+      });
+      saveState(); renderWorkspace();
+    }
+    function deleteUserTx(id) {
+      state.money.transactions = state.money.transactions.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 11: WISH LIST
+    // -------------------------------------------------------------------------
+    function renderWishlistCard() {
+      const rows = state.wishlist.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Add items you want to save for or buy.</div>`
+        : state.wishlist.map(w => {
+            const pct = Math.min(100, Math.round((w.saved / Math.max(1, w.price)) * 100));
+            return `
+              <div class="p-3 rounded-xl cadence-subcard space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-white truncate">${w.name}</span>
+                  <div class="flex items-center gap-1.5 font-mono-tech shrink-0">
+                    <span>$${w.saved}/$${w.price}</span>
+                    <button onclick="stepUserWish('${w.id}')" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white hover:text-black">+$25</button>
+                    <button onclick="deleteUserWish('${w.id}')" class="text-neutral-400 hover:text-white">×</button>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
+                  <div class="h-full bg-white" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <section class="lg:col-span-6 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">11 // REWARDS</span>
+                <h3 class="text-base font-bold text-white">Wish List</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.wishlist.length} wishes</span>
+            </div>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-wish-name" type="text" placeholder="Item name..." class="cadence-input flex-1" />
+            <input id="in-wish-price" type="number" placeholder="Price ($)" class="cadence-input w-24" />
+            <button onclick="addUserWish()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserWish() {
+      const name = document.getElementById('in-wish-name')?.value.trim();
+      if (!name) return;
+      state.wishlist.push({
+        id: 'wl_' + Date.now(),
+        name,
+        saved: 0,
+        price: Math.max(1, Number(document.getElementById('in-wish-price')?.value) || 100)
+      });
+      saveState(); renderWorkspace();
+    }
+    function stepUserWish(id) {
+      const w = state.wishlist.find(x => x.id === id);
+      if (w) { w.saved = Math.min(w.price, w.saved + 25); saveState(); renderWorkspace(); }
+    }
+    function deleteUserWish(id) {
+      state.wishlist = state.wishlist.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 12: MONTHLY GOALS
+    // -------------------------------------------------------------------------
+    function renderMonthlyGoalsCard() {
+      const rows = state.goals.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Define your targets for this month.</div>`
+        : state.goals.map(g => {
+            const pct = Math.min(100, Math.round((g.current / Math.max(1, g.target)) * 100));
+            return `
+              <div class="p-3 rounded-xl cadence-subcard space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-white">${g.title}</span>
+                  <div class="flex items-center gap-1.5 font-mono-tech">
+                    <span>${g.current}/${g.target}</span>
+                    <button onclick="stepUserGoal('${g.id}')" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white hover:text-black">+1</button>
+                    <button onclick="deleteUserGoal('${g.id}')" class="text-neutral-400 hover:text-white">×</button>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
+                  <div class="h-full bg-white" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <section class="lg:col-span-4 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">12 // TARGETS</span>
+                <h3 class="text-base font-bold text-white">Monthly Goals</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.goals.length} goals</span>
+            </div>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-goal-title" type="text" placeholder="Monthly goal..." class="cadence-input flex-1" />
+            <input id="in-goal-target" type="number" placeholder="Target" class="cadence-input w-20" />
+            <button onclick="addUserGoal()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserGoal() {
+      const title = document.getElementById('in-goal-title')?.value.trim();
+      if (!title) return;
+      state.goals.push({
+        id: 'gl_' + Date.now(),
+        title,
+        current: 0,
+        target: Math.max(1, Number(document.getElementById('in-goal-target')?.value) || 10)
+      });
+      saveState(); renderWorkspace();
+    }
+    function stepUserGoal(id) {
+      const g = state.goals.find(x => x.id === id);
+      if (g) { g.current = Math.min(g.target, g.current + 1); saveState(); renderWorkspace(); }
+    }
+    function deleteUserGoal(id) {
+      state.goals = state.goals.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 13: FUTURE PLANS
+    // -------------------------------------------------------------------------
+    function renderFuturePlansCard() {
+      const rows = state.futureplans.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Map out your 6-month, 1-year, and 5-year plans.</div>`
+        : state.futureplans.map(fp => `
+            <div class="p-3 rounded-xl cadence-subcard space-y-2 text-xs">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="px-2 py-0.5 rounded bg-white/10 font-mono-tech text-[10px] mr-1.5">${fp.horizon}</span>
+                  <span class="font-semibold text-white">${fp.title}</span>
+                </div>
+                <div class="flex items-center gap-1.5 font-mono-tech">
+                  <span>${fp.progress}%</span>
+                  <button onclick="stepUserFuturePlan('${fp.id}')" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white hover:text-black">+10%</button>
+                  <button onclick="deleteUserFuturePlan('${fp.id}')" class="text-neutral-400 hover:text-white">×</button>
+                </div>
+              </div>
+              <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
+                <div class="h-full bg-white" style="width:${fp.progress}%"></div>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-4 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">13 // HORIZON</span>
+                <h3 class="text-base font-bold text-white">Future Plans</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.futureplans.length} plans</span>
+            </div>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-fp-title" type="text" placeholder="Future plan..." class="cadence-input flex-1" />
+            <select id="in-fp-horizon" class="cadence-input">
+              <option value="6 Months">6 Months</option>
+              <option value="1 Year">1 Year</option>
+              <option value="3-5 Years">3-5 Years</option>
+            </select>
+            <button onclick="addUserFuturePlan()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserFuturePlan() {
+      const title = document.getElementById('in-fp-title')?.value.trim();
+      if (!title) return;
+      state.futureplans.push({
+        id: 'fp_' + Date.now(),
+        title,
+        horizon: document.getElementById('in-fp-horizon')?.value || '6 Months',
+        progress: 0
+      });
+      saveState(); renderWorkspace();
+    }
+    function stepUserFuturePlan(id) {
+      const fp = state.futureplans.find(x => x.id === id);
+      if (fp) { fp.progress = Math.min(100, fp.progress + 10); saveState(); renderWorkspace(); }
+    }
+    function deleteUserFuturePlan(id) {
+      state.futureplans = state.futureplans.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 14: IDEAS VAULT
+    // -------------------------------------------------------------------------
+    function renderIdeasCard() {
+      const rows = state.ideas.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Capture project ideas, concepts, and notes.</div>`
+        : state.ideas.map(id => `
+            <div class="p-2.5 rounded-xl cadence-subcard flex items-center justify-between gap-2 text-xs">
+              <span class="text-white font-medium truncate">${id.title}</span>
+              <button onclick="deleteUserIdea('${id.id}')" class="text-neutral-400 hover:text-white">×</button>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-4 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">14 // BRAINSTORM</span>
+                <h3 class="text-base font-bold text-white">Ideas Vault</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.ideas.length} ideas</span>
+            </div>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-idea-title" type="text" placeholder="Write down an idea..." class="cadence-input flex-1" />
+            <button onclick="addUserIdea()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserIdea() {
+      const title = document.getElementById('in-idea-title')?.value.trim();
+      if (!title) return;
+      state.ideas.unshift({ id: 'id_' + Date.now(), title });
+      saveState(); renderWorkspace();
+    }
+    function deleteUserIdea(id) {
+      state.ideas = state.ideas.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 15: MOVIES & ACHIEVEMENTS
+    // -------------------------------------------------------------------------
+    function renderMoviesCard() {
+      const rows = state.movies.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Add movies or series to your watchlist.</div>`
+        : state.movies.map(m => `
+            <div class="p-2.5 rounded-xl cadence-subcard flex items-center justify-between gap-2 text-xs">
+              <span class="text-white font-medium truncate">${m.title}</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="cycleUserMovie('${m.id}')" class="px-2 py-0.5 rounded bg-white/15 font-mono-tech text-[10px]">${m.status}</button>
+                <button onclick="deleteUserMovie('${m.id}')" class="text-neutral-400 hover:text-white">×</button>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-6 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">15 // WATCHLIST</span>
+                <h3 class="text-base font-bold text-white">Movies & Series</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.movies.length} titles</span>
+            </div>
+            <div class="space-y-2 max-h-52 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-movie-title" type="text" placeholder="Movie or series title..." class="cadence-input flex-1" />
+            <button onclick="addUserMovie()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserMovie() {
+      const title = document.getElementById('in-movie-title')?.value.trim();
+      if (!title) return;
+      state.movies.unshift({ id: 'mv_' + Date.now(), title, status: 'Watchlist' });
+      saveState(); renderWorkspace();
+    }
+    function cycleUserMovie(id) {
+      const m = state.movies.find(x => x.id === id);
+      if (!m) return;
+      const order = ['Watchlist', 'Watching', 'Watched'];
+      m.status = order[(order.indexOf(m.status) + 1) % order.length];
+      saveState(); renderWorkspace();
+    }
+    function deleteUserMovie(id) {
+      state.movies = state.movies.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    function renderAchievementsCard() {
+      const rows = state.achievements.length === 0
+        ? `<div class="py-6 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">Log your personal wins, PRs, and achievements.</div>`
+        : state.achievements.map(ac => `
+            <div class="p-2.5 rounded-xl cadence-subcard flex items-center justify-between gap-2 text-xs">
+              <span class="text-white font-medium truncate">${ac.title}</span>
+              <div class="flex items-center gap-2 font-mono-tech shrink-0">
+                <span class="px-2 py-0.5 rounded bg-white/15 text-[10px]">+500 XP</span>
+                <button onclick="deleteUserAchievement('${ac.id}')" class="text-neutral-400 hover:text-white">×</button>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <section class="lg:col-span-6 cadence-card flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-400">16 // MILESTONES</span>
+                <h3 class="text-base font-bold text-white">Achievements</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-neutral-400">${state.achievements.length} unlocked</span>
+            </div>
+            <div class="space-y-2 max-h-52 overflow-y-auto pr-1">${rows}</div>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input id="in-ach-title" type="text" placeholder="Achievement unlocked..." class="cadence-input flex-1" />
+            <button onclick="addUserAchievement()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Unlock</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function addUserAchievement() {
+      const title = document.getElementById('in-ach-title')?.value.trim();
+      if (!title) return;
+      state.achievements.unshift({ id: 'ac_' + Date.now(), title });
+      playChime();
+      saveState(); renderWorkspace();
+    }
+    function deleteUserAchievement(id) {
+      state.achievements = state.achievements.filter(x => x.id !== id);
+      saveState(); renderWorkspace();
+    }
+
+    // =========================================================================
+    // DATA & BACKUP MODAL
+    // =========================================================================
+    function openBackupModal() {
+      const modal = document.getElementById('backup-modal');
+      const area = document.getElementById('backup-json-textarea');
+      if (area) area.value = JSON.stringify(state, null, 2);
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeBackupModal() {
+      const modal = document.getElementById('backup-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function clearAllUserData() {
+      const wpId = state.ui.wallpaperId;
+      state = getCleanDefaultState();
+      state.ui.wallpaperId = wpId;
+      saveState();
+      renderWorkspace();
+      closeBackupModal();
+      showToast('Workspace cleared');
+    }
+
+    function copyBackupJson() {
+      const area = document.getElementById('backup-json-textarea');
+      if (!area) return;
+      area.select();
+      try { document.execCommand('copy'); showToast('Copied JSON'); } catch (e) {}
+    }
+
+    function importBackupJson() {
+      const area = document.getElementById('backup-json-textarea');
+      if (!area) return;
+      try {
+        state = Object.assign(getCleanDefaultState(), JSON.parse(area.value));
+        saveState();
+        drawSelectedWallpaper();
+        renderWorkspace();
+        closeBackupModal();
+        showToast('State restored');
+      } catch (e) { showToast('Invalid JSON'); }
+    }
+
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('workspace-page').classList.contains('hidden')) {
+        drawSelectedWallpaper();
+      }
+    });
+
+    window.onload = () => {
+      initPixelGridLanding();
+      drawSelectedWallpaper();
+      renderWorkspace();
+    };
+  </script>
+</body>
+</html>
