@@ -48,7 +48,26 @@ export default function HabitsPage() {
     try {
       const res = await fetch('/api/modules/habits');
       const data = await res.json();
-      if (Array.isArray(data)) setHabits(data);
+      if (Array.isArray(data)) {
+        const mapped = data.map((h: any) => {
+          let days = [false, false, false, false, false, false, false];
+          try {
+            if (h.daysJson) days = JSON.parse(h.daysJson);
+          } catch (e) {}
+          return {
+            ...h,
+            category: h.category || 'Discipline',
+            mon: Boolean(h.mon ?? days[0]),
+            tue: Boolean(h.tue ?? days[1]),
+            wed: Boolean(h.wed ?? days[2]),
+            thu: Boolean(h.thu ?? days[3]),
+            fri: Boolean(h.fri ?? days[4]),
+            sat: Boolean(h.sat ?? days[5]),
+            sun: Boolean(h.sun ?? days[6]),
+          };
+        });
+        setHabits(mapped);
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -88,6 +107,10 @@ export default function HabitsPage() {
     if (!habit) return;
 
     const updatedVal = !habit[dayKey];
+    const dayIndex = DAYS.findIndex((d) => d.key === dayKey);
+    const daysArr = [habit.mon, habit.tue, habit.wed, habit.thu, habit.fri, habit.sat, habit.sun];
+    if (dayIndex >= 0) daysArr[dayIndex] = updatedVal;
+
     setHabits((prev) =>
       prev.map((h) => (h.id === habitId ? { ...h, [dayKey]: updatedVal } : h))
     );
@@ -98,6 +121,7 @@ export default function HabitsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: habitId,
+          daysJson: JSON.stringify(daysArr),
           [dayKey]: updatedVal,
         }),
       });
@@ -336,3 +360,4 @@ export default function HabitsPage() {
     </div>
   );
 }
+

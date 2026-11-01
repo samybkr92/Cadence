@@ -35,7 +35,15 @@ export default function PlansPage() {
     try {
       const res = await fetch('/api/modules/futureplans');
       const data = await res.json();
-      if (Array.isArray(data)) setPlans(data);
+      if (Array.isArray(data)) {
+        const mapped = data.map((p: any) => ({
+          ...p,
+          vision: p.title || p.vision,
+          timeframe: p.horizon || p.timeframe || '1 Year',
+          milestones: p.milestones || p.milestonesJson || '',
+        }));
+        setPlans(mapped);
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -245,3 +253,4 @@ export default function PlansPage() {
     </div>
   );
 }
+

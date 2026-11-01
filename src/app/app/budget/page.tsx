@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useCurrency } from '@/context/CurrencyContext';
 import {
   Wallet,
   Plus,
@@ -26,6 +27,7 @@ interface Transaction {
 const CATEGORIES = ['Food', 'Housing', 'Tech', 'Fuel', 'Investments', 'Income', 'Misc'] as const;
 
 export default function BudgetPage() {
+  const { currency, formatCurrency } = useCurrency();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [filterType, setFilterType] = useState<string>('All');
@@ -130,13 +132,13 @@ export default function BudgetPage() {
           <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
             <div className="text-[10px] font-mono text-zinc-500 uppercase">INFLOW</div>
             <div className="text-sm font-mono font-bold text-emerald-400">
-              +${totalIncome.toFixed(2)}
+              +{formatCurrency(totalIncome)}
             </div>
           </div>
           <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
             <div className="text-[10px] font-mono text-zinc-500 uppercase">OUTFLOW</div>
             <div className="text-sm font-mono font-bold text-red-400">
-              -${totalExpenses.toFixed(2)}
+              -{formatCurrency(totalExpenses)}
             </div>
           </div>
           <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
@@ -146,7 +148,7 @@ export default function BudgetPage() {
                 netBalance >= 0 ? 'text-white' : 'text-red-400'
               }`}
             >
-              ${netBalance.toFixed(2)}
+              {formatCurrency(netBalance)}
             </div>
           </div>
         </div>
@@ -196,8 +198,8 @@ export default function BudgetPage() {
         />
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs">
-            <span className="text-zinc-500">$</span>
+          <div className="flex items-center gap-1 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+            <span className="text-zinc-400">{currency.symbol}</span>
             <input
               type="number"
               step="1"
@@ -292,7 +294,7 @@ export default function BudgetPage() {
                       tx.type === 'Income' ? 'text-emerald-400' : 'text-zinc-200'
                     }`}
                   >
-                    {tx.type === 'Income' ? '+' : '-'}${Number(tx.amount).toFixed(2)}
+                    {tx.type === 'Income' ? '+' : '-'}{formatCurrency(Number(tx.amount))}
                   </span>
 
                   <button
@@ -311,3 +313,4 @@ export default function BudgetPage() {
     </div>
   );
 }
+

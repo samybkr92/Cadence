@@ -33,7 +33,16 @@ export default function SkillsPage() {
     try {
       const res = await fetch('/api/modules/skills');
       const data = await res.json();
-      if (Array.isArray(data)) setSkills(data);
+      if (Array.isArray(data)) {
+        const mapped = data.map((s: any) => ({
+          ...s,
+          name: s.name,
+          level: s.type || s.level || 'Beginner',
+          targetMilestone: s.targetDate || s.targetMilestone || '',
+          progress: Number(s.progressPct ?? s.progress ?? 25),
+        }));
+        setSkills(mapped);
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -272,3 +281,4 @@ export default function SkillsPage() {
     </div>
   );
 }
+

@@ -248,7 +248,7 @@ export default function MoviesPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                        {movie.type}
+                        {movie.type || (movie as any).genre || 'Movie'}
                       </span>
                       <span className="text-[11px] font-mono text-zinc-500">{movie.year}</span>
                     </div>
@@ -301,3 +301,4 @@ export default function MoviesPage() {
     </div>
   );
 }
+

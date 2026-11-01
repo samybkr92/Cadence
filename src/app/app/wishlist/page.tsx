@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useCurrency } from '@/context/CurrencyContext';
 import {
   Sparkles,
   Plus,
@@ -22,6 +23,7 @@ interface WishItem {
 }
 
 export default function WishlistPage() {
+  const { currency, formatCurrency } = useCurrency();
   const [wishes, setWishes] = useState<WishItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [newName, setNewName] = useState<string>('');
@@ -140,7 +142,7 @@ export default function WishlistPage() {
           </div>
           <div className="px-3.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-mono">
             <span className="text-zinc-500">TOTAL CAPITAL:</span>{' '}
-            <span className="text-amber-400 font-semibold">${totalValue.toFixed(2)}</span>
+            <span className="text-amber-400 font-semibold">{formatCurrency(totalValue)}</span>
           </div>
         </div>
       </div>
@@ -159,8 +161,8 @@ export default function WishlistPage() {
         />
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs">
-            <span className="text-zinc-500">$</span>
+          <div className="flex items-center gap-1 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+            <span className="text-zinc-400">{currency.symbol}</span>
             <input
               type="number"
               step="10"
@@ -244,7 +246,7 @@ export default function WishlistPage() {
 
                 <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between">
                   <span className="font-mono text-base font-bold text-white">
-                    ${Number(wish.estimatedPrice).toFixed(2)}
+                    {formatCurrency(Number(wish.estimatedPrice || (wish as any).price || 0))}
                   </span>
 
                   <div className="flex items-center gap-2">
@@ -277,3 +279,4 @@ export default function WishlistPage() {
     </div>
   );
 }
+

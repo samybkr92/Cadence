@@ -246,9 +246,10 @@ export default function BooksPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredBooks.map((book) => {
+              const currentPages = (book as any).currentPage ?? book.progressPages ?? 0;
               const progressPct =
                 book.totalPages > 0
-                  ? Math.min(100, Math.round((book.progressPages / book.totalPages) * 100))
+                  ? Math.min(100, Math.round((currentPages / book.totalPages) * 100))
                   : 0;
 
               return (
@@ -278,7 +279,7 @@ export default function BooksPage() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs font-mono">
                       <span className="text-zinc-500">
-                        {book.progressPages} / {book.totalPages} pages
+                        {(book as any).currentPage ?? book.progressPages ?? 0} / {book.totalPages} pages
                       </span>
                       <span className="text-white font-semibold">{progressPct}%</span>
                     </div>
@@ -338,3 +339,4 @@ export default function BooksPage() {
     </div>
   );
 }
+

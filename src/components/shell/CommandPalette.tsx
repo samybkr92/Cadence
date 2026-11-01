@@ -29,14 +29,12 @@ import {
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
-  onOpenWallpaperStudio: () => void;
   onQuickCreate: (module: string) => void;
 }
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
   isOpen,
   onClose,
-  onOpenWallpaperStudio,
   onQuickCreate,
 }) => {
   const [query, setQuery] = useState('');
@@ -78,7 +76,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     { label: 'Future Plans', href: '/app/plans', icon: Compass },
     { label: 'Ideas & Notes', href: '/app/ideas', icon: Lightbulb },
     { label: 'Movies & Watchlist', href: '/app/movies', icon: Film },
-    { label: 'Open Wallpaper Studio (50 Presets)', action: 'wallpaper', icon: Palette },
   ];
 
   const createActions = [
@@ -143,9 +140,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     key={idx}
                     onClick={() => {
                       onClose();
-                      if (item.action === 'wallpaper') {
-                        onOpenWallpaperStudio();
-                      } else if (item.href) {
+                      if (item.href) {
                         router.push(item.href);
                       }
                     }}

@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CadenceLogo } from './CadenceLogo';
+import { useCurrency, CURRENCIES } from '@/context/CurrencyContext';
 import {
   LayoutDashboard,
   CheckSquare,
@@ -20,15 +21,13 @@ import {
   Compass,
   Lightbulb,
   Film,
-  Palette,
   Download,
   Search,
-  Database,
+  Coins,
 } from 'lucide-react';
 
 interface SidebarProps {
   onOpenCommandPalette: () => void;
-  onOpenWallpaperStudio: () => void;
   onExportBackup: () => void;
 }
 
@@ -77,10 +76,10 @@ const NAV_GROUPS = [
 
 export function AppSidebar({
   onOpenCommandPalette,
-  onOpenWallpaperStudio,
   onExportBackup,
 }: SidebarProps) {
   const pathname = usePathname();
+  const { currency, setCurrencyCode } = useCurrency();
 
   return (
     <aside className="w-64 h-full bg-[#0a0a0d] border-r border-white/[0.08] flex flex-col shrink-0 select-none z-20">
@@ -140,15 +139,26 @@ export function AppSidebar({
         ))}
       </div>
 
-      {/* Bottom Utility Dock */}
-      <div className="p-3 border-t border-white/[0.08] space-y-1 bg-[#070709]">
-        <button
-          onClick={onOpenWallpaperStudio}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition"
-        >
-          <Palette className="w-4 h-4 text-zinc-400" strokeWidth={1.75} />
-          <span>Wallpaper Studio</span>
-        </button>
+      {/* Bottom Utility Dock: Currency Picker & Backup */}
+      <div className="p-3 border-t border-white/[0.08] space-y-2 bg-[#070709]">
+        {/* Currency Selector */}
+        <div className="px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
+            <Coins className="w-3.5 h-3.5 text-zinc-400" />
+            <span className="text-[11px] uppercase">Currency:</span>
+          </div>
+          <select
+            value={currency.code}
+            onChange={(e) => setCurrencyCode(e.target.value)}
+            className="bg-black/60 border border-white/10 rounded px-2 py-0.5 text-xs font-mono font-semibold text-white focus:outline-none cursor-pointer"
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.code} ({c.symbol})
+              </option>
+            ))}
+          </select>
+        </div>
 
         <button
           onClick={onExportBackup}

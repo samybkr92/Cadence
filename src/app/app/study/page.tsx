@@ -31,7 +31,16 @@ export default function StudyPage() {
     try {
       const res = await fetch('/api/modules/studies');
       const data = await res.json();
-      if (Array.isArray(data)) setSubjects(data);
+      if (Array.isArray(data)) {
+        const mapped = data.map((s: any) => ({
+          ...s,
+          name: s.subject || s.name,
+          targetDate: s.examDate || s.targetDate,
+          pomodorosLogged: Math.round(Number(s.hoursLogged ?? s.pomodorosLogged ?? 0)),
+          progress: Number(s.progress || 0),
+        }));
+        setSubjects(mapped);
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -292,3 +301,4 @@ export default function StudyPage() {
     </div>
   );
 }
+

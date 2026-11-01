@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useCurrency } from '@/context/CurrencyContext';
 import {
   ShoppingCart,
   Plus,
@@ -23,6 +24,7 @@ interface GroceryItem {
 }
 
 export default function GroceriesPage() {
+  const { currency, formatCurrency } = useCurrency();
   const [items, setItems] = useState<GroceryItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [newName, setNewName] = useState<string>('');
@@ -151,11 +153,11 @@ export default function GroceriesPage() {
         <div className="flex items-center gap-3">
           <div className="px-3.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-mono">
             <span className="text-zinc-500">BASKET TOTAL:</span>{' '}
-            <span className="text-white font-semibold">${totalCost.toFixed(2)}</span>
+            <span className="text-white font-semibold">{formatCurrency(totalCost)}</span>
           </div>
           <div className="px-3.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-mono">
             <span className="text-zinc-500">IN CART:</span>{' '}
-            <span className="text-emerald-400 font-semibold">${checkedCost.toFixed(2)}</span>
+            <span className="text-emerald-400 font-semibold">{formatCurrency(checkedCost)}</span>
           </div>
           <button
             onClick={handleCheckoutToBudget}
@@ -181,8 +183,8 @@ export default function GroceriesPage() {
         />
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs">
-            <span className="text-zinc-500">$</span>
+          <div className="flex items-center gap-1 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+            <span className="text-zinc-400">{currency.symbol}</span>
             <input
               type="number"
               step="0.5"
@@ -266,7 +268,7 @@ export default function GroceriesPage() {
                   </span>
 
                   <span className="font-mono text-xs font-semibold text-zinc-200">
-                    ${Number(item.estimatedPrice).toFixed(2)}
+                    {formatCurrency(Number(item.estimatedPrice || (item as any).price || 0))}
                   </span>
 
                   <button
@@ -285,3 +287,4 @@ export default function GroceriesPage() {
     </div>
   );
 }
+

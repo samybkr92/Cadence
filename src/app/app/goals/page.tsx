@@ -38,7 +38,18 @@ export default function GoalsPage() {
     try {
       const res = await fetch('/api/modules/goals');
       const data = await res.json();
-      if (Array.isArray(data)) setGoals(data);
+      if (Array.isArray(data)) {
+        const mapped = data.map((g: any) => ({
+          ...g,
+          title: g.title,
+          target: g.target || (g.targetValue ? `${g.targetValue} ${g.unit || ''}` : 'Target'),
+          progress: Number(g.currentValue ?? g.progress ?? 0),
+          month: g.month || MONTHS[new Date().getMonth()],
+          year: g.year || new Date().getFullYear(),
+          status: g.status || (g.currentValue >= (g.targetValue || 100) ? 'Achieved' : 'In Progress'),
+        }));
+        setGoals(mapped);
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -281,3 +292,4 @@ export default function GoalsPage() {
     </div>
   );
 }
+

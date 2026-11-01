@@ -119,9 +119,9 @@ export default function MealsPage() {
 
   // Live macro calculation
   const totalCalories = meals.reduce((acc, m) => acc + (m.calories || 0), 0);
-  const totalProtein = meals.reduce((acc, m) => acc + (m.protein || 0), 0);
-  const totalCarbs = meals.reduce((acc, m) => acc + (m.carbs || 0), 0);
-  const totalFats = meals.reduce((acc, m) => acc + (m.fats || 0), 0);
+  const totalProtein = meals.reduce((acc, m) => acc + ((m as any).proteinG ?? m.protein ?? 0), 0);
+  const totalCarbs = meals.reduce((acc, m) => acc + ((m as any).carbsG ?? m.carbs ?? 0), 0);
+  const totalFats = meals.reduce((acc, m) => acc + ((m as any).fatG ?? m.fats ?? 0), 0);
 
   const filteredMeals = activeSlot === 'All' ? meals : meals.filter((m) => m.slot === activeSlot);
 
@@ -324,23 +324,23 @@ export default function MealsPage() {
                   </div>
                   <div className="p-2 rounded-lg bg-black/40">
                     <div className="text-[9px] text-zinc-500 uppercase">Protein</div>
-                    <div className="text-xs font-semibold text-emerald-400">{meal.protein}g</div>
+                    <div className="text-xs font-semibold text-emerald-400">{(meal as any).proteinG ?? meal.protein ?? 0}g</div>
                   </div>
                   <div className="p-2 rounded-lg bg-black/40">
                     <div className="text-[9px] text-zinc-500 uppercase">Carbs</div>
-                    <div className="text-xs font-semibold text-amber-400">{meal.carbs}g</div>
+                    <div className="text-xs font-semibold text-amber-400">{(meal as any).carbsG ?? meal.carbs ?? 0}g</div>
                   </div>
                   <div className="p-2 rounded-lg bg-black/40">
                     <div className="text-[9px] text-zinc-500 uppercase">Fats</div>
-                    <div className="text-xs font-semibold text-sky-400">{meal.fats}g</div>
+                    <div className="text-xs font-semibold text-sky-400">{(meal as any).fatG ?? meal.fats ?? 0}g</div>
                   </div>
                 </div>
 
                 {/* Ingredients & Push to Groceries */}
-                {meal.ingredients && (
+                {((meal as any).ingredientsJson || meal.ingredients) && (
                   <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between gap-3">
                     <div className="text-xs text-zinc-400 truncate flex-1 font-mono text-[11px]">
-                      <span className="text-zinc-600">Items:</span> {meal.ingredients}
+                      <span className="text-zinc-600">Items:</span> {(meal as any).ingredientsJson || meal.ingredients}
                     </div>
 
                     <button
@@ -360,3 +360,4 @@ export default function MealsPage() {
     </div>
   );
 }
+
