@@ -63,9 +63,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   if (!isOpen) return null;
 
   const quickNav = [
-    { label: 'View 1: Life Planner', href: '/app', icon: LayoutGrid },
-    { label: 'View 2: Athletic Gym Hub', href: '/app/gym', icon: Dumbbell },
-    { label: 'View 3: Telemetry Matrix', href: '/app/matrix', icon: Activity },
+    { label: 'Overview Dashboard', href: '/app', icon: LayoutGrid },
+    { label: 'To-Do List', href: '/app/todos', icon: CheckSquare },
+    { label: 'Daily Habit Tracker', href: '/app/habits', icon: Flame },
+    { label: 'Sport & Gym Hub', href: '/app/gym', icon: Dumbbell },
+    { label: 'Meal Planner & Macros', href: '/app/meals', icon: Utensils },
+    { label: 'Groceries Basket', href: '/app/groceries', icon: ShoppingCart },
+    { label: 'Study & Academics', href: '/app/study', icon: GraduationCap },
+    { label: 'Skills Roadmap', href: '/app/skills', icon: Award },
+    { label: 'Books Library', href: '/app/books', icon: BookOpen },
+    { label: 'Budget & Finance', href: '/app/budget', icon: DollarSign },
+    { label: 'List of Wishes', href: '/app/wishlist', icon: Heart },
+    { label: 'Monthly Goals', href: '/app/goals', icon: Target },
+    { label: 'Future Plans', href: '/app/plans', icon: Compass },
+    { label: 'Ideas & Notes', href: '/app/ideas', icon: Lightbulb },
+    { label: 'Movies & Watchlist', href: '/app/movies', icon: Film },
     { label: 'Open Wallpaper Studio (50 Presets)', action: 'wallpaper', icon: Palette },
   ];
 

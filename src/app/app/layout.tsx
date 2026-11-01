@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { DitheredWallpaper } from '@/components/canvas/DitheredWallpaper';
-import { LeftIconRail } from '@/components/shell/LeftIconRail';
+import { AppSidebar } from '@/components/shell/AppSidebar';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import { WallpaperStudioModal } from '@/components/shell/WallpaperStudioModal';
 
@@ -66,24 +65,18 @@ export default function WorkspaceLayout({
   };
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden flex items-center justify-center p-3 sm:p-5 select-none bg-[#050507]">
-      {/* 50 Bayer Dithered Wallpaper Canvas Engine */}
-      <DitheredWallpaper wallpaperId={wallpaperId} />
+    <div className="w-screen h-screen overflow-hidden flex select-none bg-[#09090b] text-zinc-100">
+      {/* Full-Height Left Navigation Sidebar */}
+      <AppSidebar
+        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+        onOpenWallpaperStudio={() => setIsWallpaperModalOpen(true)}
+        onExportBackup={handleExportBackup}
+      />
 
-      {/* Rounded Black Outer Frame (.cadence-shell) */}
-      <div className="relative z-10 w-full h-full max-w-[1720px] max-h-[960px] cadence-shell flex overflow-hidden">
-        {/* Left Vertical Black Icon Rail */}
-        <LeftIconRail
-          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-          onOpenWallpaperStudio={() => setIsWallpaperModalOpen(true)}
-          onExportBackup={handleExportBackup}
-        />
-
-        {/* Main Work Surface */}
-        <div className="flex-1 h-full overflow-y-auto overflow-x-hidden flex flex-col bg-black/40">
-          {children}
-        </div>
-      </div>
+      {/* Full-Width Main Workspace Surface (Edge-to-Edge, zero margin chaos) */}
+      <main className="flex-1 h-full overflow-y-auto overflow-x-hidden flex flex-col bg-[#0b0c10]">
+        {children}
+      </main>
 
       {/* Wallpaper Studio Modal */}
       <WallpaperStudioModal
