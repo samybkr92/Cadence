@@ -194,7 +194,7 @@ export default function MealsPage() {
             <input
               type="text"
               required
-              placeholder="e.g. Ribeye Steak & Roasted Sweet Potato"
+              placeholder="Meal title..."
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
@@ -205,7 +205,7 @@ export default function MealsPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Ingredients (comma-separated)</label>
             <input
               type="text"
-              placeholder="e.g. Ribeye 250g, Sweet Potato, Olive Oil"
+              placeholder="Ingredients (comma-separated)..."
               value={newIngredients}
               onChange={(e) => setNewIngredients(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"

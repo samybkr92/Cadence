@@ -96,7 +96,7 @@ export default function PlansPage() {
             <input
               type="text"
               required
-              placeholder="e.g. Move to Tokyo, Build Seed-Stage SaaS, Achieve Single-Digit Body Fat..."
+              placeholder="Vision or strategic initiative..."
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"

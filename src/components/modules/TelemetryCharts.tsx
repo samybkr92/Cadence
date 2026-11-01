@@ -22,13 +22,13 @@ interface TelemetryChartsProps {
 }
 
 const DEFAULT_WEEKLY_ACTIVITY = [
-  { day: 'Mon', tasks: 4, habits: 5 },
-  { day: 'Tue', tasks: 7, habits: 6 },
-  { day: 'Wed', tasks: 5, habits: 7 },
-  { day: 'Thu', tasks: 8, habits: 6 },
-  { day: 'Fri', tasks: 6, habits: 8 },
-  { day: 'Sat', tasks: 9, habits: 7 },
-  { day: 'Sun', tasks: 5, habits: 8 },
+  { day: 'Mon', tasks: 0, habits: 0 },
+  { day: 'Tue', tasks: 0, habits: 0 },
+  { day: 'Wed', tasks: 0, habits: 0 },
+  { day: 'Thu', tasks: 0, habits: 0 },
+  { day: 'Fri', tasks: 0, habits: 0 },
+  { day: 'Sat', tasks: 0, habits: 0 },
+  { day: 'Sun', tasks: 0, habits: 0 },
 ];
 
 export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({

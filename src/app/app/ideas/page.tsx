@@ -88,7 +88,7 @@ export default function IdeasPage() {
             <input
               type="text"
               required
-              placeholder="e.g. Realtime Voice Translation Agent, Offline Vector Store..."
+              placeholder="Concept or project headline..."
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
@@ -113,7 +113,7 @@ export default function IdeasPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Details & Context</label>
             <textarea
               rows={2}
-              placeholder="Elaborate on the mechanism, value proposition, or implementation steps..."
+              placeholder="Notes, references, or implementation details..."
               value={newDetails}
               onChange={(e) => setNewDetails(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"

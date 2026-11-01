@@ -137,9 +137,9 @@ export default function StudyPage() {
   };
 
   const handleAddSubject = () => {
-    const code = prompt('Enter subject code (e.g. CS101, DB, ALGO):');
+    const code = prompt('Subject Identifier / Code:');
     if (!code?.trim()) return;
-    const name = prompt('Enter subject title (e.g. Database Systems, Algorithms):') || code.trim();
+    const name = prompt('Subject Title / Course Name:') || code.trim();
 
     const newSub: SubjectCourse = {
       code: code.trim().toUpperCase(),
@@ -204,10 +204,10 @@ export default function StudyPage() {
   };
 
   const handleAddRoutine = () => {
-    const day = prompt('Day of week (e.g. MON, TUE, WED):') || 'MON';
+    const day = prompt('Day of week (MON, TUE, WED...):') || 'MON';
     const topic1 = prompt('Primary Study Topic:') || '';
-    const timeSlot = prompt('Time Slot (e.g. 18:00 — 20:00):') || '18:00—20:00';
-    const activity = prompt('Sport / Workout / Rest:') || '—';
+    const timeSlot = prompt('Time Slot (18:00—20:00):') || '18:00—20:00';
+    const activity = prompt('Activity / Workout / Rest:') || '—';
 
     const newRow: RoutineRow = {
       id: `rt_${Date.now()}`,
@@ -616,7 +616,7 @@ export default function StudyPage() {
               type="text"
               value={cellText}
               onChange={(e) => setCellText(e.target.value)}
-              placeholder="e.g. Algorithms Lecture, Team Standup..."
+              placeholder="Class, lecture, or session name..."
               className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-white/30"
               autoFocus
             />

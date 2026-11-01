@@ -99,7 +99,7 @@ export default function GoalsPage() {
             <input
               type="text"
               required
-              placeholder="e.g. 20 Gym Sessions, Read 3 Books, Ship 2 PRs..."
+              placeholder="Goal or milestone title..."
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
@@ -135,7 +135,7 @@ export default function GoalsPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Unit</label>
             <input
               type="text"
-              placeholder="e.g. sessions, hrs"
+              placeholder="Unit (hours, days, count...)"
               value={newUnit}
               onChange={(e) => setNewUnit(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"

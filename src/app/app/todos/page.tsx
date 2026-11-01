@@ -82,7 +82,7 @@ export default function TodosDashboardPage() {
     await addItem({
       title: newTitle.trim(),
       tag: newTag,
-      dueDate: newDueDate.trim() || 'January 16, 2026',
+      dueDate: newDueDate.trim() || 'Today',
       completed: newTag === 'Done',
     });
 
@@ -233,7 +233,7 @@ export default function TodosDashboardPage() {
                 type="text"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="+ Add a new task (e.g. French test prep, Algebra worksheet...)"
+                placeholder="+ Add a new task..."
                 className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
               />
               <div className="flex items-center gap-2">
@@ -250,7 +250,7 @@ export default function TodosDashboardPage() {
                   type="text"
                   value={newDueDate}
                   onChange={(e) => setNewDueDate(e.target.value)}
-                  placeholder="Due Date"
+                  placeholder="Due date (optional)"
                   className="w-36 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
                 />
                 <button

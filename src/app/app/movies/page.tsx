@@ -59,7 +59,7 @@ export default function MoviesPage() {
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [newTitle, setNewTitle] = useState<string>('');
   const [newType, setNewType] = useState<'TV Show' | 'Movie'>('TV Show');
-  const [newGenre, setNewGenre] = useState<string>('Action, Thriller');
+  const [newGenre, setNewGenre] = useState<string>('');
   const [newPlatform, setNewPlatform] = useState<string>('Netflix');
   const [newStatus, setNewStatus] = useState<'watching' | 'to_watch' | 'watched'>('watching');
   const [newPosterUrl, setNewPosterUrl] = useState<string>('');
@@ -74,12 +74,11 @@ export default function MoviesPage() {
       genres: newGenre.split(',').map((s) => s.trim()).filter(Boolean),
       platform: newPlatform,
       status: newStatus,
-      posterUrl:
-        newPosterUrl.trim() ||
-        'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500&q=80',
+      posterUrl: newPosterUrl.trim() || undefined,
     });
 
     setNewTitle('');
+    setNewGenre('');
     setNewPosterUrl('');
     setShowAddModal(false);
   };
@@ -356,7 +355,7 @@ export default function MoviesPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Interstellar, Severance..."
+                  placeholder="Title of movie or series..."
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-white/30"

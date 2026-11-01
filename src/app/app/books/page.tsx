@@ -141,7 +141,7 @@ export default function BooksReadingListPage() {
           type="text"
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
-          placeholder="+ Add a Book (e.g. Designing Data-Intensive Applications, Clean Code...)"
+          placeholder="+ Add a book title..."
           className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
         />
         <div className="flex items-center gap-2">
@@ -149,7 +149,7 @@ export default function BooksReadingListPage() {
             type="text"
             value={newAuthor}
             onChange={(e) => setNewAuthor(e.target.value)}
-            placeholder="Author"
+            placeholder="Author (optional)"
             className="w-36 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
           />
           <input

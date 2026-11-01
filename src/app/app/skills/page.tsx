@@ -155,7 +155,7 @@ export default function SkillsCertificationsPage() {
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          placeholder="+ Add Roadmap (e.g. AWS SAA-C03, Rust Systems, Machine Learning...)"
+          placeholder="+ Add a skill, credential, or roadmap..."
           className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
         />
         <div className="flex items-center gap-2">
@@ -172,15 +172,15 @@ export default function SkillsCertificationsPage() {
             type="text"
             value={newProvider}
             onChange={(e) => setNewProvider(e.target.value)}
-            placeholder="Provider (AWS, Coursera...)"
-            className="w-36 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
+            placeholder="Provider / Platform (optional)"
+            className="w-48 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
           />
           <input
             type="text"
             value={newTargetDate}
             onChange={(e) => setNewTargetDate(e.target.value)}
-            placeholder="Target Date"
-            className="w-28 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
+            placeholder="Target date (optional)"
+            className="w-36 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
           />
           <button
             type="submit"

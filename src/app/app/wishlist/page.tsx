@@ -332,7 +332,7 @@ export default function WishlistPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Sony WH-1000XM5, Mechanical Keyboard..."
+                  placeholder="Product or item title..."
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-white/30"
@@ -399,7 +399,7 @@ export default function WishlistPage() {
                 <label className="text-zinc-400 block mb-1">Image URL (optional)</label>
                 <input
                   type="text"
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder="https://... (optional)"
                   value={newImageUrl}
                   onChange={(e) => setNewImageUrl(e.target.value)}
                   className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
