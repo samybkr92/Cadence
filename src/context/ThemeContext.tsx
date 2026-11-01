@@ -117,4 +117,3 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 export function useTheme() {
   return useContext(ThemeContext);
 }
-

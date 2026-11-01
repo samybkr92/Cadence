@@ -3,11 +3,14 @@
 import React, { useState, useEffect } from 'react';
 import {
   Dumbbell,
+  Play,
   Check,
   Plus,
   Trash2,
   TrendingUp,
   Activity,
+  Flame,
+  Award,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -145,7 +148,7 @@ export default function GymHubPage() {
     } catch (e) {}
   };
 
-  // KPIs
+  // KPIs computed dynamically
   const totalReps = exercises.reduce((acc, ex) => {
     const numericReps = parseInt(ex.reps.split('-')[0]) || 8;
     return acc + (ex.completedSets || 0) * numericReps;
@@ -154,6 +157,7 @@ export default function GymHubPage() {
   const maxLbs = exercises.reduce((max, ex) => Math.max(max, ex.weightLbs || 0), 0);
   const workoutHours = ((exercises.length * 12) / 60).toFixed(1);
 
+  // Dynamic Volume trend data
   const volumeData = [
     { week: 'W1', volume: Math.round(maxLbs * 8 * 0.4) },
     { week: 'W2', volume: Math.round(maxLbs * 8 * 0.55) },
@@ -165,117 +169,164 @@ export default function GymHubPage() {
     { week: 'W8', volume: Math.round(maxLbs * 8 * 1.0) },
   ];
 
+  // Daily reps bar data
   const weeklyRepsData = [
-    { day: 'Sun', reps: Math.round(totalReps * 0.1) },
-    { day: 'Mon', reps: Math.round(totalReps * 0.25) },
-    { day: 'Tue', reps: Math.round(totalReps * 0.2) },
-    { day: 'Wed', reps: Math.round(totalReps * 0.15) },
-    { day: 'Thu', reps: Math.round(totalReps * 0.2) },
-    { day: 'Fri', reps: Math.round(totalReps * 0.1) },
-    { day: 'Sat', reps: 0 },
+    { day: 'S', reps: Math.round(totalReps * 0.1) },
+    { day: 'M', reps: Math.round(totalReps * 0.25) },
+    { day: 'T', reps: Math.round(totalReps * 0.2) },
+    { day: 'W', reps: Math.round(totalReps * 0.15) },
+    { day: 'T', reps: Math.round(totalReps * 0.2) },
+    { day: 'F', reps: Math.round(totalReps * 0.1) },
+    { day: 'S', reps: 0 },
   ];
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-800/70 pb-5">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
-            Workout & Gym
-          </h1>
-          <p className="text-xs text-zinc-400 mt-1">
-            Workout routine, sets, reps, and workout splits
-          </p>
-        </div>
+    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col gap-6 font-sans text-white">
+      {/* 1. ATHLETIC HERO & SPLIT SELECTOR */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Workout Hero Card (7 Cols) */}
+        <div className="lg:col-span-7 cadence-card p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
+              <span className="text-[10px] font-mono tracking-widest uppercase text-zinc-400 flex items-center gap-2">
+                <Dumbbell className="w-4 h-4 text-white" strokeWidth={1.75} />
+                Athletic Gym Hub // Active Split
+              </span>
+              <span className="text-[10px] font-mono bg-white/10 text-white px-2.5 py-0.5 rounded-full">
+                TODAY SESSION
+              </span>
+            </div>
 
-        {/* Split Selector Pills */}
-        <div className="flex items-center gap-1.5 bg-zinc-900/60 p-1 rounded-lg border border-zinc-800/80">
-          {['Push', 'Pull', 'Legs', 'Upper', 'Lower'].map((s) => (
-            <button
-              key={s}
-              onClick={() => handleSplitChange(s)}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition ${
-                splitName === s
-                  ? 'bg-zinc-100 text-zinc-950 font-semibold shadow-sm'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      </div>
+            {/* Split Selector Pills */}
+            <div className="flex items-center gap-2 mb-6">
+              {['Push', 'Pull', 'Legs', 'Upper', 'Lower'].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => handleSplitChange(s)}
+                  className={`px-4 py-2 rounded-xl text-xs font-mono transition-all ${
+                    splitName === s
+                      ? 'border border-dashed border-white bg-white/10 text-white font-bold'
+                      : 'border border-white/5 bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.08]'
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
 
-      {/* Overview Cards & Workout Trigger */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div className="p-4 rounded-xl bg-zinc-900/40 border border-zinc-800/80 flex flex-col justify-between space-y-2">
-          <span className="text-xs text-zinc-400">Active Split</span>
-          <div className="text-xl font-semibold text-zinc-100">{splitName} Day</div>
+            <div className="flex items-center gap-4 text-xs font-mono text-zinc-400 mb-6">
+              <span>{exercises.length} Exercises Planned</span>
+              <span>•</span>
+              <span>Est. 60 Minutes</span>
+              <span>•</span>
+              <span>Rest Day Cycle</span>
+            </div>
+          </div>
+
+          {/* Full-width Start Workout Button */}
           <button
             onClick={handleStartWorkout}
-            className={`w-full py-1.5 rounded-md text-xs font-medium transition flex items-center justify-center gap-1.5 ${
+            className={`w-full py-3.5 rounded-2xl font-semibold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2.5 shadow-2xl ${
               workoutActive
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                : 'bg-zinc-100 text-zinc-950 hover:bg-white'
+                ? 'bg-emerald-400 text-black shadow-emerald-400/20'
+                : 'bg-white text-black hover:bg-zinc-200 shadow-white/20'
             }`}
           >
-            {workoutActive ? <Check className="w-3.5 h-3.5" /> : null}
-            <span>{workoutActive ? 'Completed Today' : 'Mark as Done Today'}</span>
+            {workoutActive ? (
+              <>
+                <Check className="w-4 h-4" strokeWidth={2.5} /> Workout In Progress // Logged
+              </>
+            ) : (
+              <>
+                <Play className="w-4 h-4 fill-current" /> Start Today's {splitName} Session
+              </>
+            )}
           </button>
         </div>
 
-        <div className="p-4 rounded-xl bg-zinc-900/40 border border-zinc-800/80 space-y-1">
-          <span className="text-xs text-zinc-400">Total Movements</span>
-          <div className="text-xl font-mono font-semibold text-zinc-100">{exercises.length}</div>
-          <span className="text-[11px] text-zinc-500">Scheduled for {splitName}</span>
-        </div>
+        {/* 3 KPI Square Cards (5 Cols) */}
+        <div className="lg:col-span-5 grid grid-cols-3 gap-3">
+          <div className="cadence-card p-4 flex flex-col justify-between">
+            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+              Time
+            </span>
+            <div className="my-2">
+              <span className="text-2xl font-mono font-bold text-white">
+                {workoutHours}
+              </span>
+              <span className="text-[11px] font-mono text-zinc-400 block">hours</span>
+            </div>
+            <span className="text-[9px] font-mono text-zinc-500">volume duration</span>
+          </div>
 
-        <div className="p-4 rounded-xl bg-zinc-900/40 border border-zinc-800/80 space-y-1">
-          <span className="text-xs text-zinc-400">Reps Completed</span>
-          <div className="text-xl font-mono font-semibold text-zinc-100">{totalReps}</div>
-          <span className="text-[11px] text-zinc-500">Across all working sets</span>
-        </div>
+          <div className="cadence-card p-4 flex flex-col justify-between">
+            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+              Reps
+            </span>
+            <div className="my-2">
+              <span className="text-2xl font-mono font-bold text-white">
+                {totalReps}
+              </span>
+              <span className="text-[11px] font-mono text-zinc-400 block">completed</span>
+            </div>
+            <span className="text-[9px] font-mono text-zinc-500">working sets</span>
+          </div>
 
-        <div className="p-4 rounded-xl bg-zinc-900/40 border border-zinc-800/80 space-y-1">
-          <span className="text-xs text-zinc-400">Top Weight</span>
-          <div className="text-xl font-mono font-semibold text-zinc-100">{maxLbs} lbs</div>
-          <span className="text-[11px] text-zinc-500">Heaviest tracked lift</span>
+          <div className="cadence-card p-4 flex flex-col justify-between">
+            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+              Peak
+            </span>
+            <div className="my-2">
+              <span className="text-2xl font-mono font-bold text-white">
+                {maxLbs}
+              </span>
+              <span className="text-[11px] font-mono text-zinc-400 block">max lbs</span>
+            </div>
+            <span className="text-[9px] font-mono text-zinc-500">heaviest lift</span>
+          </div>
         </div>
       </div>
 
-      {/* 30-Day Activity Grid */}
-      <div className="p-4 rounded-xl bg-zinc-900/40 border border-zinc-800/80 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-zinc-300">
-            30-Day Consistency
-          </span>
-          <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+      {/* 2. LAST 30 DAYS CAPSULE MATRIX (3x10 Grid) */}
+      <div className="cadence-card p-6">
+        <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+          <div className="flex items-center gap-2">
+            <Activity className="w-4 h-4 text-zinc-400" strokeWidth={1.75} />
+            <h2 className="text-xs font-semibold uppercase tracking-wider font-mono">
+              Last 30 Days Discipline Matrix (3x10 Grid)
+            </h2>
+          </div>
+          <div className="flex items-center gap-4 text-[10px] font-mono text-zinc-400">
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-zinc-100 inline-block" /> Done
+              <span className="w-2.5 h-2.5 rounded-full bg-white inline-block" /> Done
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full border border-dashed border-zinc-500 inline-block" /> Rest
+              <span className="w-2.5 h-2.5 rounded-full border border-dashed border-zinc-400 inline-block" /> Rest
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full border border-blue-500 inline-block" /> Today
+              <span className="w-2.5 h-2.5 rounded-full bg-zinc-700 inline-block" /> Missed
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-blue-500 inline-block" /> Today
             </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-10 gap-2">
+        {/* 30 Capsule Pills Grid (3 rows x 10 cols) */}
+        <div className="grid grid-cols-10 gap-2.5 sm:gap-3 py-2">
           {pills30.map((status, idx) => (
             <button
               key={idx}
               onClick={() => handleTogglePill(idx)}
-              title={`Day ${idx + 1}: ${status}`}
-              className={`h-7 rounded-md flex items-center justify-center text-xs font-mono transition ${
+              title={`Day ${idx + 1}: ${status} (Click to cycle)`}
+              className={`h-7 rounded-full flex items-center justify-center transition-all text-[9px] font-mono ${
                 status === 'done'
-                  ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                  ? 'bg-white text-black font-bold shadow-sm'
                   : status === 'today'
-                  ? 'border border-blue-500 bg-blue-500/10 text-blue-300'
+                  ? 'border-2 border-blue-500 bg-blue-500/10 text-blue-300'
                   : status === 'missed'
-                  ? 'bg-zinc-900 text-zinc-600 border border-zinc-800'
-                  : 'border border-dashed border-zinc-700 text-zinc-500 hover:border-zinc-500'
+                  ? 'bg-zinc-800 text-zinc-500 border border-white/5'
+                  : 'border border-dashed border-white/30 text-zinc-500 hover:border-white/60'
               }`}
             >
               {idx + 1}
@@ -284,98 +335,177 @@ export default function GymHubPage() {
         </div>
       </div>
 
-      {/* Exercise Sets Logger */}
-      <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-4 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-zinc-800/80">
-          <span className="text-xs font-medium text-zinc-200">
-            {splitName} Exercises & Sets
-          </span>
-          <span className="text-[11px] text-zinc-500">
-            Click set buttons to mark completed
-          </span>
-        </div>
+      {/* 3. WORKING SETS LOGGER & ANALYTICS CHARTS */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Working Sets Logger (7 Cols) */}
+        <div className="lg:col-span-7 cadence-card p-6 flex flex-col min-h-[400px]">
+          <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+            <span className="text-xs font-semibold uppercase tracking-wider font-mono">
+              Working Sets Logger // {splitName} Day
+            </span>
+            <span className="text-[10px] font-mono text-zinc-500">
+              Click S1-S4 to toggle sets
+            </span>
+          </div>
 
-        {/* Exercises List */}
-        <div className="space-y-2">
-          {exercises.length === 0 ? (
-            <div className="py-10 text-center text-zinc-400 text-xs">
-              No exercises logged for {splitName}. Add one below.
-            </div>
-          ) : (
-            exercises.map((ex) => (
-              <div
-                key={ex.id}
-                className="flex items-center justify-between p-3 rounded-lg bg-zinc-900/60 border border-zinc-800/70 hover:border-zinc-700 transition group"
-              >
-                <div>
-                  <div className="text-xs font-medium text-zinc-100">{ex.name}</div>
-                  <div className="text-[11px] text-zinc-400 font-mono">
-                    {ex.weightLbs} lbs · {ex.reps} reps
+          {/* Exercise Rows */}
+          <div className="flex-1 space-y-2.5 overflow-y-auto mb-4">
+            {exercises.length === 0 ? (
+              <div className="h-40 flex flex-col items-center justify-center text-center p-6 text-zinc-500 font-mono text-xs">
+                <Dumbbell className="w-8 h-8 mb-2 text-zinc-600 stroke-1" />
+                <span>Zero exercises listed for {splitName}. Add your movements below.</span>
+              </div>
+            ) : (
+              exercises.map((ex) => (
+                <div
+                  key={ex.id}
+                  className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] border border-white/5 hover:border-white/10 transition-colors"
+                >
+                  <div>
+                    <span className="text-xs font-medium text-white block">
+                      {ex.name}
+                    </span>
+                    <span className="text-[10px] font-mono text-zinc-400">
+                      {ex.weightLbs} lbs • {ex.reps} reps
+                    </span>
+                  </div>
+
+                  {/* S1 S2 S3 S4 Set Capsules */}
+                  <div className="flex items-center gap-1.5">
+                    {Array.from({ length: ex.sets || 4 }).map((_, sIdx) => {
+                      const isComplete = sIdx < (ex.completedSets || 0);
+                      return (
+                        <button
+                          key={sIdx}
+                          onClick={() => handleToggleSet(ex, sIdx)}
+                          className={`w-7 h-7 rounded-lg text-[10px] font-mono font-semibold transition-all ${
+                            isComplete
+                              ? 'bg-white text-black shadow-sm'
+                              : 'bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          S{sIdx + 1}
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      onClick={() => handleDeleteExercise(ex.id)}
+                      className="text-zinc-500 hover:text-rose-400 p-1.5 ml-2 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    </button>
                   </div>
                 </div>
+              ))
+            )}
+          </div>
 
-                <div className="flex items-center gap-1.5">
-                  {Array.from({ length: ex.sets || 4 }).map((_, sIdx) => {
-                    const isComplete = sIdx < (ex.completedSets || 0);
-                    return (
-                      <button
-                        key={sIdx}
-                        onClick={() => handleToggleSet(ex, sIdx)}
-                        className={`w-7 h-7 rounded-md text-[11px] font-mono font-medium transition ${
-                          isComplete
-                            ? 'bg-zinc-100 text-zinc-950 font-semibold'
-                            : 'bg-zinc-800/80 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200'
-                        }`}
-                      >
-                        S{sIdx + 1}
-                      </button>
-                    );
-                  })}
-
-                  <button
-                    onClick={() => handleDeleteExercise(ex.id)}
-                    className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-red-400 transition ml-2"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
+          {/* Add Exercise Form */}
+          <form onSubmit={handleAddExercise} className="grid grid-cols-12 gap-2 pt-3 border-t border-white/10">
+            <input
+              type="text"
+              value={newExName}
+              onChange={(e) => setNewExName(e.target.value)}
+              placeholder="Exercise name (e.g. Barbell Bench)..."
+              className="col-span-5 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none font-mono"
+            />
+            <input
+              type="number"
+              value={newExWeight}
+              onChange={(e) => setNewExWeight(parseFloat(e.target.value) || 0)}
+              placeholder="lbs"
+              className="col-span-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white font-mono text-center"
+            />
+            <input
+              type="text"
+              value={newExReps}
+              onChange={(e) => setNewExReps(e.target.value)}
+              placeholder="reps"
+              className="col-span-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white font-mono text-center"
+            />
+            <button
+              type="submit"
+              className="col-span-3 px-3 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition-colors flex items-center justify-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} /> Add
+            </button>
+          </form>
         </div>
 
-        {/* Add Exercise Form */}
-        <form onSubmit={handleAddExercise} className="grid grid-cols-12 gap-2 pt-3 border-t border-zinc-800/80">
-          <input
-            type="text"
-            value={newExName}
-            onChange={(e) => setNewExName(e.target.value)}
-            placeholder="Exercise name (e.g. Barbell Bench Press)..."
-            className="col-span-6 px-3 py-1.5 rounded-md bg-zinc-900/60 border border-zinc-800 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600"
-          />
-          <input
-            type="number"
-            value={newExWeight || ''}
-            onChange={(e) => setNewExWeight(parseFloat(e.target.value) || 0)}
-            placeholder="Weight (lbs)"
-            className="col-span-2 px-3 py-1.5 rounded-md bg-zinc-900/60 border border-zinc-800 text-xs text-zinc-100 font-mono text-center focus:outline-none focus:border-zinc-600"
-          />
-          <input
-            type="text"
-            value={newExReps}
-            onChange={(e) => setNewExReps(e.target.value)}
-            placeholder="Reps (e.g. 8-10)"
-            className="col-span-2 px-3 py-1.5 rounded-md bg-zinc-900/60 border border-zinc-800 text-xs text-zinc-100 font-mono text-center focus:outline-none focus:border-zinc-600"
-          />
-          <button
-            type="submit"
-            className="col-span-2 px-3 py-1.5 rounded-md bg-zinc-100 text-zinc-950 font-medium text-xs hover:bg-white transition flex items-center justify-center gap-1"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add</span>
-          </button>
-        </form>
+        {/* Right: Analytics Charts (5 Cols) */}
+        <div className="lg:col-span-5 flex flex-col gap-6">
+          {/* Volume 8-Week Trend Smooth Area Chart */}
+          <div className="cadence-card p-5">
+            <div className="flex items-center justify-between pb-2 mb-3 border-b border-white/10">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                Volume Load Trend (8 Weeks)
+              </span>
+              <TrendingUp className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.75} />
+            </div>
+            <div className="h-36 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={volumeData}>
+                  <defs>
+                    <linearGradient id="volGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#ffffff" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#ffffff" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="week" stroke="#52525b" fontSize={10} tickLine={false} />
+                  <YAxis hide domain={['dataMin - 100', 'dataMax + 100']} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0d0d11',
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      borderRadius: '8px',
+                      fontSize: '11px',
+                      fontFamily: 'monospace',
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="volume"
+                    stroke="#ffffff"
+                    strokeWidth={2}
+                    fillOpacity={1}
+                    fill="url(#volGrad)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* This Week Daily Reps Bar Chart */}
+          <div className="cadence-card p-5">
+            <div className="flex items-center justify-between pb-2 mb-3 border-b border-white/10">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                Daily Reps (S M T W T F S)
+              </span>
+              <Activity className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.75} />
+            </div>
+            <div className="h-32 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={weeklyRepsData}>
+                  <XAxis dataKey="day" stroke="#52525b" fontSize={10} tickLine={false} />
+                  <YAxis hide />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0d0d11',
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      borderRadius: '8px',
+                      fontSize: '11px',
+                      fontFamily: 'monospace',
+                    }}
+                  />
+                  <Bar dataKey="reps" fill="#ffffff" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
+

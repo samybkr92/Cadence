@@ -9,6 +9,8 @@ import {
   Search,
   Plus,
   Trash2,
+  CheckCircle2,
+  Circle,
   MoreHorizontal,
   ChevronDown,
 } from 'lucide-react';
@@ -94,17 +96,17 @@ export function NotionTable<T extends { id: string }>({
   };
 
   return (
-    <div className="w-full space-y-3">
-      {/* Top Database Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-800/80 pb-3">
-        {/* View Mode Switcher */}
-        <div className="flex items-center gap-1 bg-zinc-900/60 p-1 rounded-lg border border-zinc-800/80 w-fit">
+    <div className="w-full space-y-4">
+      {/* Top Database Toolbar (Notion Style) */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/[0.08] pb-3">
+        {/* View Mode Switcher Tabs */}
+        <div className="flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] w-fit">
           <button
             onClick={() => setViewMode('table')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
               viewMode === 'table'
-                ? 'bg-zinc-800 text-zinc-100 font-medium shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
+                ? 'bg-white text-black font-semibold shadow-sm'
+                : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             <TableIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -112,10 +114,10 @@ export function NotionTable<T extends { id: string }>({
           </button>
           <button
             onClick={() => setViewMode('board')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
               viewMode === 'board'
-                ? 'bg-zinc-800 text-zinc-100 font-medium shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
+                ? 'bg-white text-black font-semibold shadow-sm'
+                : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             <Kanban className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -123,10 +125,10 @@ export function NotionTable<T extends { id: string }>({
           </button>
           <button
             onClick={() => setViewMode('cards')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
               viewMode === 'cards'
-                ? 'bg-zinc-800 text-zinc-100 font-medium shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
+                ? 'bg-white text-black font-semibold shadow-sm'
+                : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -137,20 +139,20 @@ export function NotionTable<T extends { id: string }>({
         {/* Search & Actions */}
         <div className="flex items-center gap-2">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
             <input
               type="text"
-              placeholder="Search..."
+              placeholder="Filter database..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-zinc-900/60 border border-zinc-800/80 rounded-md pl-8 pr-2.5 py-1 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 w-40 sm:w-52"
+              className="bg-white/[0.03] border border-white/[0.08] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30 font-mono w-48 sm:w-60"
             />
           </div>
 
           <button
             onClick={onAddItem}
-            style={{ backgroundColor: theme.hex, color: theme.key === 'monochrome' ? '#09090b' : '#ffffff' }}
-            className="px-3 py-1 rounded-md font-medium text-xs flex items-center gap-1.5 shadow-sm hover:opacity-90 transition active:scale-95"
+            style={{ backgroundColor: theme.hex, color: theme.key === 'monochrome' ? '#000000' : '#ffffff' }}
+            className="px-3.5 py-1.5 rounded-lg font-semibold text-xs flex items-center gap-1.5 shadow-sm hover:opacity-90 transition active:scale-95"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2} />
             <span>New</span>
@@ -158,39 +160,39 @@ export function NotionTable<T extends { id: string }>({
         </div>
       </div>
 
-      {/* VIEW: TABLE */}
+      {/* VIEW: NOTION SPREADSHEET TABLE */}
       {viewMode === 'table' && (
-        <div className="w-full overflow-x-auto rounded-lg border border-zinc-800/80 bg-zinc-950/40">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="w-full overflow-x-auto rounded-xl border border-white/[0.08] bg-white/[0.01]">
+          <table className="w-full text-left border-collapse font-sans text-xs">
             <thead>
-              <tr className="border-b border-zinc-800/80 bg-zinc-900/40 text-zinc-400 font-medium">
+              <tr className="border-b border-white/[0.08] bg-white/[0.02] text-zinc-400 font-mono text-[11px] uppercase tracking-wider">
                 {columns.map((col) => (
                   <th
                     key={String(col.key)}
                     style={{ width: col.width }}
                     onClick={() => toggleSort(String(col.key))}
-                    className="py-2.5 px-3.5 font-medium cursor-pointer select-none hover:text-zinc-200 transition group"
+                    className="py-2.5 px-4 font-semibold cursor-pointer select-none hover:text-white transition group"
                   >
                     <div className="flex items-center gap-1.5">
                       <span>{col.header}</span>
-                      <ArrowUpDown className="w-3 h-3 text-zinc-600 group-hover:text-zinc-400 transition" />
+                      <ArrowUpDown className="w-3 h-3 text-zinc-600 group-hover:text-zinc-300 transition" />
                       {sortField === String(col.key) && (
-                        <span className="text-[10px] text-zinc-200">
+                        <span className="text-[9px] text-zinc-200">
                           {sortAsc ? '▲' : '▼'}
                         </span>
                       )}
                     </div>
                   </th>
                 ))}
-                <th className="py-2.5 px-3 w-12 text-right"></th>
+                <th className="py-2.5 px-3 w-16 text-right"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/60">
+            <tbody className="divide-y divide-white/[0.04]">
               {sortedItems.length === 0 ? (
                 <tr>
                   <td
                     colSpan={columns.length + 1}
-                    className="py-10 text-center text-zinc-400 text-xs"
+                    className="py-12 text-center text-zinc-500 font-mono text-xs"
                   >
                     {emptyMessage}
                   </td>
@@ -199,20 +201,20 @@ export function NotionTable<T extends { id: string }>({
                 sortedItems.map((item) => (
                   <tr
                     key={item.id}
-                    className="hover:bg-zinc-800/30 transition group"
+                    className="hover:bg-white/[0.03] transition-colors group"
                   >
                     {columns.map((col) => (
-                      <td key={String(col.key)} className="py-2.5 px-3.5 text-zinc-300">
+                      <td key={String(col.key)} className="py-2.5 px-4 text-zinc-200 align-middle">
                         {col.render ? col.render(item) : String((item as any)[col.key] ?? '')}
                       </td>
                     ))}
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-2.5 px-3 text-right align-middle">
                       <button
                         onClick={() => onDeleteItem(item.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-red-400 rounded transition"
+                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
                         title="Delete row"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </button>
                     </td>
                   </tr>
@@ -221,83 +223,73 @@ export function NotionTable<T extends { id: string }>({
             </tbody>
           </table>
 
-          {/* Quick Add Row Button */}
-          <button
+          {/* Quick inline + Add row bar (Notion style) */}
+          <div
             onClick={onAddItem}
-            className="w-full py-2 px-3.5 text-xs text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/30 flex items-center gap-1.5 transition border-t border-zinc-800/60 text-left"
+            className="w-full py-2.5 px-4 border-t border-white/[0.06] flex items-center gap-2 text-zinc-500 hover:text-white hover:bg-white/[0.02] cursor-pointer text-xs font-mono transition"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New item</span>
-          </button>
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>+ New row</span>
+          </div>
         </div>
       )}
 
-      {/* VIEW: BOARD (KANBAN) */}
-      {viewMode === 'board' && groupByKey && (
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 items-start">
+      {/* VIEW: NOTION KANBAN BOARD */}
+      {viewMode === 'board' && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {groups.map((group) => {
-            const groupItems = sortedItems.filter(
-              (item: any) => String(item[groupByKey] || '').toLowerCase() === group.toLowerCase()
-            );
+            const groupItems = sortedItems.filter((i: any) => {
+              if (groupByKey) {
+                return String(i[groupByKey]).toLowerCase() === group.toLowerCase();
+              }
+              if (i.status) return String(i.status).toLowerCase() === group.toLowerCase();
+              if (i.priority) return String(i.priority).toLowerCase() === group.toLowerCase();
+              if (i.bucket) return String(i.bucket).toLowerCase() === group.toLowerCase();
+              return true;
+            });
 
             return (
               <div
                 key={group}
-                className="rounded-lg bg-zinc-900/30 border border-zinc-800/70 p-3 space-y-2.5 flex flex-col min-h-[220px]"
+                className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 flex flex-col space-y-3 min-h-[300px]"
               >
-                {/* Column Header */}
-                <div className="flex items-center justify-between pb-2 border-b border-zinc-800/60">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-zinc-200">{group}</span>
-                    <span className="text-[11px] text-zinc-400 bg-zinc-800/70 px-1.5 py-0.2 rounded-full font-mono">
-                      {groupItems.length}
-                    </span>
+                <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                  <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-zinc-400 font-semibold">
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: theme.hex }}
+                    />
+                    <span>{group}</span>
                   </div>
-                  <button
-                    onClick={onAddItem}
-                    className="p-1 text-zinc-500 hover:text-zinc-200 rounded transition"
-                    title={`Add to ${group}`}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/[0.06] text-zinc-400">
+                    {groupItems.length}
+                  </span>
                 </div>
 
-                {/* Cards in Column */}
-                <div className="space-y-2 flex-1">
+                <div className="space-y-2.5 flex-1">
                   {groupItems.length === 0 ? (
-                    <div className="py-8 text-center text-zinc-400 text-xs">
+                    <div className="h-28 flex items-center justify-center border border-dashed border-white/10 rounded-xl text-zinc-600 font-mono text-[11px]">
                       Empty
                     </div>
                   ) : (
                     groupItems.map((item) => (
                       <div
                         key={item.id}
-                        className="p-3 rounded-md bg-zinc-900/80 border border-zinc-800 hover:border-zinc-700 transition group space-y-2 shadow-sm"
+                        className="p-3.5 rounded-xl border border-white/[0.08] bg-[#0c0d12] hover:border-white/20 transition flex flex-col justify-between space-y-2 shadow-sm"
                       >
                         {renderCard ? (
                           renderCard(item)
                         ) : (
-                          <div className="space-y-1">
-                            <div className="text-xs font-medium text-zinc-100">
-                              {(item as any).title || (item as any).name || (item as any).description || 'Item'}
-                            </div>
-                            {(item as any).category && (
-                              <span className="inline-block text-[10px] text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded">
-                                {(item as any).category}
-                              </span>
-                            )}
+                          <div className="text-sm font-medium text-white">
+                            {(item as any).title || (item as any).name}
                           </div>
                         )}
-
-                        <div className="flex items-center justify-between pt-1 border-t border-zinc-800/50">
-                          <span className="text-[10px] text-zinc-400 font-mono">
-                            {(item as any).priority || (item as any).status || ''}
-                          </span>
+                        <div className="flex items-center justify-end pt-1">
                           <button
                             onClick={() => onDeleteItem(item.id)}
-                            className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-red-400 transition"
+                            className="p-1 rounded text-zinc-500 hover:text-red-400 transition"
                           >
-                            <Trash2 className="w-3 h-3" />
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                           </button>
                         </div>
                       </div>
@@ -310,39 +302,34 @@ export function NotionTable<T extends { id: string }>({
         </div>
       )}
 
-      {/* VIEW: CARDS / GALLERY */}
+      {/* VIEW: NOTION GALLERY / CARDS */}
       {viewMode === 'cards' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {sortedItems.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-zinc-400 text-xs rounded-lg border border-zinc-800/80 bg-zinc-900/20">
+            <div className="col-span-3 p-12 text-center text-zinc-500 font-mono text-xs border border-dashed border-white/10 rounded-2xl">
               {emptyMessage}
             </div>
           ) : (
             sortedItems.map((item) => (
               <div
                 key={item.id}
-                className="p-3.5 rounded-lg bg-zinc-900/50 border border-zinc-800 hover:border-zinc-700 transition group flex flex-col justify-between space-y-3"
+                className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4"
               >
                 {renderCard ? (
                   renderCard(item)
                 ) : (
-                  <div className="space-y-1.5">
-                    <h4 className="text-xs font-medium text-zinc-100">
-                      {(item as any).title || (item as any).name || (item as any).description || 'Item'}
-                    </h4>
-                    <p className="text-[11px] text-zinc-400 line-clamp-2">
-                      {(item as any).notes || (item as any).author || (item as any).targetDate || ''}
-                    </p>
+                  <div>
+                    <h3 className="text-base font-semibold text-white">
+                      {(item as any).title || (item as any).name}
+                    </h3>
                   </div>
                 )}
-
-                <div className="flex items-center justify-between pt-2 border-t border-zinc-800/50 text-[11px] text-zinc-400">
-                  <span>{(item as any).bucket || (item as any).category || (item as any).status || ''}</span>
+                <div className="flex items-center justify-end pt-2 border-t border-white/[0.04]">
                   <button
                     onClick={() => onDeleteItem(item.id)}
-                    className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-red-400 transition"
+                    className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                   </button>
                 </div>
               </div>
