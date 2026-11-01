@@ -24,116 +24,16 @@ interface Exercise {
   notes?: string;
 }
 
-const DEFAULT_EXERCISES: Exercise[] = [
-  // Push
-  {
-    id: 'e1',
-    name: 'Incline Dumbbell Press',
-    split: 'Push',
-    sets: [
-      { setNum: 1, reps: '10-12', weightKg: 20, done: true },
-      { setNum: 2, reps: '8-10', weightKg: 22, done: true },
-      { setNum: 3, reps: '8-10', weightKg: 24, done: false },
-      { setNum: 4, reps: 'Failure', weightKg: 22, done: false },
-    ],
-    notes: 'Focus on 3-second eccentric contraction and deep chest stretch.',
-  },
-  {
-    id: 'e2',
-    name: 'Standing Overhead Barbell Press',
-    split: 'Push',
-    sets: [
-      { setNum: 1, reps: '10', weightKg: 35, done: true },
-      { setNum: 2, reps: '8', weightKg: 40, done: false },
-      { setNum: 3, reps: '8', weightKg: 40, done: false },
-    ],
-  },
-  {
-    id: 'e3',
-    name: 'Cable Lateral Raises',
-    split: 'Push',
-    sets: [
-      { setNum: 1, reps: '15', weightKg: 7.5, done: false },
-      { setNum: 2, reps: '12', weightKg: 10, done: false },
-      { setNum: 3, reps: '15 (dropset)', weightKg: 7.5, done: false },
-    ],
-  },
-  {
-    id: 'e4',
-    name: 'Triceps Rope Pushdowns',
-    split: 'Push',
-    sets: [
-      { setNum: 1, reps: '12', weightKg: 25, done: false },
-      { setNum: 2, reps: '12', weightKg: 27.5, done: false },
-      { setNum: 3, reps: '10', weightKg: 30, done: false },
-    ],
-  },
-
-  // Pull
-  {
-    id: 'e5',
-    name: 'Lat Pulldown / Weighted Pull-ups',
-    split: 'Pull',
-    sets: [
-      { setNum: 1, reps: '10', weightKg: 55, done: false },
-      { setNum: 2, reps: '8', weightKg: 60, done: false },
-      { setNum: 3, reps: '8', weightKg: 65, done: false },
-    ],
-  },
-  {
-    id: 'e6',
-    name: 'Chest-Supported T-Bar Row',
-    split: 'Pull',
-    sets: [
-      { setNum: 1, reps: '10', weightKg: 40, done: false },
-      { setNum: 2, reps: '10', weightKg: 45, done: false },
-      { setNum: 3, reps: '8', weightKg: 50, done: false },
-    ],
-  },
-  {
-    id: 'e7',
-    name: 'Incline Dumbbell Bicep Curls',
-    split: 'Pull',
-    sets: [
-      { setNum: 1, reps: '12', weightKg: 12, done: false },
-      { setNum: 2, reps: '10', weightKg: 14, done: false },
-      { setNum: 3, reps: '10', weightKg: 14, done: false },
-    ],
-  },
-
-  // Legs
-  {
-    id: 'e8',
-    name: 'Barbell Back Squats',
-    split: 'Legs',
-    sets: [
-      { setNum: 1, reps: '10', weightKg: 60, done: false },
-      { setNum: 2, reps: '8', weightKg: 70, done: false },
-      { setNum: 3, reps: '6', weightKg: 75, done: false },
-    ],
-  },
-  {
-    id: 'e9',
-    name: 'Romanian Deadlifts (RDL)',
-    split: 'Legs',
-    sets: [
-      { setNum: 1, reps: '10', weightKg: 60, done: false },
-      { setNum: 2, reps: '10', weightKg: 65, done: false },
-      { setNum: 3, reps: '8', weightKg: 70, done: false },
-    ],
-  },
-];
-
 export default function GymFitnessPage() {
-  const [exercises, setExercises] = useState<Exercise[]>(DEFAULT_EXERCISES);
+  const [exercises, setExercises] = useState<Exercise[]>([]);
   const [activeSplit, setActiveSplit] = useState<'Push' | 'Pull' | 'Legs' | 'Core & Cardio'>('Push');
-  const [currentWeight, setCurrentWeight] = useState<number>(72.5);
-  const [targetWeight, setTargetWeight] = useState<number>(80.0);
-  const [startWeight, setStartWeight] = useState<number>(70.0);
+  const [currentWeight, setCurrentWeight] = useState<number>(75.0);
+  const [targetWeight, setTargetWeight] = useState<number>(75.0);
+  const [startWeight, setStartWeight] = useState<number>(75.0);
 
-  // 30 Days consistency pills
+  // 30 Days consistency pills (initialized to today)
   const [pills30, setPills30] = useState<string[]>(
-    Array.from({ length: 30 }, (_, i) => (i < 12 ? 'done' : i === 12 ? 'today' : 'rest'))
+    Array.from({ length: 30 }, (_, i) => (i === 0 ? 'today' : 'rest'))
   );
 
   // Load from local storage

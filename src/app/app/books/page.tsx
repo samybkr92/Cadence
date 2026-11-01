@@ -27,51 +27,6 @@ interface BookItem {
   createdAt?: string;
 }
 
-const DEFAULT_BOOKS: BookItem[] = [
-  {
-    id: 'b1',
-    title: 'Atomic Habits',
-    author: 'James Clear',
-    status: 'Completed',
-    progressPages: 320,
-    totalPages: 320,
-    rating: 5,
-    coverImage: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=crop',
-    notes: 'Habits are the compound interest of self-improvement.',
-  },
-  {
-    id: 'b2',
-    title: 'Designing Data-Intensive Applications',
-    author: 'Martin Kleppmann',
-    status: 'Reading',
-    progressPages: 245,
-    totalPages: 550,
-    rating: 5,
-    coverImage: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?q=80&w=800&auto=format&fit=crop',
-    notes: 'Crucial for database indexing (B-trees, LSM-trees) and distributed transactions.',
-  },
-  {
-    id: 'b3',
-    title: 'Deep Work',
-    author: 'Cal Newport',
-    status: 'Completed',
-    progressPages: 296,
-    totalPages: 296,
-    rating: 5,
-    coverImage: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?q=80&w=800&auto=format&fit=crop',
-    notes: 'The ability to perform deep work is becoming increasingly rare at exactly the same time it is becoming increasingly valuable.',
-  },
-  {
-    id: 'b4',
-    title: 'The Pragmatic Programmer',
-    author: 'David Thomas, Andrew Hunt',
-    status: 'Want to Read',
-    progressPages: 0,
-    totalPages: 352,
-    coverImage: 'https://images.unsplash.com/photo-1532012164546-f432f2e3edd9?q=80&w=800&auto=format&fit=crop',
-  },
-];
-
 function normalizeBook(raw: any): BookItem {
   const progressPages = Number(raw.progressPages ?? raw.currentPage) || 0;
   const totalPages = Math.max(1, Number(raw.totalPages) || 300);
@@ -96,8 +51,7 @@ function normalizeBook(raw: any): BookItem {
 export default function BooksReadingListPage() {
   const { items: books, loading, addItem, deleteItem, updateItem } = useCadenceModule<BookItem>(
     'books',
-    normalizeBook,
-    DEFAULT_BOOKS
+    normalizeBook
   );
 
   const [activeTab, setActiveTab] = useState<string>('All');
@@ -224,8 +178,13 @@ export default function BooksReadingListPage() {
       </form>
 
       {/* Books Gallery Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {filteredBooks.map((book) => {
+      {filteredBooks.length === 0 ? (
+        <div className="py-16 text-center text-zinc-500 font-mono text-xs rounded-2xl border border-dashed border-white/10 bg-white/[0.01]">
+          No books in this reading view yet. Use the form above to add a book you&apos;re reading.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {filteredBooks.map((book) => {
           const pct = Math.min(
             100,
             Math.round(((book.progressPages || 0) / (book.totalPages || 1)) * 100)
@@ -322,7 +281,8 @@ export default function BooksReadingListPage() {
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

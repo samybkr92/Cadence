@@ -27,46 +27,6 @@ interface SkillItem {
   credentialUrl?: string;
 }
 
-const DEFAULT_SKILLS: SkillItem[] = [
-  {
-    id: 's1',
-    name: 'AWS Solutions Architect Associate (SAA-C03)',
-    type: 'Certification',
-    provider: 'Amazon Web Services',
-    targetDate: 'August 2026',
-    progressPct: 65,
-    status: 'In progress',
-    credentialUrl: 'https://aws.amazon.com/certification/certified-solutions-architect-associate/',
-  },
-  {
-    id: 's2',
-    name: 'Docker & Kubernetes (CKAD)',
-    type: 'Certification',
-    provider: 'Cloud Native Computing Foundation',
-    targetDate: 'September 2026',
-    progressPct: 40,
-    status: 'In progress',
-  },
-  {
-    id: 's3',
-    name: 'Algorithms & Data Structures in C/C++',
-    type: 'Tech Skill',
-    provider: 'University & LeetCode',
-    targetDate: 'July 2026',
-    progressPct: 85,
-    status: 'In progress',
-  },
-  {
-    id: 's4',
-    name: 'Relational Database Design & SQL Optimization',
-    type: 'Course',
-    provider: 'Computer Science & Systems',
-    targetDate: 'Q2 2026',
-    progressPct: 100,
-    status: 'Completed',
-  },
-];
-
 function normalizeSkill(raw: any): SkillItem {
   const pct = Math.min(100, Math.max(0, Number(raw.progressPct ?? raw.progress) || 0));
   let status: 'Not started' | 'In progress' | 'Completed' = 'In progress';
@@ -88,8 +48,7 @@ function normalizeSkill(raw: any): SkillItem {
 export default function SkillsCertificationsPage() {
   const { items: skills, loading, addItem, deleteItem, updateItem } = useCadenceModule<SkillItem>(
     'skills',
-    normalizeSkill,
-    DEFAULT_SKILLS
+    normalizeSkill
   );
 
   const [viewMode, setViewMode] = useState<'gallery' | 'table'>('gallery');
@@ -234,79 +193,85 @@ export default function SkillsCertificationsPage() {
 
       {/* Gallery View */}
       {viewMode === 'gallery' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredSkills.map((skill) => (
-            <div
-              key={skill.id}
-              className="p-5 rounded-2xl bg-[#131317] border border-white/[0.08] hover:border-white/[0.18] transition shadow-md flex flex-col justify-between space-y-4 group"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono border bg-blue-500/10 text-blue-300 border-blue-500/20">
-                    <span>{skill.type}</span>
+        filteredSkills.length === 0 ? (
+          <div className="py-16 text-center text-zinc-500 font-mono text-xs rounded-2xl border border-dashed border-white/10 bg-white/[0.01]">
+            No skills or roadmaps planned yet. Use the form above to add a skill, certification, or course.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredSkills.map((skill) => (
+              <div
+                key={skill.id}
+                className="p-5 rounded-2xl bg-[#131317] border border-white/[0.08] hover:border-white/[0.18] transition shadow-md flex flex-col justify-between space-y-4 group"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono border bg-blue-500/10 text-blue-300 border-blue-500/20">
+                      <span>{skill.type}</span>
+                    </div>
+                    <button
+                      onClick={() => deleteItem(skill.id)}
+                      className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                  <button
-                    onClick={() => deleteItem(skill.id)}
-                    className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+
+                  <h3 className="text-base font-semibold text-white mt-3 group-hover:text-blue-300 transition line-clamp-2">
+                    {skill.name}
+                  </h3>
+                  <p className="text-xs font-mono text-zinc-400 mt-1">🏛️ {skill.provider}</p>
+                  <p className="text-[11px] font-mono text-zinc-500 mt-0.5">🎯 Target: {skill.targetDate}</p>
                 </div>
 
-                <h3 className="text-base font-semibold text-white mt-3 group-hover:text-blue-300 transition line-clamp-2">
-                  {skill.name}
-                </h3>
-                <p className="text-xs font-mono text-zinc-400 mt-1">🏛️ {skill.provider}</p>
-                <p className="text-[11px] font-mono text-zinc-500 mt-0.5">🎯 Target: {skill.targetDate}</p>
-              </div>
+                {/* Progress Bar & Step Controls */}
+                <div className="space-y-2 pt-3 border-t border-white/[0.05]">
+                  <div className="flex items-center justify-between text-xs font-mono">
+                    <span className="text-zinc-400">Mastery Progress</span>
+                    <span
+                      className={`font-bold ${
+                        skill.progressPct === 100 ? 'text-emerald-400' : 'text-blue-400'
+                      }`}
+                    >
+                      {skill.progressPct}%
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        skill.progressPct === 100
+                          ? 'bg-emerald-400'
+                          : 'bg-gradient-to-r from-blue-500 to-cyan-400'
+                      }`}
+                      style={{ width: `${skill.progressPct}%` }}
+                    />
+                  </div>
 
-              {/* Progress Bar & Step Controls */}
-              <div className="space-y-2 pt-3 border-t border-white/[0.05]">
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-zinc-400">Mastery Progress</span>
-                  <span
-                    className={`font-bold ${
-                      skill.progressPct === 100 ? 'text-emerald-400' : 'text-blue-400'
-                    }`}
-                  >
-                    {skill.progressPct}%
-                  </span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${
-                      skill.progressPct === 100
-                        ? 'bg-emerald-400'
-                        : 'bg-gradient-to-r from-blue-500 to-cyan-400'
-                    }`}
-                    style={{ width: `${skill.progressPct}%` }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between pt-1">
-                  <button
-                    onClick={() => handleStepProgress(skill.id, -10)}
-                    className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-zinc-400"
-                  >
-                    -10%
-                  </button>
-                  <button
-                    onClick={() => handleStepProgress(skill.id, 10)}
-                    className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-zinc-300"
-                  >
-                    +10%
-                  </button>
-                  <button
-                    onClick={() => handleStepProgress(skill.id, 100 - skill.progressPct)}
-                    className="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-[10px] font-mono text-emerald-300"
-                  >
-                    ✓ Complete
-                  </button>
+                  <div className="flex items-center justify-between pt-1">
+                    <button
+                      onClick={() => handleStepProgress(skill.id, -10)}
+                      className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-zinc-400"
+                    >
+                      -10%
+                    </button>
+                    <button
+                      onClick={() => handleStepProgress(skill.id, 10)}
+                      className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-zinc-300"
+                    >
+                      +10%
+                    </button>
+                    <button
+                      onClick={() => handleStepProgress(skill.id, 100 - skill.progressPct)}
+                      className="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-[10px] font-mono text-emerald-300"
+                    >
+                      ✓ Complete
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )
       ) : (
         /* Table View */
         <div className="border border-white/[0.08] rounded-xl overflow-hidden bg-[#101013]">
@@ -319,42 +284,48 @@ export default function SkillsCertificationsPage() {
           </div>
 
           <div className="divide-y divide-white/[0.05]">
-            {filteredSkills.map((skill) => (
-              <div
-                key={skill.id}
-                className="grid grid-cols-12 gap-3 px-4 py-3 items-center hover:bg-white/[0.02] transition group"
-              >
-                <div className="col-span-5">
-                  <div className="text-sm font-medium text-white">{skill.name}</div>
-                  <div className="text-[11px] font-mono text-zinc-500">{skill.provider}</div>
-                </div>
-                <div className="col-span-2">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                    {skill.type}
-                  </span>
-                </div>
-                <div className="col-span-2 text-xs font-mono text-zinc-400">{skill.targetDate}</div>
-                <div className="col-span-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-16 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
-                      <div
-                        className="h-full bg-blue-400 rounded-full"
-                        style={{ width: `${skill.progressPct}%` }}
-                      />
+            {filteredSkills.length === 0 ? (
+              <div className="py-12 text-center text-zinc-500 font-mono text-xs">
+                No skills or roadmaps tracked yet. Add one above.
+              </div>
+            ) : (
+              filteredSkills.map((skill) => (
+                <div
+                  key={skill.id}
+                  className="grid grid-cols-12 gap-3 px-4 py-3 items-center hover:bg-white/[0.02] transition group"
+                >
+                  <div className="col-span-5">
+                    <div className="text-sm font-medium text-white">{skill.name}</div>
+                    <div className="text-[11px] font-mono text-zinc-500">{skill.provider}</div>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                      {skill.type}
+                    </span>
+                  </div>
+                  <div className="col-span-2 text-xs font-mono text-zinc-400">{skill.targetDate}</div>
+                  <div className="col-span-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-16 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                        <div
+                          className="h-full bg-blue-400 rounded-full"
+                          style={{ width: `${skill.progressPct}%` }}
+                        />
+                      </div>
+                      <span className="text-xs font-mono text-zinc-400">{skill.progressPct}%</span>
                     </div>
-                    <span className="text-xs font-mono text-zinc-400">{skill.progressPct}%</span>
+                  </div>
+                  <div className="col-span-1 text-right">
+                    <button
+                      onClick={() => deleteItem(skill.id)}
+                      className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-                <div className="col-span-1 text-right">
-                  <button
-                    onClick={() => deleteItem(skill.id)}
-                    className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       )}

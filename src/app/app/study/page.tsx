@@ -12,10 +12,10 @@ import {
   Circle,
   Clock,
   Sparkles,
+  Edit2,
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
 
-// Universal Weekly Academic Timetable
 const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const;
 const TIME_SLOTS = [
   '08:30—10:00',
@@ -30,45 +30,6 @@ interface TimetableCell {
   color: string;
 }
 
-const DEFAULT_SCHEDULE: Record<string, Record<string, TimetableCell>> = {
-  Monday: {
-    '08:30—10:00': { code: 'Database Systems (Lecture)', color: 'bg-blue-600/30 text-blue-200 border-blue-500/40' },
-    '10:15—11:45': { code: 'Database Lab (Lab 2)', color: 'bg-indigo-600/30 text-indigo-200 border-indigo-500/40' },
-    '12:00—13:30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-    '14:00—15:30': { code: 'Data Structures (Lecture)', color: 'bg-emerald-600/30 text-emerald-200 border-emerald-500/40' },
-    '15:45—17:15': { code: 'Algorithms Workshop', color: 'bg-emerald-700/30 text-emerald-200 border-emerald-600/40' },
-  },
-  Tuesday: {
-    '08:30—10:00': { code: 'Operating Systems (Lecture)', color: 'bg-purple-900/30 text-purple-200 border-purple-700/40' },
-    '10:15—11:45': { code: 'OS Kernel Lab', color: 'bg-purple-700/30 text-purple-200 border-purple-600/40' },
-    '12:00—13:30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-    '14:00—15:30': { code: 'Software Architecture', color: 'bg-amber-900/30 text-amber-200 border-amber-800/40' },
-    '15:45—17:15': { code: 'Design Patterns Tutorial', color: 'bg-amber-700/30 text-amber-200 border-amber-600/40' },
-  },
-  Wednesday: {
-    '08:30—10:00': { code: 'Computer Networks', color: 'bg-cyan-900/30 text-cyan-200 border-cyan-800/40' },
-    '10:15—11:45': { code: 'Protocols Practical', color: 'bg-cyan-700/30 text-cyan-200 border-cyan-600/40' },
-    '12:00—13:30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-    '14:00—15:30': { code: 'Distributed Systems', color: 'bg-blue-800/30 text-blue-200 border-blue-700/40' },
-    '15:45—17:15': { code: 'System Design Seminar', color: 'bg-pink-700/30 text-pink-200 border-pink-600/40' },
-  },
-  Thursday: {
-    '08:30—10:00': { code: 'Artificial Intelligence', color: 'bg-indigo-900/30 text-indigo-200 border-indigo-800/40' },
-    '10:15—11:45': { code: 'Neural Networks Lab', color: 'bg-indigo-700/30 text-indigo-200 border-indigo-600/40' },
-    '12:00—13:30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-    '14:00—15:30': { code: 'Technical Project Sprint', color: 'bg-emerald-800/30 text-emerald-200 border-emerald-700/40' },
-    '15:45—17:15': { code: 'Project Office Hours', color: 'bg-white/[0.04] text-zinc-300 border-white/10' },
-  },
-  Friday: {
-    '08:30—10:00': { code: 'Research & Synthesis', color: 'bg-zinc-800/50 text-zinc-300 border-zinc-700/40' },
-    '10:15—11:45': { code: 'Weekly Exam / Quizzes', color: 'bg-rose-900/30 text-rose-200 border-rose-800/40' },
-    '12:00—13:30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-    '14:00—15:30': { code: 'Self-Study & Review', color: 'bg-white/[0.02] text-zinc-400' },
-    '15:45—17:15': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-  },
-};
-
-// Subject Chapter Boards
 interface ChapterItem {
   id: string;
   name: string;
@@ -81,75 +42,115 @@ interface SubjectCourse {
   chapters: ChapterItem[];
 }
 
-const DEFAULT_SUBJECTS: SubjectCourse[] = [
-  {
-    code: 'OS',
-    name: 'Operating Systems & Concurrency',
-    chapters: [
-      { id: 'os_1', name: 'ch1: Processes, Threads & CPU Scheduling', status: 'done' },
-      { id: 'os_2', name: 'ch2: Synchronization, Mutexes & Semaphores', status: 'in_progress' },
-      { id: 'os_3', name: 'ch3: Virtual Memory & Page Replacement', status: 'not_started' },
-    ],
-  },
-  {
-    code: 'DB',
-    name: 'Database Architecture & Query Engines',
-    chapters: [
-      { id: 'db_1', name: 'ch1: Relational Algebra & Schema Design', status: 'done' },
-      { id: 'db_2', name: 'ch2: Indexing with B+ Trees & LSM-Trees', status: 'in_progress' },
-      { id: 'db_3', name: 'ch3: ACID Transactions & Concurrency Control', status: 'not_started' },
-    ],
-  },
-  {
-    code: 'SE',
-    name: 'Software Engineering & Distributed Systems',
-    chapters: [
-      { id: 'se_1', name: 'ch1: Clean Code & SOLID Architecture', status: 'done' },
-      { id: 'se_2', name: 'ch2: REST, gRPC & Microservices Design', status: 'in_progress' },
-      { id: 'se_3', name: 'ch3: CI/CD Pipelines & Automated Testing', status: 'not_started' },
-    ],
-  },
-  {
-    code: 'AL',
-    name: 'Algorithms & Advanced Data Structures',
-    chapters: [
-      { id: 'al_1', name: 'ch1: Dynamic Programming & Memoization', status: 'in_progress' },
-      { id: 'al_2', name: 'ch2: Graph Algorithms (Dijkstra, A*)', status: 'not_started' },
-    ],
-  },
-];
+interface RoutineRow {
+  id: string;
+  day: string;
+  topic1: string;
+  topic2: string;
+  timeSlot: string;
+  activity: string;
+}
 
 export default function StudyPage() {
   const [activeTab, setActiveTab] = useState<'schedule' | 'kanban'>('schedule');
 
   // Timetable state
   const [schedule, setSchedule] = useState<Record<string, Record<string, TimetableCell>>>(() => {
-    if (typeof window === 'undefined') return DEFAULT_SCHEDULE;
+    if (typeof window === 'undefined') return {};
     try {
       const saved = localStorage.getItem('cadence_study_schedule');
       if (saved) return JSON.parse(saved);
     } catch (e) {}
-    return DEFAULT_SCHEDULE;
+    return {};
   });
 
   // Subjects & Chapters Kanban state
   const [subjects, setSubjects] = useState<SubjectCourse[]>(() => {
-    if (typeof window === 'undefined') return DEFAULT_SUBJECTS;
+    if (typeof window === 'undefined') return [];
     try {
       const saved = localStorage.getItem('cadence_study_subjects');
       if (saved) return JSON.parse(saved);
     } catch (e) {}
-    return DEFAULT_SUBJECTS;
+    return [];
   });
 
-  // New chapter input per subject
+  // Evening Routine Table state
+  const [routines, setRoutines] = useState<RoutineRow[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = localStorage.getItem('cadence_study_routines');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return [];
+  });
+
+  // Inputs
   const [newChapterInputs, setNewChapterInputs] = useState<Record<string, string>>({});
+  const [editingCell, setEditingCell] = useState<{ day: string; slot: string } | null>(null);
+  const [cellText, setCellText] = useState<string>('');
+
+  const saveSchedule = (updated: Record<string, Record<string, TimetableCell>>) => {
+    setSchedule(updated);
+    try {
+      localStorage.setItem('cadence_study_schedule', JSON.stringify(updated));
+    } catch (e) {}
+  };
 
   const saveSubjects = (updated: SubjectCourse[]) => {
     setSubjects(updated);
     try {
       localStorage.setItem('cadence_study_subjects', JSON.stringify(updated));
     } catch (e) {}
+  };
+
+  const saveRoutines = (updated: RoutineRow[]) => {
+    setRoutines(updated);
+    try {
+      localStorage.setItem('cadence_study_routines', JSON.stringify(updated));
+    } catch (e) {}
+  };
+
+  const handleCellClick = (day: string, slot: string) => {
+    const current = schedule[day]?.[slot]?.code || '';
+    setEditingCell({ day, slot });
+    setCellText(current);
+  };
+
+  const handleSaveCell = () => {
+    if (!editingCell) return;
+    const { day, slot } = editingCell;
+    const trimmed = cellText.trim();
+    const updated = { ...schedule };
+    if (!updated[day]) updated[day] = {};
+
+    if (trimmed) {
+      updated[day][slot] = {
+        code: trimmed,
+        color: 'bg-blue-600/30 text-blue-200 border-blue-500/40',
+      };
+    } else {
+      delete updated[day][slot];
+    }
+
+    saveSchedule(updated);
+    setEditingCell(null);
+  };
+
+  const handleAddSubject = () => {
+    const code = prompt('Enter subject code (e.g. CS101, DB, ALGO):');
+    if (!code?.trim()) return;
+    const name = prompt('Enter subject title (e.g. Database Systems, Algorithms):') || code.trim();
+
+    const newSub: SubjectCourse = {
+      code: code.trim().toUpperCase(),
+      name: name.trim(),
+      chapters: [],
+    };
+    saveSubjects([...subjects, newSub]);
+  };
+
+  const handleDeleteSubject = (subCode: string) => {
+    saveSubjects(subjects.filter((s) => s.code !== subCode));
   };
 
   const addChapter = (subCode: string, status: 'not_started' | 'in_progress' | 'done') => {
@@ -160,10 +161,7 @@ export default function StudyPage() {
       if (sub.code === subCode) {
         return {
           ...sub,
-          chapters: [
-            ...sub.chapters,
-            { id: `ch_${Date.now()}`, name: text, status },
-          ],
+          chapters: [...sub.chapters, { id: `ch_${Date.now()}`, name: text, status }],
         };
       }
       return sub;
@@ -205,12 +203,33 @@ export default function StudyPage() {
     saveSubjects(updated);
   };
 
+  const handleAddRoutine = () => {
+    const day = prompt('Day of week (e.g. MON, TUE, WED):') || 'MON';
+    const topic1 = prompt('Primary Study Topic:') || '';
+    const timeSlot = prompt('Time Slot (e.g. 18:00 — 20:00):') || '18:00—20:00';
+    const activity = prompt('Sport / Workout / Rest:') || '—';
+
+    const newRow: RoutineRow = {
+      id: `rt_${Date.now()}`,
+      day: day.toUpperCase(),
+      topic1,
+      topic2: '',
+      timeSlot,
+      activity,
+    };
+    saveRoutines([...routines, newRow]);
+  };
+
+  const handleDeleteRoutine = (id: string) => {
+    saveRoutines(routines.filter((r) => r.id !== id));
+  };
+
   return (
     <div className="w-full min-h-full p-4 sm:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Notion Cover Header */}
       <PageCover
         title="Schedule & Study Tracker"
-        subtitle="Academic Course Timetable & Subject Chapter Kanban"
+        subtitle="Weekly Academic Timetable & Subject Chapter Kanban"
         icon="🎓"
         coverGradient="from-[#1c2333] via-[#141a29] to-[#0c101c]"
         quote="“First solve the problem, then write the code.”"
@@ -241,7 +260,7 @@ export default function StudyPage() {
         </div>
       </PageCover>
 
-      {/* TAB 1: UNIVERSITY TIMETABLE (Image 3) */}
+      {/* TAB 1: WEEKLY TIMETABLE */}
       {activeTab === 'schedule' && (
         <div className="space-y-6">
           {/* Main Timetable Matrix */}
@@ -250,11 +269,11 @@ export default function StudyPage() {
               <div className="flex items-center gap-2">
                 <span className="text-base">🏛️</span>
                 <h3 className="text-sm font-display-modern font-bold text-white tracking-wide">
-                  Weekly University Schedule
+                  Weekly Schedule
                 </h3>
               </div>
               <span className="text-xs font-mono text-zinc-500">
-                Sunday — Thursday
+                Click any slot to add or edit classes
               </span>
             </div>
 
@@ -284,16 +303,20 @@ export default function StudyPage() {
                           const hasContent = Boolean(cell && cell.code);
 
                           return (
-                            <td key={slot} className="py-2 px-2 text-center align-middle">
+                            <td
+                              key={slot}
+                              onClick={() => handleCellClick(day, slot)}
+                              className="py-2 px-2 text-center align-middle cursor-pointer hover:bg-white/[0.02] transition"
+                            >
                               {hasContent ? (
                                 <div
-                                  className={`p-2 rounded-xl border text-xs font-bold shadow-sm transition hover:scale-[1.02] cursor-default ${cell.color}`}
+                                  className={`p-2 rounded-xl border text-xs font-bold shadow-sm transition hover:scale-[1.02] ${cell.color}`}
                                 >
                                   {cell.code}
                                 </div>
                               ) : (
-                                <div className="h-8 rounded-lg bg-white/[0.01] border border-dashed border-white/5 flex items-center justify-center text-zinc-700">
-                                  —
+                                <div className="h-8 rounded-lg bg-white/[0.01] border border-dashed border-white/5 hover:border-white/20 flex items-center justify-center text-zinc-700 hover:text-zinc-400 transition">
+                                  +
                                 </div>
                               )}
                             </td>
@@ -307,290 +330,322 @@ export default function StudyPage() {
             </div>
           </div>
 
-          {/* Secondary Evening Revision & Sport Schedule Table (Image 3 bottom) */}
+          {/* Evening Routine / Post-Class Focus */}
           <div className="rounded-2xl bg-[#101014] border border-white/[0.08] shadow-xl overflow-hidden p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
               <h3 className="text-sm font-display-modern font-bold text-white flex items-center gap-2">
                 <span>⚡</span>
-                <span>Evening Revision & Gym Routine</span>
+                <span>Evening Revision & Workout Routine</span>
               </h3>
-              <span className="text-xs font-mono text-zinc-500">Post-Class Focus</span>
+              <button
+                onClick={handleAddRoutine}
+                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-mono text-zinc-200 flex items-center gap-1.5 transition"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Routine</span>
+              </button>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs font-mono">
-                <thead>
-                  <tr className="border-b border-white/[0.08] text-zinc-400">
-                    <th className="py-2 px-4 w-24">Day</th>
-                    <th className="py-2 px-4">W1 (Revision Topic)</th>
-                    <th className="py-2 px-4">W2 (Revision Topic)</th>
-                    <th className="py-2 px-4 w-36">Time Slot</th>
-                    <th className="py-2 px-4 w-28 text-center">Sport / Gym</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.04]">
-                  <tr className="hover:bg-white/[0.01]">
-                    <td className="py-3 px-4 font-bold text-amber-500 bg-amber-950/20">SUN</td>
-                    <td className="py-3 px-4 text-zinc-400">.</td>
-                    <td className="py-3 px-4 text-zinc-200">BDD ch3 + td2</td>
-                    <td className="py-3 px-4 text-amber-300">17h00—20h00</td>
-                    <td className="py-3 px-4 text-center text-zinc-500">—</td>
-                  </tr>
-                  <tr className="hover:bg-white/[0.01]">
-                    <td className="py-3 px-4 font-bold text-emerald-500 bg-emerald-950/20">MON</td>
-                    <td className="py-3 px-4 text-zinc-200">SE ch2 + td1</td>
-                    <td className="py-3 px-4 text-zinc-200">RO ch1, ch2 + td1</td>
-                    <td className="py-3 px-4 text-amber-300">15h00—20h00</td>
-                    <td className="py-3 px-4 text-center">
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold">
-                        gym
-                      </span>
-                    </td>
-                  </tr>
-                  <tr className="hover:bg-white/[0.01]">
-                    <td className="py-3 px-4 font-bold text-blue-500 bg-blue-950/20">TUE</td>
-                    <td className="py-3 px-4 text-zinc-200">PAFA ch1, ch2 + td1</td>
-                    <td className="py-3 px-4 text-zinc-400">—</td>
-                    <td className="py-3 px-4 text-amber-300">17h00—20h00</td>
-                    <td className="py-3 px-4 text-center text-zinc-500">—</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            {routines.length === 0 ? (
+              <div className="py-8 text-center text-zinc-500 font-mono text-xs border border-dashed border-white/5 rounded-xl">
+                No evening routines planned yet. Click &ldquo;+ Add Routine&rdquo; to plan your post-class focus.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs font-mono">
+                  <thead>
+                    <tr className="border-b border-white/[0.08] text-zinc-400">
+                      <th className="py-2 px-4 w-24">Day</th>
+                      <th className="py-2 px-4">Study / Revision Topic</th>
+                      <th className="py-2 px-4 w-36">Time Slot</th>
+                      <th className="py-2 px-4 w-28 text-center">Activity</th>
+                      <th className="py-2 px-2 w-12"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.04]">
+                    {routines.map((row) => (
+                      <tr key={row.id} className="hover:bg-white/[0.01] group">
+                        <td className="py-3 px-4 font-bold text-amber-400">{row.day}</td>
+                        <td className="py-3 px-4 text-zinc-200">{row.topic1 || '—'}</td>
+                        <td className="py-3 px-4 text-zinc-400">{row.timeSlot}</td>
+                        <td className="py-3 px-4 text-center">
+                          {row.activity && row.activity !== '—' ? (
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold">
+                              {row.activity}
+                            </span>
+                          ) : (
+                            <span className="text-zinc-600">—</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-2 text-right">
+                          <button
+                            onClick={() => handleDeleteRoutine(row.id)}
+                            className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* TAB 2: SUBJECTS CHAPTER KANBAN (Image 11) */}
+      {/* TAB 2: SUBJECTS CHAPTER KANBAN */}
       {activeTab === 'kanban' && (
-        <div className="space-y-8">
-          {subjects.map((sub) => {
-            const notStarted = sub.chapters.filter((c) => c.status === 'not_started');
-            const inProgress = sub.chapters.filter((c) => c.status === 'in_progress');
-            const done = sub.chapters.filter((c) => c.status === 'done');
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-mono text-zinc-400">
+              {subjects.length} Subjects Tracked
+            </h3>
+            <button
+              onClick={handleAddSubject}
+              className="px-3.5 py-2 rounded-xl bg-white text-black font-semibold text-xs font-mono flex items-center gap-1.5 shadow-md hover:bg-zinc-200 transition"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Subject</span>
+            </button>
+          </div>
 
-            return (
-              <div
-                key={sub.code}
-                className="rounded-2xl bg-[#111116] border border-white/[0.08] shadow-2xl p-6 space-y-4"
-              >
-                {/* Subject Header */}
-                <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-                  <div>
-                    <h3 className="text-xl font-display-modern font-bold text-white tracking-wide">
-                      {sub.code}
-                    </h3>
-                    <p className="text-xs text-zinc-400 font-mono mt-0.5">
-                      {sub.name}
-                    </p>
-                  </div>
+          {subjects.length === 0 ? (
+            <div className="py-16 text-center text-zinc-500 font-mono text-xs border border-dashed border-white/10 rounded-2xl bg-white/[0.01]">
+              No subjects created yet. Click &ldquo;+ Add Subject&rdquo; above to create chapter Kanban boards for your courses.
+            </div>
+          ) : (
+            subjects.map((sub) => {
+              const notStarted = sub.chapters.filter((c) => c.status === 'not_started');
+              const inProgress = sub.chapters.filter((c) => c.status === 'in_progress');
+              const done = sub.chapters.filter((c) => c.status === 'done');
 
-                  <div className="text-xs font-mono text-zinc-400">
-                    {done.length} / {sub.chapters.length} Chapters Done
-                  </div>
-                </div>
-
-                {/* Notion 3-Column Kanban Board (Image 11) */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Column 1: Not started */}
-                  <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3 space-y-3 min-h-[160px] flex flex-col justify-between">
+              return (
+                <div
+                  key={sub.code}
+                  className="rounded-2xl bg-[#111116] border border-white/[0.08] shadow-2xl p-6 space-y-4"
+                >
+                  {/* Subject Header */}
+                  <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
                     <div>
-                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/5">
-                        <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-zinc-800 text-zinc-300 flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
-                          <span>Not started</span>
-                          <span className="text-zinc-500 ml-1">{notStarted.length}</span>
-                        </span>
-                      </div>
-
-                      <div className="space-y-2">
-                        {notStarted.map((ch) => (
-                          <div
-                            key={ch.id}
-                            className="p-3 rounded-xl bg-[#18181f] border border-white/10 hover:border-white/20 transition group flex items-center justify-between shadow-sm"
-                          >
-                            <span className="text-xs font-medium text-white">
-                              {ch.name}
-                            </span>
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
-                              <button
-                                onClick={() => moveChapter(sub.code, ch.id, 'in_progress')}
-                                className="px-1.5 py-0.5 rounded text-[10px] bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 font-mono"
-                                title="Move to In Progress"
-                              >
-                                Start →
-                              </button>
-                              <button
-                                onClick={() => deleteChapter(sub.code, ch.id)}
-                                className="p-1 text-zinc-500 hover:text-rose-400"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      <h3 className="text-xl font-display-modern font-bold text-white tracking-wide">
+                        {sub.code}
+                      </h3>
+                      <p className="text-xs text-zinc-400 font-mono mt-0.5">{sub.name}</p>
                     </div>
 
-                    {/* Quick Add to Not Started */}
-                    <div className="pt-2 border-t border-white/5">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-mono text-zinc-400">
+                        {done.length} / {sub.chapters.length} Done
+                      </span>
                       <button
-                        onClick={() => {
-                          const name = prompt(`Add chapter to ${sub.code} (Not started):`);
-                          if (name) {
-                            saveSubjects(
-                              subjects.map((s) =>
-                                s.code === sub.code
-                                  ? {
-                                      ...s,
-                                      chapters: [
-                                        ...s.chapters,
-                                        { id: `ch_${Date.now()}`, name, status: 'not_started' },
-                                      ],
-                                    }
-                                  : s
-                              )
-                            );
-                          }
-                        }}
-                        className="w-full py-1.5 text-xs font-mono text-zinc-400 hover:text-white hover:bg-white/5 rounded-lg flex items-center justify-center gap-1 transition"
+                        onClick={() => handleDeleteSubject(sub.code)}
+                        className="text-zinc-600 hover:text-rose-400 transition"
+                        title="Delete Subject"
                       >
-                        <Plus className="w-3 h-3" />
-                        <span>New chapter</span>
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Column 2: In progress */}
-                  <div className="rounded-xl bg-blue-950/20 border border-blue-500/20 p-3 space-y-3 min-h-[160px] flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-blue-500/10">
-                        <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-blue-500/20 text-blue-200 border border-blue-500/30 flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-                          <span>In progress</span>
-                          <span className="text-blue-300 ml-1">{inProgress.length}</span>
-                        </span>
-                      </div>
+                  {/* Notion 3-Column Kanban Board */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {/* Column 1: Not started */}
+                    <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3 space-y-3 min-h-[160px] flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/5">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-zinc-800 text-zinc-300 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
+                            <span>Not started</span>
+                            <span className="text-zinc-500 ml-1">{notStarted.length}</span>
+                          </span>
+                        </div>
 
-                      <div className="space-y-2">
-                        {inProgress.map((ch) => (
-                          <div
-                            key={ch.id}
-                            className="p-3 rounded-xl bg-[#151c2c] border border-blue-500/30 hover:border-blue-500/50 transition group flex items-center justify-between shadow-sm"
-                          >
-                            <span className="text-xs font-semibold text-blue-100">
-                              {ch.name}
-                            </span>
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
-                              <button
-                                onClick={() => moveChapter(sub.code, ch.id, 'done')}
-                                className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 font-mono"
-                                title="Mark Done"
-                              >
-                                Done ✓
-                              </button>
-                              <button
-                                onClick={() => deleteChapter(sub.code, ch.id)}
-                                className="p-1 text-zinc-500 hover:text-rose-400"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-blue-500/10">
-                      <button
-                        onClick={() => {
-                          const name = prompt(`Add active chapter to ${sub.code}:`);
-                          if (name) {
-                            saveSubjects(
-                              subjects.map((s) =>
-                                s.code === sub.code
-                                  ? {
-                                      ...s,
-                                      chapters: [
-                                        ...s.chapters,
-                                        { id: `ch_${Date.now()}`, name, status: 'in_progress' },
-                                      ],
-                                    }
-                                  : s
-                              )
-                            );
-                          }
-                        }}
-                        className="w-full py-1.5 text-xs font-mono text-blue-300 hover:text-blue-100 hover:bg-blue-500/10 rounded-lg flex items-center justify-center gap-1 transition"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>New chapter</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Column 3: Done */}
-                  <div className="rounded-xl bg-emerald-950/20 border border-emerald-500/20 p-3 space-y-3 min-h-[160px] flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-emerald-500/10">
-                        <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                          <span>Done</span>
-                          <span className="text-emerald-300 ml-1">{done.length}</span>
-                        </span>
-                      </div>
-
-                      <div className="space-y-2">
-                        {done.map((ch) => (
-                          <div
-                            key={ch.id}
-                            className="p-3 rounded-xl bg-[#121c17] border border-emerald-500/20 hover:border-emerald-500/40 transition group flex items-center justify-between shadow-sm"
-                          >
-                            <span className="text-xs font-medium text-emerald-100 line-through opacity-80">
-                              {ch.name}
-                            </span>
-                            <button
-                              onClick={() => deleteChapter(sub.code, ch.id)}
-                              className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400"
+                        <div className="space-y-2">
+                          {notStarted.map((ch) => (
+                            <div
+                              key={ch.id}
+                              className="p-3 rounded-xl bg-[#18181f] border border-white/10 hover:border-white/20 transition group flex items-center justify-between shadow-sm"
                             >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          </div>
-                        ))}
+                              <span className="text-xs text-zinc-200">{ch.name}</span>
+                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                                <button
+                                  onClick={() => moveChapter(sub.code, ch.id, 'in_progress')}
+                                  title="Move to In progress"
+                                  className="text-zinc-500 hover:text-blue-400 text-xs px-1"
+                                >
+                                  →
+                                </button>
+                                <button
+                                  onClick={() => deleteChapter(sub.code, ch.id)}
+                                  className="text-zinc-500 hover:text-rose-400"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="pt-2 border-t border-emerald-500/10">
                       <button
                         onClick={() => {
-                          const name = prompt(`Add completed chapter to ${sub.code}:`);
-                          if (name) {
-                            saveSubjects(
-                              subjects.map((s) =>
-                                s.code === sub.code
-                                  ? {
-                                      ...s,
-                                      chapters: [
-                                        ...s.chapters,
-                                        { id: `ch_${Date.now()}`, name, status: 'done' },
-                                      ],
-                                    }
-                                  : s
-                              )
-                            );
+                          const val = prompt('Chapter name:');
+                          if (val?.trim()) {
+                            setNewChapterInputs((p) => ({ ...p, [sub.code]: val.trim() }));
+                            setTimeout(() => addChapter(sub.code, 'not_started'), 50);
                           }
                         }}
-                        className="w-full py-1.5 text-xs font-mono text-emerald-300 hover:text-emerald-100 hover:bg-emerald-500/10 rounded-lg flex items-center justify-center gap-1 transition"
+                        className="w-full py-1.5 rounded-lg border border-dashed border-white/10 hover:border-white/20 text-xs font-mono text-zinc-500 hover:text-zinc-300 transition"
                       >
-                        <Plus className="w-3 h-3" />
-                        <span>New chapter</span>
+                        + New Chapter
+                      </button>
+                    </div>
+
+                    {/* Column 2: In progress */}
+                    <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3 space-y-3 min-h-[160px] flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/5">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-blue-900/30 text-blue-300 border border-blue-500/20 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                            <span>In progress</span>
+                            <span className="text-blue-400/80 ml-1">{inProgress.length}</span>
+                          </span>
+                        </div>
+
+                        <div className="space-y-2">
+                          {inProgress.map((ch) => (
+                            <div
+                              key={ch.id}
+                              className="p-3 rounded-xl bg-[#18181f] border border-blue-500/20 hover:border-blue-500/40 transition group flex items-center justify-between shadow-sm"
+                            >
+                              <span className="text-xs text-blue-100">{ch.name}</span>
+                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                                <button
+                                  onClick={() => moveChapter(sub.code, ch.id, 'done')}
+                                  title="Mark as Done"
+                                  className="text-zinc-500 hover:text-emerald-400 text-xs px-1"
+                                >
+                                  ✓
+                                </button>
+                                <button
+                                  onClick={() => deleteChapter(sub.code, ch.id)}
+                                  className="text-zinc-500 hover:text-rose-400"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          const val = prompt('Chapter name:');
+                          if (val?.trim()) {
+                            setNewChapterInputs((p) => ({ ...p, [sub.code]: val.trim() }));
+                            setTimeout(() => addChapter(sub.code, 'in_progress'), 50);
+                          }
+                        }}
+                        className="w-full py-1.5 rounded-lg border border-dashed border-white/10 hover:border-white/20 text-xs font-mono text-zinc-500 hover:text-zinc-300 transition"
+                      >
+                        + New Chapter
+                      </button>
+                    </div>
+
+                    {/* Column 3: Done */}
+                    <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3 space-y-3 min-h-[160px] flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/5">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-emerald-900/30 text-emerald-300 border border-emerald-500/20 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                            <span>Done</span>
+                            <span className="text-emerald-400/80 ml-1">{done.length}</span>
+                          </span>
+                        </div>
+
+                        <div className="space-y-2">
+                          {done.map((ch) => (
+                            <div
+                              key={ch.id}
+                              className="p-3 rounded-xl bg-[#18181f] border border-emerald-500/20 hover:border-emerald-500/40 transition group flex items-center justify-between shadow-sm"
+                            >
+                              <span className="text-xs text-zinc-400 line-through">{ch.name}</span>
+                              <button
+                                onClick={() => deleteChapter(sub.code, ch.id)}
+                                className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          const val = prompt('Chapter name:');
+                          if (val?.trim()) {
+                            setNewChapterInputs((p) => ({ ...p, [sub.code]: val.trim() }));
+                            setTimeout(() => addChapter(sub.code, 'done'), 50);
+                          }
+                        }}
+                        className="w-full py-1.5 rounded-lg border border-dashed border-white/10 hover:border-white/20 text-xs font-mono text-zinc-500 hover:text-zinc-300 transition"
+                      >
+                        + New Chapter
                       </button>
                     </div>
                   </div>
                 </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* Edit Cell Modal */}
+      {editingCell && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-[#14141a] border border-white/15 p-6 space-y-4 shadow-2xl">
+            <h3 className="text-sm font-display-modern font-bold text-white">
+              Edit Schedule Slot ({editingCell.day} • {editingCell.slot})
+            </h3>
+            <input
+              type="text"
+              value={cellText}
+              onChange={(e) => setCellText(e.target.value)}
+              placeholder="e.g. Algorithms Lecture, Team Standup..."
+              className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-white/30"
+              autoFocus
+            />
+            <div className="flex items-center justify-between pt-2">
+              <button
+                onClick={() => {
+                  setCellText('');
+                  setTimeout(handleSaveCell, 10);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-mono"
+              >
+                Clear Slot
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setEditingCell(null)}
+                  className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 text-xs font-mono"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveCell}
+                  className="px-4 py-1.5 rounded-lg bg-white text-black font-semibold text-xs font-mono"
+                >
+                  Save
+                </button>
               </div>
-            );
-          })}
+            </div>
+          </div>
         </div>
       )}
     </div>

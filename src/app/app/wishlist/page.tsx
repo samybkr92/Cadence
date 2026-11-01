@@ -32,58 +32,6 @@ interface WishItem {
   createdAt?: string;
 }
 
-// Sample items matching Image 5
-const DEFAULT_WISHES: WishItem[] = [
-  {
-    id: 'wsh_1',
-    name: 'Desk lamp',
-    price: 75,
-    availableAmount: 336,
-    urgency: 'Medium',
-    importance: 'Wish',
-    priorityScore: 54,
-    purchased: false,
-    category: 'Home & Desk',
-    imageUrl: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500&q=80',
-  },
-  {
-    id: 'wsh_2',
-    name: 'Sports shoes (Puma)',
-    price: 110,
-    availableAmount: 336,
-    urgency: 'High',
-    importance: 'Necessity',
-    priorityScore: 53,
-    purchased: false,
-    category: 'Fitness & Apparel',
-    imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80',
-  },
-  {
-    id: 'wsh_3',
-    name: "Dinner at favorite restaurant",
-    price: 60,
-    availableAmount: 336,
-    urgency: 'Medium',
-    importance: 'Wish',
-    priorityScore: 53,
-    purchased: false,
-    category: 'Experiences',
-    imageUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500&q=80',
-  },
-  {
-    id: 'wsh_4',
-    name: 'Weekend in the mountains',
-    price: 280,
-    availableAmount: 336,
-    urgency: 'Medium',
-    importance: 'Wish',
-    priorityScore: 52,
-    purchased: false,
-    category: 'Travel & Trips',
-    imageUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=500&q=80',
-  },
-];
-
 function normalizeWish(raw: any): WishItem {
   return {
     id: raw.id || `wsh_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -107,14 +55,6 @@ export default function WishlistPage() {
     'wishlist',
     normalizeWish
   );
-
-  React.useEffect(() => {
-    if (wishes.length === 0 && !loading) {
-      for (const w of DEFAULT_WISHES) {
-        addItem(w);
-      }
-    }
-  }, [wishes.length, loading, addItem]);
 
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
@@ -242,7 +182,12 @@ export default function WishlistPage() {
 
           {/* Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredWishes.map((item) => {
+            {filteredWishes.length === 0 ? (
+              <div className="col-span-full py-16 text-center text-zinc-500 font-mono text-xs rounded-2xl border border-dashed border-white/10 bg-white/[0.01]">
+                No items in this wishlist category yet. Click &ldquo;+ Add Wish&rdquo; to add something you want.
+              </div>
+            ) : (
+              filteredWishes.map((item) => {
               const affordable = item.availableAmount >= item.price;
               const affordablePct = Math.min(
                 100,
@@ -360,7 +305,7 @@ export default function WishlistPage() {
                   </div>
                 </div>
               );
-            })}
+            }))}
           </div>
         </div>
       </div>

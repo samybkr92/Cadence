@@ -27,73 +27,6 @@ interface MovieItem {
   createdAt?: string;
 }
 
-// Initial sample movie and show titles
-const DEFAULT_MOVIES: MovieItem[] = [
-  {
-    id: 'mov_1',
-    title: 'Game of Thrones',
-    type: 'TV Show',
-    genres: ['Action', 'Adventure'],
-    status: 'watching',
-    platform: 'HBO Max',
-    posterUrl: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=500&q=80',
-  },
-  {
-    id: 'mov_2',
-    title: 'Chernobyl',
-    type: 'TV Show',
-    genres: ['Drama', 'History', 'Thriller'],
-    status: 'watching',
-    platform: 'HBO Max',
-    posterUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=500&q=80',
-  },
-  {
-    id: 'mov_3',
-    title: 'The Last of Us',
-    type: 'TV Show',
-    genres: ['Drama', 'Sci-fi'],
-    status: 'watching',
-    platform: 'HBO Max',
-    posterUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500&q=80',
-  },
-  {
-    id: 'mov_4',
-    title: 'Squid Game',
-    type: 'TV Show',
-    genres: ['Thriller'],
-    status: 'watching',
-    platform: 'Netflix',
-    posterUrl: 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=500&q=80',
-  },
-  {
-    id: 'mov_5',
-    title: 'Parasite',
-    type: 'Movie',
-    genres: ['Drama', 'Thriller'],
-    status: 'watched',
-    platform: 'HBO Max',
-    posterUrl: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500&q=80',
-  },
-  {
-    id: 'mov_6',
-    title: 'Grand Budapest Hotel',
-    type: 'Movie',
-    genres: ['Comedy', 'Adventure'],
-    status: 'watched',
-    platform: 'Disney+',
-    posterUrl: 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=500&q=80',
-  },
-  {
-    id: 'mov_7',
-    title: 'Attack on Titan',
-    type: 'TV Show',
-    genres: ['Animation', 'Action'],
-    status: 'watched',
-    platform: 'Netflix',
-    posterUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500&q=80',
-  },
-];
-
 function normalizeMovie(raw: any): MovieItem {
   return {
     id: raw.id || `mov_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -117,15 +50,6 @@ export default function MoviesPage() {
     'movies',
     normalizeMovie
   );
-
-  // If user has zero movies, seed with defaults on first mount
-  React.useEffect(() => {
-    if (movies.length === 0 && !loading) {
-      for (const m of DEFAULT_MOVIES) {
-        addItem(m);
-      }
-    }
-  }, [movies.length, loading, addItem]);
 
   const [activeTab, setActiveTab] = useState<'watching' | 'to_watch' | 'watched' | 'all'>('watching');
   const [selectedPlatform, setSelectedPlatform] = useState<string>('All');

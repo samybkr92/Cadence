@@ -26,50 +26,23 @@ import {
   Flame,
   Check,
   Edit2,
+  Square,
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
 import { FlipClock } from '@/components/notion/FlipClock';
+import { useCadenceModule } from '@/lib/useCadenceModule';
 
-interface ScheduleEntry {
-  time: string;
-  subject: string;
-  room?: string;
-  type: string;
+interface TodoItem {
+  id: string;
+  title: string;
+  tag: 'To do' | 'In progress' | 'Done';
+  dueDate: string;
 }
-
-const DEFAULT_SCHEDULE: Record<string, ScheduleEntry[]> = {
-  Monday: [
-    { time: '09:00 – 10:30', subject: 'Core Architecture Lecture', room: 'Hall A', type: 'Lecture' },
-    { time: '11:00 – 12:30', subject: 'Systems Lab & Practical', room: 'Lab 2', type: 'Lab' },
-    { time: '14:00 – 15:30', subject: 'Team Sync & Project Discussion', room: 'Room 3', type: 'Discussion' },
-  ],
-  Tuesday: [
-    { time: '09:30 – 11:00', subject: 'Database Design & SQL Optimization', room: 'Hall B', type: 'Lecture' },
-    { time: '11:30 – 13:00', subject: 'Practical Problem Solving', room: 'Lab 1', type: 'Tutorial' },
-    { time: '15:00 – 17:00', subject: 'Deep Work & Research', room: 'Library', type: 'Study' },
-  ],
-  Wednesday: [
-    { time: '09:00 – 10:30', subject: 'Data Structures & Algorithms', room: 'Hall C', type: 'Lecture' },
-    { time: '11:00 – 12:30', subject: 'Hands-on Coding Session', room: 'Lab 4', type: 'Lab' },
-    { time: '14:30 – 16:00', subject: 'Seminars & Guest Workshop', room: 'Amphitheater', type: 'Workshop' },
-  ],
-  Thursday: [
-    { time: '10:00 – 11:30', subject: 'Operating Systems & Networking', room: 'Hall A', type: 'Lecture' },
-    { time: '13:00 – 14:30', subject: 'Project Sprint Review', room: 'Room 5', type: 'Discussion' },
-    { time: '15:00 – 16:30', subject: 'Technical Tutoring & Office Hours', room: 'Lab 3', type: 'Tutorial' },
-  ],
-  Friday: [
-    { time: '09:30 – 11:00', subject: 'Weekly Review & Knowledge Synthesis', room: 'Workspace', type: 'Study' },
-    { time: '11:30 – 13:00', subject: 'Sprint Retrospective', room: 'Online', type: 'Meeting' },
-  ],
-  Saturday: [{ time: 'All Day', subject: 'Self-Directed Learning & Projects', type: 'Personal' }],
-  Sunday: [{ time: 'All Day', subject: 'Planning, Habits & Rest', type: 'Rest' }],
-};
 
 const CORE_HABITS = [
   { id: 'h1', name: 'Sleep 7-8h', icon: '🛏️' },
   { id: 'h2', name: 'Healthy meals', icon: '🍽️' },
-  { id: 'h3', name: 'Social media ≤ 90m', icon: '📱' },
+  { id: 'h3', name: 'Screen time ≤ 90m', icon: '📱' },
   { id: 'h4', name: 'No bad habits', icon: '🚫' },
   { id: 'h5', name: 'Drink 2L water', icon: '💧' },
   { id: 'h6', name: 'Deep Work ≥ 2h', icon: '💻' },
@@ -82,6 +55,10 @@ export default function WorkspaceOverview() {
   const [isEditingTitle, setIsEditingTitle] = useState<boolean>(false);
   const [currentDay, setCurrentDay] = useState<string>('Monday');
   const [todayHabits, setTodayHabits] = useState<Record<string, boolean>>({});
+  const [todayClasses, setTodayClasses] = useState<{ time: string; subject: string }[]>([]);
+
+  // Tasks from real user module
+  const { items: todos, updateItem } = useCadenceModule<TodoItem>('todos');
 
   // Pomodoro timer
   const [timerSeconds, setTimerSeconds] = useState<number>(25 * 60);
@@ -90,7 +67,8 @@ export default function WorkspaceOverview() {
 
   useEffect(() => {
     const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    setCurrentDay(days[new Date().getDay()]);
+    const day = days[new Date().getDay()];
+    setCurrentDay(day);
 
     // Load saved workspace name and habits
     try {
@@ -98,6 +76,19 @@ export default function WorkspaceOverview() {
       if (savedTitle) setWorkspaceName(savedTitle);
       const saved = localStorage.getItem('cadence_today_habits');
       if (saved) setTodayHabits(JSON.parse(saved));
+
+      // Load today's classes from study timetable
+      const savedSched = localStorage.getItem('cadence_study_schedule');
+      if (savedSched) {
+        const parsed = JSON.parse(savedSched);
+        const daySlots = parsed[day];
+        if (daySlots) {
+          const entries = Object.entries(daySlots)
+            .filter(([_, cell]: any) => cell && cell.code)
+            .map(([slot, cell]: any) => ({ time: slot, subject: cell.code }));
+          setTodayClasses(entries);
+        }
+      }
     } catch (e) {}
   }, []);
 
@@ -133,9 +124,9 @@ export default function WorkspaceOverview() {
     } catch (e) {}
   };
 
-  const todayClasses = DEFAULT_SCHEDULE[currentDay] || [];
   const habitsCompletedCount = Object.values(todayHabits).filter(Boolean).length;
   const habitPct = Math.round((habitsCompletedCount / CORE_HABITS.length) * 100);
+  const pendingTodos = todos.filter((t) => t.tag !== 'Done');
 
   const formatTimer = (s: number) => {
     const mins = Math.floor(s / 60)
@@ -255,34 +246,31 @@ export default function WorkspaceOverview() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {todayClasses.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-3.5 rounded-xl bg-[#18181d] border border-white/[0.05] flex items-center justify-between"
-                >
-                  <div>
-                    <div className="text-sm font-semibold text-zinc-200">{item.subject}</div>
-                    <div className="text-xs font-mono text-zinc-500 mt-0.5">
-                      {item.time} {item.room ? `• ${item.room}` : ''}
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium ${
-                      item.type === 'Lecture'
-                        ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                        : item.type === 'Lab'
-                        ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                        : item.type === 'Discussion' || item.type === 'Tutorial'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                        : 'bg-zinc-800 text-zinc-400'
-                    }`}
+            {todayClasses.length === 0 ? (
+              <div className="py-8 text-center text-zinc-500 font-mono text-xs border border-dashed border-white/5 rounded-xl">
+                No classes or events scheduled for {currentDay}.{' '}
+                <Link href="/app/study" className="text-zinc-300 underline hover:text-white">
+                  Add events in your timetable →
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {todayClasses.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3.5 rounded-xl bg-[#18181d] border border-white/[0.05] flex items-center justify-between"
                   >
-                    {item.type}
-                  </span>
-                </div>
-              ))}
-            </div>
+                    <div>
+                      <div className="text-sm font-semibold text-zinc-200">{item.subject}</div>
+                      <div className="text-xs font-mono text-zinc-500 mt-0.5">{item.time}</div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                      Class
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Today's Habit Tracker Matrix */}
@@ -334,6 +322,41 @@ export default function WorkspaceOverview() {
               })}
             </div>
           </div>
+
+          {/* Real Pending Tasks */}
+          {pendingTodos.length > 0 && (
+            <div className="p-5 rounded-2xl bg-[#121216] border border-white/[0.08] shadow-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-base">📌</span>
+                  <h3 className="text-sm font-semibold text-white">Active Tasks</h3>
+                </div>
+                <Link
+                  href="/app/todos"
+                  className="text-xs font-mono text-zinc-400 hover:text-white transition"
+                >
+                  View All ({todos.length}) →
+                </Link>
+              </div>
+
+              <div className="divide-y divide-white/[0.05]">
+                {pendingTodos.slice(0, 4).map((task) => (
+                  <div key={task.id} className="py-2.5 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        onClick={() => updateItem(task.id, { tag: 'Done' })}
+                        className="text-zinc-600 hover:text-emerald-400 transition"
+                      >
+                        <Square className="w-4 h-4" />
+                      </button>
+                      <span className="text-sm text-zinc-200">{task.title}</span>
+                    </div>
+                    <span className="text-xs font-mono text-zinc-500">{task.dueDate}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

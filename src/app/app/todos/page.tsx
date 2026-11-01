@@ -32,13 +32,6 @@ interface TodoItem {
   createdAt?: string;
 }
 
-const DEFAULT_TODOS: TodoItem[] = [
-  { id: 't1', title: 'Prepare project presentation & slides', tag: 'To do', dueDate: 'Friday, 5:00 PM', completed: false },
-  { id: 't2', title: 'Research system architecture documentation', tag: 'In progress', dueDate: 'Thursday, 11:59 PM', completed: false },
-  { id: 't3', title: 'Review weekly goals & action items', tag: 'Done', dueDate: 'Completed', completed: true },
-  { id: 't4', title: 'Complete continuous learning module', tag: 'To do', dueDate: 'Sunday', completed: false },
-];
-
 function normalizeTodo(raw: any): TodoItem {
   let tag: 'To do' | 'In progress' | 'Done' = 'To do';
   if (raw.tag === 'In progress' || raw.priority === 'Medium') tag = 'In progress';
@@ -58,12 +51,11 @@ function normalizeTodo(raw: any): TodoItem {
 export default function TodosDashboardPage() {
   const { items: todos, loading, addItem, deleteItem, updateItem } = useCadenceModule<TodoItem>(
     'todos',
-    normalizeTodo,
-    DEFAULT_TODOS
+    normalizeTodo
   );
 
   const [viewMode, setViewMode] = useState<'table' | 'board'>('table');
-  const [quickNote, setQuickNote] = useState<string>('Focus on high-priority milestones and deadlines for this week.\nTrack daily progress and review completed items.');
+  const [quickNote, setQuickNote] = useState<string>('');
   const [newTitle, setNewTitle] = useState<string>('');
   const [newTag, setNewTag] = useState<'To do' | 'In progress' | 'Done'>('To do');
   const [newDueDate, setNewDueDate] = useState<string>('This week');

@@ -108,6 +108,13 @@ export default function BudgetPage() {
 
   const netBalance = totalIncome - totalExpense;
 
+  const categorySpentMap: Record<string, number> = {};
+  transactions
+    .filter((t) => t.type === 'Expense')
+    .forEach((t) => {
+      categorySpentMap[t.category] = (categorySpentMap[t.category] || 0) + (Number(t.amount) || 0);
+    });
+
   return (
     <div className="w-full min-h-full p-4 sm:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Notion Cover Header (Image 7) */}
@@ -200,7 +207,8 @@ export default function BudgetPage() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {DEFAULT_BUDGET_CATEGORIES.map((cat) => {
-                const pct = Math.min(100, Math.round((cat.spent / cat.budget) * 100));
+                const spent = categorySpentMap[cat.name] || 0;
+                const pct = cat.budget > 0 ? Math.min(100, Math.round((spent / cat.budget) * 100)) : 0;
                 return (
                   <div
                     key={cat.id}
@@ -218,7 +226,7 @@ export default function BudgetPage() {
                         {cat.name}
                       </div>
                       <div className="text-xs font-mono text-zinc-300 mt-0.5">
-                        {formatCurrency(cat.spent)}
+                        {formatCurrency(spent)} <span className="text-zinc-600">/ {formatCurrency(cat.budget)}</span>
                       </div>
                     </div>
 

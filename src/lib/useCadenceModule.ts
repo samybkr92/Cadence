@@ -16,7 +16,7 @@ export function useCadenceModule<T extends { id: string }>(
       const cached = localStorage.getItem(`cadence_module_${moduleName}`);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           return normalizeItem ? parsed.map(normalizeItem) : parsed;
         }
       }
@@ -46,7 +46,7 @@ export function useCadenceModule<T extends { id: string }>(
               const raw = localStorage.getItem(storageKey);
               if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed) && parsed.length > 0) {
+                if (Array.isArray(parsed)) {
                   currentLocal = normalizeItem ? parsed.map(normalizeItem) : parsed;
                 }
               }
