@@ -6,15 +6,13 @@ import {
   ShoppingCart,
   Plus,
   Trash2,
-  CheckSquare,
-  Square,
-  CreditCard,
-  DollarSign,
-  Tag,
-  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Sparkles,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
-import { NotionTable } from '@/components/modules/NotionTable';
+import { PageCover } from '@/components/notion/PageCover';
 
 interface GroceryItem {
   id: string;
@@ -26,15 +24,72 @@ interface GroceryItem {
   createdAt?: string;
 }
 
-const CATEGORIES = ['Produce', 'Protein', 'Dairy', 'Pantry', 'Household', 'Snacks'] as const;
+const CATEGORY_SECTIONS = [
+  {
+    id: 'Sauces & condiments',
+    name: 'Sauces & condiments',
+    icon: '🥛',
+    bgColor: 'bg-[#3d271b]',
+    borderColor: 'border-[#5c3c2a]',
+    textColor: 'text-[#e8cbb8]',
+  },
+  {
+    id: 'Cans and chocolate',
+    name: 'Cans and chocolate',
+    icon: '🥫',
+    bgColor: 'bg-[#3f2e24]',
+    borderColor: 'border-[#5f4637]',
+    textColor: 'text-[#ecd6c8]',
+  },
+  {
+    id: 'Drinks',
+    name: 'Drinks',
+    icon: '💧',
+    bgColor: 'bg-[#3b2131]',
+    borderColor: 'border-[#5f334e]',
+    textColor: 'text-[#f2cbe5]',
+  },
+  {
+    id: 'Eggs & dairy',
+    name: 'Eggs & dairy',
+    icon: '🥚',
+    bgColor: 'bg-[#38331d]',
+    borderColor: 'border-[#59512e]',
+    textColor: 'text-[#ede7c7]',
+  },
+  {
+    id: 'Meat & seafood',
+    name: 'Meat & seafood',
+    icon: '🍗',
+    bgColor: 'bg-[#3d1f1f]',
+    borderColor: 'border-[#623232]',
+    textColor: 'text-[#f1cccc]',
+  },
+  {
+    id: 'Produce & greens',
+    name: 'Produce & greens',
+    icon: '🥬',
+    bgColor: 'bg-[#1b3323]',
+    borderColor: 'border-[#2f553b]',
+    textColor: 'text-[#cbe7d3]',
+  },
+  {
+    id: 'Bakery & pantry',
+    name: 'Bakery & pantry',
+    icon: '🍞',
+    bgColor: 'bg-[#3a2d1a]',
+    borderColor: 'border-[#5a4629]',
+    textColor: 'text-[#ecd9be]',
+  },
+] as const;
 
 function normalizeGrocery(raw: any): GroceryItem {
   return {
-    id: raw.id || `groc_${Date.now()}`,
+    id: raw.id || `groc_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
     name: raw.name || '',
     estimatedPrice: Number(raw.estimatedPrice ?? raw.price) || 0,
     completed: Boolean(raw.completed ?? raw.checked),
-    category: raw.category || 'Produce',
+    category: raw.category || 'Sauces & condiments',
     notes: raw.notes || '',
     createdAt: raw.createdAt,
   };
@@ -43,225 +98,173 @@ function normalizeGrocery(raw: any): GroceryItem {
 export default function GroceriesPage() {
   const { currency, formatCurrency } = useCurrency();
   const { items, loading, addItem, deleteItem, updateItem } = useCadenceModule<GroceryItem>('groceries', normalizeGrocery);
-  const [newName, setNewName] = useState<string>('');
-  const [newPrice, setNewPrice] = useState<number>(5);
-  const [newCategory, setNewCategory] = useState<string>('Produce');
 
-  const handleAddItem = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!newName.trim()) return;
+  // Expanded/collapsed state for each category
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  // Quick inline add inputs per category
+  const [inlineInputs, setInlineInputs] = useState<Record<string, string>>({});
 
-    await addItem({
-      name: newName.trim(),
-      estimatedPrice: Number(newPrice) || 0,
-      completed: false,
-      category: newCategory,
-    });
-
-    setNewName('');
+  const toggleCollapse = (catId: string) => {
+    setCollapsed((prev) => ({ ...prev, [catId]: !prev[catId] }));
   };
 
   const handleToggleItem = async (id: string, currentCompleted: boolean) => {
     await updateItem(id, { completed: !currentCompleted });
   };
 
-  const totalCost = items.reduce((acc, item) => acc + (Number(item.estimatedPrice) || 0), 0);
-  const pendingCost = items
-    .filter((item) => !item.completed)
-    .reduce((acc, item) => acc + (Number(item.estimatedPrice) || 0), 0);
-  const completedCount = items.filter((item) => item.completed).length;
+  const handleInlineAdd = async (catName: string) => {
+    const text = (inlineInputs[catName] || '').trim();
+    if (!text) return;
+
+    await addItem({
+      name: text,
+      category: catName,
+      completed: false,
+      estimatedPrice: 0,
+    });
+
+    setInlineInputs((prev) => ({ ...prev, [catName]: '' }));
+  };
+
+  const totalItems = items.length;
+  const completedItems = items.filter((i) => i.completed).length;
+  const pendingItems = totalItems - completedItems;
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-              <ShoppingCart className="w-5 h-5 text-white" strokeWidth={1.75} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                Groceries & Supplies
-              </h1>
-              <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Procurement Checklist & Expense Projection
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Telemetry Summary Cards */}
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">ESTIMATED TOTAL</div>
-            <div className="text-sm font-mono font-bold text-white">{formatCurrency(totalCost)}</div>
-          </div>
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">PENDING</div>
-            <div className="text-sm font-mono font-bold text-amber-400">{formatCurrency(pendingCost)}</div>
-          </div>
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">BOUGHT</div>
-            <div className="text-sm font-mono font-bold text-emerald-400">
-              {completedCount} / {items.length}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Add Item Form */}
-      <form
-        onSubmit={handleAddItem}
-        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3"
+    <div className="w-full min-h-full p-4 sm:p-8 max-w-5xl mx-auto flex flex-col space-y-6">
+      {/* Notion Cover Header */}
+      <PageCover
+        title="groceries"
+        subtitle="Organized pantry & market shopping checklist"
+        icon="🛒"
+        coverGradient="from-[#2e1d15] via-[#1d1d23] to-[#121217]"
+        quote="Eat clean, fuel your workouts, and stay disciplined."
       >
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-6">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Item Name</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Greek Yogurt, Eggs, Organic Coffee..."
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
-            />
+        <div className="flex items-center gap-2">
+          <div className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs font-mono">
+            <span className="text-zinc-400">Items: </span>
+            <span className="text-emerald-400 font-bold">{completedItems}</span>
+            <span className="text-zinc-600"> / </span>
+            <span className="text-white font-bold">{totalItems}</span>
           </div>
+        </div>
+      </PageCover>
 
-          <div className="sm:col-span-3">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">
-              Estimated Price ({currency.symbol})
-            </label>
-            <input
-              type="number"
-              step="any"
-              placeholder="0.00"
-              value={newPrice}
-              onChange={(e) => setNewPrice(Number(e.target.value))}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
-            />
-          </div>
+      {/* Notion Collapsible Colored Category Boxes (Samy's exact design) */}
+      <div className="space-y-4">
+        {CATEGORY_SECTIONS.map((sec) => {
+          const secItems = items.filter(
+            (i) => (i.category || '').toLowerCase() === sec.name.toLowerCase()
+          );
+          const isCollapsed = Boolean(collapsed[sec.id]);
 
-          <div className="sm:col-span-3">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Category</label>
-            <select
-              value={newCategory}
-              onChange={(e) => setNewCategory(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+          return (
+            <div
+              key={sec.id}
+              className={`rounded-2xl ${sec.bgColor} border ${sec.borderColor} shadow-lg overflow-hidden transition-all duration-200`}
             >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-        </div>
+              {/* Category Header Bar */}
+              <div
+                onClick={() => toggleCollapse(sec.id)}
+                className="w-full px-5 py-3.5 flex items-center justify-between cursor-pointer select-none group"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-zinc-400 group-hover:text-white transition">
+                    {isCollapsed ? (
+                      <ChevronRight className="w-4 h-4" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" />
+                    )}
+                  </span>
+                  <span className="text-lg">{sec.icon}</span>
+                  <h3 className={`text-base font-bold tracking-tight ${sec.textColor}`}>
+                    {sec.name}
+                  </h3>
+                </div>
 
-        <div className="flex justify-end pt-2 border-t border-white/[0.04]">
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Add Item</span>
-          </button>
-        </div>
-      </form>
+                <div className="flex items-center gap-2 text-xs font-mono">
+                  <span className="px-2 py-0.5 rounded-full bg-black/30 text-white/80 border border-white/10">
+                    {secItems.filter((i) => i.completed).length} / {secItems.length}
+                  </span>
+                </div>
+              </div>
 
-      {/* Multi-View Groceries Database */}
-      <div className="flex-1">
-        <NotionTable<GroceryItem>
-          title="Grocery Supplies Database"
-          items={items}
-          groupByKey="category"
-          groups={['Produce', 'Protein', 'Dairy', 'Pantry', 'Beverages', 'Household']}
-          onAddItem={() => {
-            const el = document.querySelector('input[placeholder*="Greek Yogurt"]') as HTMLInputElement;
-            if (el) el.focus();
-          }}
-          onDeleteItem={deleteItem}
-          emptyMessage="Zero groceries logged. Type an item above or click + New row."
-          columns={[
-            {
-              key: 'completed',
-              header: 'Bought',
-              width: '70px',
-              render: (g) => (
-                <button
-                  onClick={() => handleToggleItem(g.id, g.completed)}
-                  className="p-1 rounded text-zinc-400 hover:text-white transition"
-                >
-                  {g.completed ? (
-                    <CheckSquare className="w-4 h-4 text-emerald-400" strokeWidth={2} />
+              {/* Items List inside Category Box */}
+              {!isCollapsed && (
+                <div className="px-5 pb-4 pt-1 space-y-2 border-t border-white/5 bg-black/15">
+                  {secItems.length === 0 ? (
+                    <div className="py-2 text-xs font-mono text-white/40 italic">
+                      Empty. Add an item below.
+                    </div>
                   ) : (
-                    <Square className="w-4 h-4 text-zinc-600" strokeWidth={2} />
+                    secItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-black/25 transition group"
+                      >
+                        <label className="flex items-center gap-3 cursor-pointer flex-1 select-none">
+                          <input
+                            type="checkbox"
+                            checked={item.completed}
+                            onChange={() => handleToggleItem(item.id, item.completed)}
+                            className="w-4 h-4 rounded border-white/30 bg-black/40 text-blue-500 focus:ring-0 cursor-pointer"
+                          />
+                          <span
+                            className={`text-sm transition ${
+                              item.completed
+                                ? 'line-through text-white/40 font-normal'
+                                : 'text-white font-medium'
+                            }`}
+                          >
+                            {item.name}
+                          </span>
+                        </label>
+
+                        <button
+                          onClick={() => deleteItem(item.id)}
+                          className="opacity-0 group-hover:opacity-100 p-1 text-white/40 hover:text-rose-400 rounded transition"
+                          title="Delete item"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))
                   )}
-                </button>
-              ),
-            },
-            {
-              key: 'name',
-              header: 'Item',
-              render: (g) => (
-                <span
-                  className={`font-medium ${
-                    g.completed ? 'line-through text-zinc-500' : 'text-white'
-                  }`}
-                >
-                  {g.name}
-                </span>
-              ),
-            },
-            {
-              key: 'category',
-              header: 'Aisle / Category',
-              width: '140px',
-              render: (g) => (
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                  {g.category}
-                </span>
-              ),
-            },
-            {
-              key: 'estimatedPrice',
-              header: 'Est. Price',
-              width: '130px',
-              render: (g) => (
-                <span className="font-mono text-xs font-semibold text-zinc-200">
-                  {formatCurrency(Number(g.estimatedPrice) || 0)}
-                </span>
-              ),
-            },
-          ]}
-          renderCard={(g) => (
-            <div className="space-y-2">
-              <div className="flex items-start gap-2">
-                <button
-                  onClick={() => handleToggleItem(g.id, g.completed)}
-                  className="mt-0.5 text-zinc-400 hover:text-white"
-                >
-                  {g.completed ? (
-                    <CheckSquare className="w-4 h-4 text-emerald-400" />
-                  ) : (
-                    <Square className="w-4 h-4 text-zinc-600" />
-                  )}
-                </button>
-                <span
-                  className={`text-sm font-medium ${
-                    g.completed ? 'line-through text-zinc-500' : 'text-white'
-                  }`}
-                >
-                  {g.name}
-                </span>
-              </div>
-              <div className="flex items-center justify-between pt-1 font-mono text-xs">
-                <span className="text-[10px] text-zinc-500 uppercase">{g.category}</span>
-                <span className="font-bold text-zinc-200">
-                  {formatCurrency(Number(g.estimatedPrice) || 0)}
-                </span>
-              </div>
+
+                  {/* Inline Add Item Input */}
+                  <div className="pt-2 flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder={`Add to ${sec.name}... (Press Enter)`}
+                      value={inlineInputs[sec.name] || ''}
+                      onChange={(e) =>
+                        setInlineInputs((prev) => ({
+                          ...prev,
+                          [sec.name]: e.target.value,
+                        }))
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleInlineAdd(sec.name);
+                        }
+                      }}
+                      className="flex-1 bg-black/35 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-white/30 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleInlineAdd(sec.name)}
+                      className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-mono text-xs flex items-center gap-1 transition"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        />
+          );
+        })}
       </div>
     </div>
   );

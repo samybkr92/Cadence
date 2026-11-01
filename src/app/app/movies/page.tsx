@@ -5,276 +5,525 @@ import {
   Film,
   Plus,
   Trash2,
-  Star,
-  CheckCircle2,
   Tv,
   Eye,
+  Star,
+  Play,
+  Check,
+  Search,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
+import { PageCover } from '@/components/notion/PageCover';
 
 interface MovieItem {
   id: string;
   title: string;
-  director: string;
-  year: number;
-  type: string; // 'Movie' | 'Series' | 'Doc'
-  status: string; // 'Watchlist' | 'Watching' | 'Watched'
-  rating: number;
-  notes?: string;
+  type: string; // 'TV Show' | 'Movie'
+  genres: string[];
+  status: 'watching' | 'to_watch' | 'watched';
+  platform?: string;
+  rating?: number;
+  posterUrl?: string;
   createdAt?: string;
 }
 
-const TYPES = ['Movie', 'Series', 'Doc'] as const;
-const STATUSES = ['Watchlist', 'Watching', 'Watched'] as const;
+// Initial sample titles matching Samy's exact screenshot (Image 2)
+const DEFAULT_MOVIES: MovieItem[] = [
+  {
+    id: 'mov_1',
+    title: 'Game of Thrones',
+    type: 'TV Show',
+    genres: ['Action', 'Adventure'],
+    status: 'watching',
+    platform: 'HBO Max',
+    posterUrl: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=500&q=80',
+  },
+  {
+    id: 'mov_2',
+    title: 'Chernobyl',
+    type: 'TV Show',
+    genres: ['Drama', 'History', 'Thriller'],
+    status: 'watching',
+    platform: 'HBO Max',
+    posterUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=500&q=80',
+  },
+  {
+    id: 'mov_3',
+    title: 'The Last of Us',
+    type: 'TV Show',
+    genres: ['Drama', 'Sci-fi'],
+    status: 'watching',
+    platform: 'HBO Max',
+    posterUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500&q=80',
+  },
+  {
+    id: 'mov_4',
+    title: 'Squid Game',
+    type: 'TV Show',
+    genres: ['Thriller'],
+    status: 'watching',
+    platform: 'Netflix',
+    posterUrl: 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=500&q=80',
+  },
+  {
+    id: 'mov_5',
+    title: 'Parasite',
+    type: 'Movie',
+    genres: ['Drama', 'Thriller'],
+    status: 'watched',
+    platform: 'HBO Max',
+    posterUrl: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500&q=80',
+  },
+  {
+    id: 'mov_6',
+    title: 'Grand Budapest Hotel',
+    type: 'Movie',
+    genres: ['Comedy', 'Adventure'],
+    status: 'watched',
+    platform: 'Disney+',
+    posterUrl: 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=500&q=80',
+  },
+  {
+    id: 'mov_7',
+    title: 'Attack on Titan',
+    type: 'TV Show',
+    genres: ['Animation', 'Action'],
+    status: 'watched',
+    platform: 'Netflix',
+    posterUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500&q=80',
+  },
+];
 
 function normalizeMovie(raw: any): MovieItem {
   return {
-    id: raw.id || `mov_${Date.now()}`,
-    title: raw.title || '',
-    director: raw.director || 'Unknown',
-    year: Number(raw.year) || new Date().getFullYear(),
-    type: raw.type || raw.genre || 'Movie',
-    status: raw.status || 'Watchlist',
+    id: raw.id || `mov_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    title: raw.title || 'Untitled Title',
+    type: raw.type || 'Movie',
+    genres: Array.isArray(raw.genres)
+      ? raw.genres
+      : typeof raw.genres === 'string'
+      ? raw.genres.split(',').map((s: string) => s.trim())
+      : ['Drama'],
+    status: raw.status || 'to_watch',
+    platform: raw.platform || 'Netflix',
     rating: Number(raw.rating) || 0,
-    notes: raw.notes || '',
+    posterUrl: raw.posterUrl || '',
     createdAt: raw.createdAt,
   };
 }
 
 export default function MoviesPage() {
-  const { items: movies, loading, addItem, deleteItem, updateItem } = useCadenceModule<MovieItem>('movies', normalizeMovie);
-  const [activeTab, setActiveTab] = useState<string>('All');
+  const { items: movies, loading, addItem, deleteItem, updateItem } = useCadenceModule<MovieItem>(
+    'movies',
+    normalizeMovie
+  );
 
-  // Input states
+  // If user has zero movies, seed with defaults on first mount
+  React.useEffect(() => {
+    if (movies.length === 0 && !loading) {
+      for (const m of DEFAULT_MOVIES) {
+        addItem(m);
+      }
+    }
+  }, [movies.length, loading, addItem]);
+
+  const [activeTab, setActiveTab] = useState<'watching' | 'to_watch' | 'watched' | 'all'>('watching');
+  const [selectedPlatform, setSelectedPlatform] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Quick Add Modal state
+  const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [newTitle, setNewTitle] = useState<string>('');
-  const [newType, setNewType] = useState<string>('Movie');
-  const [newDirector, setNewDirector] = useState<string>('');
-  const [newYear, setNewYear] = useState<number>(new Date().getFullYear());
-  const [newStatus, setNewStatus] = useState<string>('Watchlist');
+  const [newType, setNewType] = useState<'TV Show' | 'Movie'>('TV Show');
+  const [newGenre, setNewGenre] = useState<string>('Action, Thriller');
+  const [newPlatform, setNewPlatform] = useState<string>('Netflix');
+  const [newStatus, setNewStatus] = useState<'watching' | 'to_watch' | 'watched'>('watching');
+  const [newPosterUrl, setNewPosterUrl] = useState<string>('');
 
-  const handleAddMovie = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleCreateTitle = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!newTitle.trim()) return;
 
     await addItem({
       title: newTitle.trim(),
-      director: newDirector.trim() || 'Unknown',
-      year: Number(newYear) || new Date().getFullYear(),
       type: newType,
+      genres: newGenre.split(',').map((s) => s.trim()).filter(Boolean),
+      platform: newPlatform,
       status: newStatus,
-      rating: 0,
+      posterUrl:
+        newPosterUrl.trim() ||
+        'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500&q=80',
     });
 
     setNewTitle('');
-    setNewDirector('');
+    setNewPosterUrl('');
+    setShowAddModal(false);
   };
 
-  const handleStatusChange = async (id: string, status: string) => {
-    await updateItem(id, { status });
-  };
-
-  const handleSetRating = async (id: string, rating: number) => {
-    await updateItem(id, { rating });
-  };
-
-  const filteredMovies =
-    activeTab === 'All' ? movies : movies.filter((m) => m.status === activeTab);
+  const filteredMovies = movies.filter((m) => {
+    const matchesTab = activeTab === 'all' ? true : m.status === activeTab;
+    const matchesPlatform =
+      selectedPlatform === 'All' ? true : m.platform === selectedPlatform;
+    const matchesSearch = m.title.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesTab && matchesPlatform && matchesSearch;
+  });
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-              <Film className="w-5 h-5 text-white" strokeWidth={1.75} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                Movies & Cinema
-              </h1>
-              <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Curated Film, Series & Documentary Watchlist
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-2 text-xs font-mono">
-            <span className="text-zinc-500">Watched:</span>
-            <span className="text-emerald-400 font-bold">
-              {movies.filter((m) => m.status === 'Watched').length}
-            </span>
-            <span className="text-zinc-600">/</span>
-            <span className="text-zinc-400">{movies.length}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] w-fit">
-        {['All', ...STATUSES].map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider transition ${
-              activeTab === tab
-                ? 'bg-white text-black font-semibold shadow-sm'
-                : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {/* Add Movie Form */}
-      <form
-        onSubmit={handleAddMovie}
-        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3"
+    <div className="w-full min-h-full p-4 sm:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
+      {/* Notion Cover Header */}
+      <PageCover
+        title="Movie & TV Show"
+        subtitle="Curated watchlist, currently watching & cinema log"
+        icon="🍿"
+        coverGradient="from-[#4a1515] via-[#2d1212] to-[#121217]"
+        quote="Cinema is a mirror by which we often see ourselves."
       >
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-5">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Title</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Blade Runner 2049, Severance..."
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
-            />
-          </div>
+        <button
+          onClick={() => setShowAddModal(true)}
+          className="px-4 py-2 rounded-xl bg-white text-black font-semibold text-xs font-mono flex items-center gap-1.5 shadow-lg hover:bg-zinc-200 transition"
+        >
+          <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
+          <span>Add Title</span>
+        </button>
+      </PageCover>
 
-          <div className="sm:col-span-3">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Director / Creator</label>
-            <input
-              type="text"
-              placeholder="e.g. Denis Villeneuve"
-              value={newDirector}
-              onChange={(e) => setNewDirector(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Type</label>
-            <select
-              value={newType}
-              onChange={(e) => setNewType(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+      {/* Main Content Layout (3-Column Layout from Image 2) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Quick Actions & History Filters */}
+        <div className="lg:col-span-3 space-y-4">
+          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2.5">
+            <button
+              onClick={() => {
+                setNewType('TV Show');
+                setShowAddModal(true);
+              }}
+              className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-mono text-zinc-200 flex items-center gap-2 transition"
             >
-              {TYPES.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </div>
+              <Tv className="w-4 h-4 text-amber-400" />
+              <span>+ New TV Show</span>
+            </button>
 
-          <div className="sm:col-span-2">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Status</label>
-            <select
-              value={newStatus}
-              onChange={(e) => setNewStatus(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+            <button
+              onClick={() => {
+                setNewType('Movie');
+                setShowAddModal(true);
+              }}
+              className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-mono text-zinc-200 flex items-center gap-2 transition"
             >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
+              <Film className="w-4 h-4 text-emerald-400" />
+              <span>+ New Movie</span>
+            </button>
           </div>
-        </div>
 
-        <div className="flex justify-end pt-2 border-t border-white/[0.04]">
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Add Title</span>
-          </button>
-        </div>
-      </form>
-
-      {/* Movies Grid */}
-      <div className="flex-1">
-        {loading && movies.length === 0 ? (
-          <div className="p-12 text-center text-xs font-mono text-zinc-500">
-            Loading titles...
-          </div>
-        ) : filteredMovies.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
-            <Film className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
-            <div className="text-sm font-semibold text-zinc-400">Zero titles queued</div>
-            <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Add cinema, documentaries, and series you want to watch or review.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredMovies.map((movie) => (
-              <div
-                key={movie.id}
-                className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4"
+          {/* History Section */}
+          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 font-bold">
+              History
+            </span>
+            <div className="space-y-1">
+              <button
+                onClick={() => setActiveTab('watched')}
+                className={`w-full py-1.5 px-3 rounded-lg text-xs font-mono flex items-center justify-between transition ${
+                  activeTab === 'watched'
+                    ? 'bg-white text-black font-semibold shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                }`}
               >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                          {movie.type}
-                        </span>
-                        <span className="text-[10px] font-mono text-zinc-500">
-                          {movie.year}
-                        </span>
+                <span className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Watched</span>
+                </span>
+                <span>{movies.filter((m) => m.status === 'watched').length}</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('all')}
+                className={`w-full py-1.5 px-3 rounded-lg text-xs font-mono flex items-center justify-between transition ${
+                  activeTab === 'all'
+                    ? 'bg-white text-black font-semibold shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>All Titles</span>
+                </span>
+                <span>{movies.length}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Platforms Filter */}
+          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2.5">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 font-bold">
+              Platforms
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {['All', 'Netflix', 'HBO Max', 'Disney+', 'Prime'].map((plt) => (
+                <button
+                  key={plt}
+                  onClick={() => setSelectedPlatform(plt)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition ${
+                    selectedPlatform === plt
+                      ? 'bg-white text-black font-bold'
+                      : 'bg-white/[0.04] text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {plt}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Middle & Right Column: Media Gallery (Image 2) */}
+        <div className="lg:col-span-9 space-y-4">
+          {/* Watching vs To Watch Switcher */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/[0.08] pb-3">
+            <div className="flex items-center gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.08]">
+              <button
+                onClick={() => setActiveTab('watching')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition ${
+                  activeTab === 'watching'
+                    ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30 font-bold'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <span>▶ 💛</span>
+                <span>Watching</span>
+                <span className="text-[10px] bg-black/40 px-1.5 rounded-full">
+                  {movies.filter((m) => m.status === 'watching').length}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('to_watch')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition ${
+                  activeTab === 'to_watch'
+                    ? 'bg-sky-400/20 text-sky-300 border border-sky-400/30 font-bold'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <span>⏸ 🧡</span>
+                <span>To Watch</span>
+                <span className="text-[10px] bg-black/40 px-1.5 rounded-full">
+                  {movies.filter((m) => m.status === 'to_watch').length}
+                </span>
+              </button>
+            </div>
+
+            {/* Search */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+              <input
+                type="text"
+                placeholder="Search titles..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="bg-white/[0.03] border border-white/[0.08] rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30 font-mono w-48 sm:w-60"
+              />
+            </div>
+          </div>
+
+          {/* Media Posters Gallery Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {filteredMovies.length === 0 ? (
+              <div className="col-span-full py-16 text-center text-zinc-500 font-mono text-xs rounded-2xl border border-white/[0.08] bg-white/[0.01]">
+                No titles in this section. Click &ldquo;+ Add Title&rdquo; to add to your cinema log.
+              </div>
+            ) : (
+              filteredMovies.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-2xl bg-[#111116] border border-white/[0.08] hover:border-white/20 transition overflow-hidden shadow-xl flex flex-col justify-between group"
+                >
+                  {/* Poster Thumbnail */}
+                  <div className="w-full h-44 relative overflow-hidden bg-zinc-900">
+                    {item.posterUrl ? (
+                      <img
+                        src={item.posterUrl}
+                        alt={item.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-zinc-700">
+                        <Film className="w-8 h-8" />
                       </div>
-                      <h3 className="text-base font-semibold text-white mt-1.5">{movie.title}</h3>
-                      <p className="text-xs text-zinc-400 font-mono mt-0.5">{movie.director}</p>
+                    )}
+                    <div className="absolute top-2 right-2">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-mono bg-black/70 backdrop-blur-md text-white border border-white/10 font-bold">
+                        {item.platform || 'Streaming'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Details Card Content */}
+                  <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h4 className="text-sm font-display-modern font-bold text-white tracking-tight line-clamp-1">
+                        {item.title}
+                      </h4>
+
+                      <div className="flex flex-wrap gap-1 mt-1.5">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-rose-500/15 text-rose-300 border border-rose-500/20 font-semibold">
+                          {item.type}
+                        </span>
+                        {item.genres.map((g) => (
+                          <span
+                            key={g}
+                            className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/[0.04] text-zinc-400 border border-white/[0.06]"
+                          >
+                            {g}
+                          </span>
+                        ))}
+                      </div>
                     </div>
 
-                    <button
-                      onClick={() => deleteItem(movie.id)}
-                      className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                      title="Delete title"
-                    >
-                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
-                    </button>
+                    {/* Status & Actions Footer */}
+                    <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between">
+                      <select
+                        value={item.status}
+                        onChange={(e) =>
+                          updateItem(item.id, {
+                            status: e.target.value as 'watching' | 'to_watch' | 'watched',
+                          })
+                        }
+                        className="bg-black/50 border border-white/10 rounded px-2 py-0.5 text-[10px] font-mono text-zinc-300 focus:outline-none cursor-pointer"
+                      >
+                        <option value="watching">Watching</option>
+                        <option value="to_watch">To Watch</option>
+                        <option value="watched">Watched</option>
+                      </select>
+
+                      <button
+                        onClick={() => deleteItem(item.id)}
+                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
 
-                <div className="pt-3 border-t border-white/[0.04] flex items-center justify-between gap-2">
-                  {/* Status Picker Pill */}
+      {/* Add Title Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[#14141a] border border-white/15 p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h3 className="text-base font-display-modern font-bold text-white">
+                Add Movie or TV Show
+              </h3>
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="text-zinc-500 hover:text-white font-mono text-sm"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateTitle} className="space-y-3 font-mono text-xs">
+              <div>
+                <label className="text-zinc-400 block mb-1">Title</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Interstellar, Severance..."
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-white/30"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-zinc-400 block mb-1">Type</label>
                   <select
-                    value={movie.status}
-                    onChange={(e) => handleStatusChange(movie.id, e.target.value)}
-                    className="bg-black/60 border border-white/10 rounded-md px-2 py-1 text-[11px] font-mono text-zinc-300 focus:outline-none cursor-pointer"
+                    value={newType}
+                    onChange={(e) => setNewType(e.target.value as 'TV Show' | 'Movie')}
+                    className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
                   >
-                    {STATUSES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
+                    <option value="TV Show">TV Show</option>
+                    <option value="Movie">Movie</option>
                   </select>
+                </div>
 
-                  {/* 5-Star Rating */}
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        onClick={() => handleSetRating(movie.id, star === movie.rating ? 0 : star)}
-                        className={`p-0.5 transition ${
-                          star <= movie.rating ? 'text-amber-400' : 'text-zinc-600 hover:text-zinc-400'
-                        }`}
-                        title={`Rate ${star} stars`}
-                      >
-                        <Star className="w-3.5 h-3.5 fill-current" strokeWidth={1.5} />
-                      </button>
-                    ))}
-                  </div>
+                <div>
+                  <label className="text-zinc-400 block mb-1">Platform</label>
+                  <select
+                    value={newPlatform}
+                    onChange={(e) => setNewPlatform(e.target.value)}
+                    className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                  >
+                    <option value="Netflix">Netflix</option>
+                    <option value="HBO Max">HBO Max</option>
+                    <option value="Disney+">Disney+</option>
+                    <option value="Prime">Prime Video</option>
+                    <option value="Cinema">Cinema / Other</option>
+                  </select>
                 </div>
               </div>
-            ))}
+
+              <div>
+                <label className="text-zinc-400 block mb-1">Genres (comma separated)</label>
+                <input
+                  type="text"
+                  placeholder="Drama, Thriller, Sci-Fi..."
+                  value={newGenre}
+                  onChange={(e) => setNewGenre(e.target.value)}
+                  className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-zinc-400 block mb-1">Poster Image URL (optional)</label>
+                <input
+                  type="text"
+                  placeholder="https://..."
+                  value={newPosterUrl}
+                  onChange={(e) => setNewPosterUrl(e.target.value)}
+                  className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-zinc-400 block mb-1">Initial Status</label>
+                <select
+                  value={newStatus}
+                  onChange={(e) =>
+                    setNewStatus(e.target.value as 'watching' | 'to_watch' | 'watched')
+                  }
+                  className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                >
+                  <option value="watching">Currently Watching</option>
+                  <option value="to_watch">To Watch</option>
+                  <option value="watched">Watched</option>
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-xl text-zinc-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-white text-black font-semibold hover:bg-zinc-200"
+                >
+                  Save Title
+                </button>
+              </div>
+            </form>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

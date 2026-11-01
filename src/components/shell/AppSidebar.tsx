@@ -35,43 +35,42 @@ interface SidebarProps {
 
 const NAV_GROUPS = [
   {
-    title: 'DAILY OPERATIONS',
+    title: 'FAVOURITES',
     items: [
-      { name: 'Overview', href: '/app', icon: LayoutDashboard },
-      { name: 'To-Do List', href: '/app/todos', icon: CheckSquare },
-      { name: 'Daily Habits', href: '/app/habits', icon: CalendarCheck },
+      { name: 'SAMY (;', href: '/app', icon: LayoutDashboard },
     ],
   },
   {
-    title: 'HEALTH & FUEL',
+    title: 'ACADEMIC & SCHEDULE',
     items: [
-      { name: 'Sport & Gym', href: '/app/gym', icon: Dumbbell },
-      { name: 'Meals & Macros', href: '/app/meals', icon: Utensils },
-      { name: 'Groceries', href: '/app/groceries', icon: ShoppingCart },
+      { name: 'my school dashboard', href: '/app/todos', icon: CheckSquare },
+      { name: 'Schedule & Study Tracker', href: '/app/study', icon: GraduationCap },
+      { name: 'Habit Tracker', href: '/app/habits', icon: CalendarCheck },
     ],
   },
   {
-    title: 'KNOWLEDGE & SKILLS',
+    title: 'HEALTH & FUEL (59kg -> 70kg)',
     items: [
-      { name: 'Study Tracker', href: '/app/study', icon: GraduationCap },
-      { name: 'Skills Roadmap', href: '/app/skills', icon: Cpu },
-      { name: 'Books Library', href: '/app/books', icon: BookOpen },
+      { name: 'Programme Gym — Hypertrophie', href: '/app/gym', icon: Dumbbell },
+      { name: 'Meal Planner — 59kg -> 70kg', href: '/app/meals', icon: Utensils },
+      { name: 'grocerries', href: '/app/groceries', icon: ShoppingCart },
     ],
   },
   {
-    title: 'WEALTH & VISION',
+    title: 'KNOWLEDGE & ROADMAP',
     items: [
-      { name: 'Budget & Finance', href: '/app/budget', icon: Wallet },
-      { name: 'List of Wishes', href: '/app/wishlist', icon: Sparkles },
-      { name: 'Monthly Goals', href: '/app/goals', icon: Target },
-      { name: 'Future Plans', href: '/app/plans', icon: Compass },
-    ],
-  },
-  {
-    title: 'CREATIVE & MEDIA',
-    items: [
+      { name: 'Skills & Certifications', href: '/app/skills', icon: Cpu },
+      { name: 'Livres — Liste de Lecture', href: '/app/books', icon: BookOpen },
       { name: 'Ideas & Notes', href: '/app/ideas', icon: Lightbulb },
-      { name: 'Movies & Watchlist', href: '/app/movies', icon: Film },
+    ],
+  },
+  {
+    title: 'FINANCE & LIFESTYLE',
+    items: [
+      { name: 'Budget & Finance PRO', href: '/app/budget', icon: Wallet },
+      { name: 'Wishlist', href: '/app/wishlist', icon: Sparkles },
+      { name: 'Movie & TV Show', href: '/app/movies', icon: Film },
+      { name: 'Month goals', href: '/app/goals', icon: Target },
     ],
   },
 ];

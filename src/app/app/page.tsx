@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   LayoutDashboard,
@@ -21,440 +21,314 @@ import {
   Play,
   Pause,
   RotateCcw,
-  Volume2,
-  VolumeX,
-  ArrowRight,
-  TrendingUp,
   Clock,
+  ArrowRight,
   Flame,
-  Calendar,
+  Check,
 } from 'lucide-react';
-import { TelemetryCharts } from '@/components/modules/TelemetryCharts';
+import { PageCover } from '@/components/notion/PageCover';
+import { FlipClock } from '@/components/notion/FlipClock';
 
-export default function WorkspaceOverview() {
-  // Telemetry counts
-  const [counts, setCounts] = useState({
-    todos: 0,
-    habits: 0,
-    exercises: 0,
-    meals: 0,
-    groceries: 0,
-    studies: 0,
-    skills: 0,
-    books: 0,
-    movies: 0,
-    transactions: 0,
-    wishes: 0,
-    goals: 0,
-    plans: 0,
-    ideas: 0,
-  });
+const UNIVERSITY_SCHEDULE: Record<
+  string,
+  { time: string; subject: string; room?: string; type: string }[]
+> = {
+  Sunday: [
+    { time: '08:30 – 10:00', subject: 'Cours BDD/', room: 'Amphi', type: 'Cours' },
+    { time: '10:10 – 11:40', subject: 'TP BDD', room: 'SM3', type: 'TP' },
+    { time: '11:45 – 13:15', subject: 'TD PAFA', room: 'S3', type: 'TD' },
+    { time: '15:00 – 16:30', subject: 'TD THL', room: 'S2', type: 'TD' },
+  ],
+  Monday: [
+    { time: '08:30 – 10:00', subject: 'Cours RX/', room: 'Amphi', type: 'Cours' },
+    { time: '10:10 – 11:40', subject: 'Cours GL', room: 'Amphi', type: 'Cours' },
+    { time: '11:45 – 13:15', subject: 'TP RX', room: 'SM6', type: 'TP' },
+  ],
+  Tuesday: [
+    { time: '08:30 – 10:00', subject: 'Cours SE/', room: 'Amphi', type: 'Cours' },
+    { time: '10:10 – 11:40', subject: 'TD GL', room: 'S3', type: 'TD' },
+    { time: '13:20 – 14:50', subject: 'TD BDD', room: 'S2', type: 'TD' },
+    { time: '15:00 – 16:30', subject: 'TD RO', room: 'S3', type: 'TD' },
+  ],
+  Wednesday: [
+    { time: '08:30 – 10:00', subject: 'Cours THL/', room: 'Amphi', type: 'Cours' },
+    { time: '10:10 – 11:40', subject: 'Cours PAFA/', room: 'Amphi', type: 'Cours' },
+    { time: '11:45 – 13:15', subject: 'TP SE', room: 'SM5', type: 'TP' },
+    { time: '15:00 – 16:30', subject: 'TP RO', room: 'SM9', type: 'TP' },
+  ],
+  Thursday: [
+    { time: '08:30 – 10:00', subject: 'Cours RO/', room: 'Amphi', type: 'Cours' },
+    { time: '10:10 – 11:40', subject: 'TD RX', room: 'S2', type: 'TD' },
+    { time: '11:45 – 13:15', subject: 'TD SE', room: 'S3', type: 'TD' },
+  ],
+  Friday: [{ time: 'All Day', subject: 'Weekend / Révision & Repos', type: 'Rest' }],
+  Saturday: [{ time: 'All Day', subject: 'Weekend / Préparation semaine', type: 'Prep' }],
+};
 
-  // Focus Pomodoro Timer State
+const CORE_HABITS = [
+  { id: 'h1', name: 'Sleep 7-8h', icon: '🛏️' },
+  { id: 'h2', name: 'Healthy meals', icon: '🍽️' },
+  { id: 'h3', name: 'Social media ≤ 90m', icon: '📱' },
+  { id: 'h4', name: 'No bad habits', icon: '🚫' },
+  { id: 'h5', name: 'Drink 2L water', icon: '💧' },
+  { id: 'h6', name: 'Study ≥ 2h', icon: '💻' },
+  { id: 'h7', name: 'Exercise 30m', icon: '🏋️‍♂️' },
+  { id: 'h8', name: 'Read 30m', icon: '📖' },
+];
+
+export default function SamyWorkspaceOverview() {
+  const [currentDay, setCurrentDay] = useState<string>('Sunday');
+  const [todayHabits, setTodayHabits] = useState<Record<string, boolean>>({});
+
+  // Pomodoro timer
   const [timerSeconds, setTimerSeconds] = useState<number>(25 * 60);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
   const [pomodorosDone, setPomodorosDone] = useState<number>(0);
 
-  // Audio state
-  const [isPlayingLofi, setIsPlayingLofi] = useState<boolean>(false);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const lofiOscRef = useRef<OscillatorNode | null>(null);
-
-  // Fetch telemetry counts from APIs
   useEffect(() => {
-    const fetchAllCounts = async () => {
-      try {
-        const [
-          resTodos,
-          resHabits,
-          resGym,
-          resMeals,
-          resGroceries,
-          resStudies,
-          resSkills,
-          resBooks,
-          resMovies,
-          resMoney,
-          resWishlist,
-          resGoals,
-          resPlans,
-          resIdeas,
-        ] = await Promise.all([
-          fetch('/api/modules/todos').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/habits').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/gym').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/meals').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/groceries').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/studies').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/skills').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/books').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/movies').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/money').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/wishlist').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/goals').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/futureplans').then((r) => r.json()).catch(() => []),
-          fetch('/api/modules/ideas').then((r) => r.json()).catch(() => []),
-        ]);
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    setCurrentDay(days[new Date().getDay()]);
 
-        setCounts({
-          todos: Array.isArray(resTodos) ? resTodos.length : 0,
-          habits: Array.isArray(resHabits) ? resHabits.length : 0,
-          exercises: Array.isArray(resGym) ? resGym.length : 0,
-          meals: Array.isArray(resMeals) ? resMeals.length : 0,
-          groceries: Array.isArray(resGroceries) ? resGroceries.length : 0,
-          studies: Array.isArray(resStudies) ? resStudies.length : 0,
-          skills: Array.isArray(resSkills) ? resSkills.length : 0,
-          books: Array.isArray(resBooks) ? resBooks.length : 0,
-          movies: Array.isArray(resMovies) ? resMovies.length : 0,
-          transactions: Array.isArray(resMoney) ? resMoney.length : 0,
-          wishes: Array.isArray(resWishlist) ? resWishlist.length : 0,
-          goals: Array.isArray(resGoals) ? resGoals.length : 0,
-          plans: Array.isArray(resPlans) ? resPlans.length : 0,
-          ideas: Array.isArray(resIdeas) ? resIdeas.length : 0,
-        });
-      } catch (e) {
-        console.error('Error fetching dashboard counts', e);
-      }
-    };
-
-    fetchAllCounts();
+    // Load today's habits
+    try {
+      const saved = localStorage.getItem('cadence_today_habits');
+      if (saved) setTodayHabits(JSON.parse(saved));
+    } catch (e) {}
   }, []);
 
-  // Timer Tick
+  // Timer interval
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
-    if (timerRunning) {
+    if (timerRunning && timerSeconds > 0) {
       interval = setInterval(() => {
-        setTimerSeconds((prev) => {
-          if (prev <= 1) {
-            setTimerRunning(false);
-            playSineChime(528);
-            setPomodorosDone((c) => c + 1);
-            return 0;
-          }
-          return prev - 1;
-        });
+        setTimerSeconds((prev) => prev - 1);
       }, 1000);
+    } else if (timerSeconds === 0) {
+      setTimerRunning(false);
+      setPomodorosDone((p) => p + 1);
+      setTimerSeconds(25 * 60);
     }
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [timerRunning]);
+  }, [timerRunning, timerSeconds]);
 
-  const playSineChime = (freq = 528) => {
+  const toggleTodayHabit = (id: string) => {
+    const updated = { ...todayHabits, [id]: !todayHabits[id] };
+    setTodayHabits(updated);
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      gain.gain.setValueAtTime(0.3, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.8);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 1.8);
+      localStorage.setItem('cadence_today_habits', JSON.stringify(updated));
     } catch (e) {}
   };
 
-  const toggleLofiSound = () => {
-    if (isPlayingLofi) {
-      try {
-        lofiOscRef.current?.stop();
-        lofiOscRef.current?.disconnect();
-        audioCtxRef.current?.close();
-      } catch (e) {}
-      setIsPlayingLofi(false);
-    } else {
-      try {
-        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-        const ctx = new AudioCtx();
-        audioCtxRef.current = ctx;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(174, ctx.currentTime);
-        gain.gain.setValueAtTime(0.04, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        lofiOscRef.current = osc;
-        setIsPlayingLofi(true);
-      } catch (e) {}
-    }
+  const todayClasses = UNIVERSITY_SCHEDULE[currentDay] || [];
+  const habitsCompletedCount = Object.values(todayHabits).filter(Boolean).length;
+  const habitPct = Math.round((habitsCompletedCount / CORE_HABITS.length) * 100);
+
+  const formatTimer = (s: number) => {
+    const mins = Math.floor(s / 60)
+      .toString()
+      .padStart(2, '0');
+    const secs = (s % 60).toString().padStart(2, '0');
+    return `${mins}:${secs}`;
   };
-
-  const setTimerPreset = (minutes: number) => {
-    setTimerRunning(false);
-    setTimerSeconds(minutes * 60);
-  };
-
-  const formatTimer = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
-
-  const MODULE_CARDS = [
-    {
-      title: 'To-Do List',
-      count: counts.todos,
-      unit: 'Tasks',
-      href: '/app/todos',
-      icon: CheckSquare,
-      desc: 'Active task queue & daily priority execution',
-    },
-    {
-      title: 'Daily Habits',
-      count: counts.habits,
-      unit: 'Rituals',
-      href: '/app/habits',
-      icon: CalendarCheck,
-      desc: '7-day habit streaks and discipline consistency',
-    },
-    {
-      title: 'Sport & Gym',
-      count: counts.exercises,
-      unit: 'Exercises',
-      href: '/app/gym',
-      icon: Dumbbell,
-      desc: 'Push/Pull/Legs splits & 30-day matrix',
-    },
-    {
-      title: 'Meal Planner',
-      count: counts.meals,
-      unit: 'Meals',
-      href: '/app/meals',
-      icon: Utensils,
-      desc: 'Daily calorie, protein & macro targets',
-    },
-    {
-      title: 'Groceries',
-      count: counts.groceries,
-      unit: 'Items',
-      href: '/app/groceries',
-      icon: ShoppingCart,
-      desc: 'Pantry shopping basket & budget checkout',
-    },
-    {
-      title: 'Study Tracker',
-      count: counts.studies,
-      unit: 'Subjects',
-      href: '/app/study',
-      icon: GraduationCap,
-      desc: 'Academic syllabi & deep-work focus blocks',
-    },
-    {
-      title: 'Skills Roadmap',
-      count: counts.skills,
-      unit: 'Skills',
-      href: '/app/skills',
-      icon: Cpu,
-      desc: 'Technical competency & milestone mastery',
-    },
-    {
-      title: 'Books Library',
-      count: counts.books,
-      unit: 'Books',
-      href: '/app/books',
-      icon: BookOpen,
-      desc: 'Reading backlog, pages read & key ratings',
-    },
-    {
-      title: 'Budget & Capital',
-      count: counts.transactions,
-      unit: 'Entries',
-      href: '/app/budget',
-      icon: Wallet,
-      desc: 'Inflow, outflow & net capital telemetry',
-    },
-    {
-      title: 'List of Wishes',
-      count: counts.wishes,
-      unit: 'Wishes',
-      href: '/app/wishlist',
-      icon: Sparkles,
-      desc: 'Target acquisitions & milestone incentives',
-    },
-    {
-      title: 'Monthly Goals',
-      count: counts.goals,
-      unit: 'Goals',
-      href: '/app/goals',
-      icon: Target,
-      desc: 'Monthly focus targets & outcome progress',
-    },
-    {
-      title: 'Future Plans',
-      count: counts.plans,
-      unit: 'Plans',
-      href: '/app/plans',
-      icon: Compass,
-      desc: 'Multi-year strategic vision & horizons',
-    },
-    {
-      title: 'Ideas & Notes',
-      count: counts.ideas,
-      unit: 'Ideas',
-      href: '/app/ideas',
-      icon: Lightbulb,
-      desc: 'Fleeting concepts & second-brain archives',
-    },
-    {
-      title: 'Movies & Media',
-      count: counts.movies,
-      unit: 'Titles',
-      href: '/app/movies',
-      icon: Film,
-      desc: 'Cinema watchlist, documentaries & ratings',
-    },
-  ];
-
-  const currentDateStr = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-6">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[11px] font-mono tracking-widest uppercase text-zinc-400">
-              Personal Operating System
-            </span>
-          </div>
-          <h1 className="text-3xl font-display-modern font-bold tracking-tight text-white">
-            CADENCE WORKSPACE
-          </h1>
-          <p className="text-xs font-mono text-zinc-400 mt-0.5">
-            {currentDateStr}
-          </p>
-        </div>
+    <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
+      {/* Notion Cover Banner */}
+      <PageCover
+        title="SAMY (;"
+        subtitle="WORKSPACE • CS CURRICULUM • HYPERTROPHY 59KG -> 70KG"
+        icon="🧑‍💻"
+        coverGradient="from-[#1d2738] via-[#151a24] to-[#111114]"
+        coverImage="https://images.unsplash.com/photo-1507842229451-7f01beff9c0d?q=80&w=1600&auto=format&fit=crop"
+        quote="“strive for progress, not perfection.” | Schedule, Habits & Life Operating System"
+      />
 
-        {/* Focus Audio & Pomodoro Mini Dock */}
-        <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center gap-4">
-          <div className="text-center font-mono">
-            <div className="text-xl font-bold tracking-wider text-white">
+      {/* Hero Grid: Flip Clock & Today's Schedule & Habits */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: FlipClock + Pomodoro Focus */}
+        <div className="lg:col-span-4 flex flex-col space-y-6">
+          {/* Flip Clock Card */}
+          <div className="p-6 rounded-2xl bg-[#141418] border border-white/[0.08] shadow-xl flex flex-col items-center justify-center">
+            <FlipClock color="black" />
+          </div>
+
+          {/* Pomodoro Focus Timer Card */}
+          <div className="p-5 rounded-2xl bg-[#18181d] border border-white/[0.08] shadow-lg flex flex-col items-center justify-between space-y-4">
+            <div className="w-full flex items-center justify-between">
+              <span className="text-xs font-mono font-semibold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+                <span>🍅</span> Pomodoro Focus
+              </span>
+              <span className="text-xs font-mono text-zinc-500">{pomodorosDone} sessions done</span>
+            </div>
+
+            <div className="text-4xl font-mono font-extrabold tracking-tight text-white py-2">
               {formatTimer(timerSeconds)}
             </div>
-            <div className="text-[9px] uppercase tracking-widest text-zinc-500">
-              {pomodorosDone} Sessions Done
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setTimerRunning(!timerRunning)}
+                className={`px-5 py-2 rounded-xl text-xs font-mono font-bold transition flex items-center gap-2 ${
+                  timerRunning
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    : 'bg-white text-black hover:bg-zinc-200'
+                }`}
+              >
+                {timerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                <span>{timerRunning ? 'Pause' : 'Start Focus'}</span>
+              </button>
+              <button
+                onClick={() => {
+                  setTimerRunning(false);
+                  setTimerSeconds(25 * 60);
+                }}
+                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Today's Schedule & Habits */}
+        <div className="lg:col-span-8 flex flex-col space-y-6">
+          {/* Today's University Classes (Sun-Thu CS Timetable) */}
+          <div className="p-5 rounded-2xl bg-[#121216] border border-white/[0.08] shadow-lg space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">🗓️</span>
+                <h3 className="text-sm font-semibold text-white">
+                  Emploi du Temps — {currentDay}
+                </h3>
+              </div>
+              <Link
+                href="/app/study"
+                className="text-xs font-mono text-blue-400 hover:text-blue-300 flex items-center gap-1 transition"
+              >
+                <span>Full Timetable & Chapters</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {todayClasses.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="p-3.5 rounded-xl bg-[#18181d] border border-white/[0.05] flex items-center justify-between"
+                >
+                  <div>
+                    <div className="text-sm font-semibold text-zinc-200">{item.subject}</div>
+                    <div className="text-xs font-mono text-zinc-500 mt-0.5">
+                      {item.time} {item.room ? `• ${item.room}` : ''}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium ${
+                      item.type === 'Cours'
+                        ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                        : item.type === 'TP'
+                        ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                        : item.type === 'TD'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : 'bg-zinc-800 text-zinc-400'
+                    }`}
+                  >
+                    {item.type}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 border-l border-white/[0.08] pl-3">
-            <button
-              onClick={() => setTimerRunning(!timerRunning)}
-              className="p-2 rounded-lg bg-white text-black hover:bg-zinc-200 transition"
-              title={timerRunning ? 'Pause' : 'Start'}
-            >
-              {timerRunning ? (
-                <Pause className="w-3.5 h-3.5 fill-current" />
-              ) : (
-                <Play className="w-3.5 h-3.5 fill-current" />
-              )}
-            </button>
+          {/* Today's Habit Tracker Matrix */}
+          <div className="p-5 rounded-2xl bg-[#121216] border border-white/[0.08] shadow-lg space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">⚡</span>
+                <h3 className="text-sm font-semibold text-white">Today&apos;s Habits Check-in</h3>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-mono text-emerald-400 font-bold">
+                  {habitsCompletedCount}/{CORE_HABITS.length} done ({habitPct}%)
+                </span>
+                <Link
+                  href="/app/habits"
+                  className="text-xs font-mono text-zinc-400 hover:text-white transition"
+                >
+                  Month View →
+                </Link>
+              </div>
+            </div>
 
-            <button
-              onClick={() => setTimerPreset(25)}
-              className="p-2 rounded-lg bg-white/[0.06] text-zinc-300 hover:text-white transition"
-              title="Reset 25m"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              onClick={toggleLofiSound}
-              className={`p-2 rounded-lg transition ${
-                isPlayingLofi
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                  : 'bg-white/[0.06] text-zinc-300 hover:text-white'
-              }`}
-              title="Toggle 174Hz Ambient Drone"
-            >
-              {isPlayingLofi ? (
-                <Volume2 className="w-3.5 h-3.5" />
-              ) : (
-                <VolumeX className="w-3.5 h-3.5" />
-              )}
-            </button>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {CORE_HABITS.map((habit) => {
+                const done = Boolean(todayHabits[habit.id]);
+                return (
+                  <button
+                    key={habit.id}
+                    onClick={() => toggleTodayHabit(habit.id)}
+                    className={`p-3 rounded-xl border text-left transition flex items-center justify-between ${
+                      done
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                        : 'bg-[#18181d] border-white/[0.06] text-zinc-400 hover:text-white hover:border-white/15'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-base">{habit.icon}</span>
+                      <span className="text-xs font-medium line-clamp-1">{habit.name}</span>
+                    </div>
+                    <div
+                      className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${
+                        done ? 'bg-emerald-500 text-black' : 'border border-zinc-600'
+                      }`}
+                    >
+                      {done && <Check className="w-3 h-3 stroke-[3]" />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Live Telemetry & Productivity Graphs */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-mono uppercase tracking-widest text-zinc-400 font-semibold">
-            Telemetry & Visual Analytics
-          </h2>
-          <span className="text-xs font-mono text-zinc-500">
-            Real-time Telemetry
-          </span>
-        </div>
-        <TelemetryCharts
-          weeklyData={[
-            { day: 'Mon', tasks: Math.max(1, counts.todos), habits: Math.max(1, counts.habits) },
-            { day: 'Tue', tasks: Math.max(2, counts.todos + 1), habits: Math.max(2, counts.habits) },
-            { day: 'Wed', tasks: Math.max(3, counts.todos + 2), habits: Math.max(2, counts.habits + 1) },
-            { day: 'Thu', tasks: Math.max(2, counts.todos + 1), habits: Math.max(3, counts.habits + 2) },
-            { day: 'Fri', tasks: Math.max(4, counts.todos + 3), habits: Math.max(4, counts.habits + 2) },
-            { day: 'Sat', tasks: Math.max(3, counts.todos + 2), habits: Math.max(3, counts.habits + 1) },
-            { day: 'Sun', tasks: Math.max( counts.todos, 1), habits: Math.max(counts.habits, 1) },
-          ]}
-        />
-      </div>
-
-      {/* 14 Dedicated Module Directory Grid */}
+      {/* Notion Quick Navigation Gallery */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-mono uppercase tracking-widest text-zinc-400 font-semibold">
-            Dedicated Feature Modules
-          </h2>
-          <span className="text-xs font-mono text-zinc-600">
-            14 Pages Configured
-          </span>
-        </div>
+        <h3 className="text-xs font-mono uppercase tracking-widest text-zinc-500 font-semibold">
+          CADENCE WORKSPACE HUBS
+        </h3>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {MODULE_CARDS.map((card) => {
-            const Icon = card.icon;
-            return (
-              <Link
-                key={card.href}
-                href={card.href}
-                className="group p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 hover:bg-white/[0.04] transition-all flex flex-col justify-between space-y-4"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-zinc-300 group-hover:text-white group-hover:bg-white/10 transition">
-                    <Icon className="w-5 h-5" strokeWidth={1.75} />
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-lg bg-black/40 border border-white/[0.06] text-xs font-mono font-semibold text-white">
-                      {card.count} {card.unit}
-                    </span>
-                    <ArrowRight className="w-4 h-4 text-zinc-600 group-hover:text-white group-hover:translate-x-1 transition-all" />
-                  </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+          {[
+            { title: 'School Dashboard', icon: '📝', href: '/app/todos', desc: 'To-do & Notes' },
+            { title: 'Habit Tracker', icon: '📅', href: '/app/habits', desc: '30-Day Matrix' },
+            { title: 'Hypertrophie Gym', icon: '🏋️‍♂️', href: '/app/gym', desc: '59kg -> 70kg Split' },
+            { title: 'Study & Chapters', icon: '🎓', href: '/app/study', desc: 'SE, BDD, GL, RO' },
+            { title: 'Groceries', icon: '🛒', href: '/app/groceries', desc: 'Colored Toggles' },
+            { title: 'Movies & TV', icon: '🍿', href: '/app/movies', desc: 'Watchlist Gallery' },
+            { title: 'Budget & Finance', icon: '💰', href: '/app/budget', desc: 'Accounts & Expense' },
+            { title: 'List of Wishes', icon: '🌸', href: '/app/wishlist', desc: 'Affordability Bar' },
+            { title: 'Skills & Certs', icon: '💻', href: '/app/skills', desc: 'Été 2026 Roadmap' },
+            { title: 'Book Library', icon: '📚', href: '/app/books', desc: 'Reading Progress' },
+            { title: 'Meal Planner', icon: '🍱', href: '/app/meals', desc: '59kg -> 70kg Fuel' },
+            { title: 'Monthly Goals', icon: '📌', href: '/app/goals', desc: 'Milestone Tracking' },
+          ].map((item) => (
+            <Link
+              key={item.title}
+              href={item.href}
+              className="p-4 rounded-2xl bg-[#121216] border border-white/[0.06] hover:border-white/[0.18] hover:bg-white/[0.02] transition flex flex-col justify-between space-y-2 group"
+            >
+              <span className="text-2xl group-hover:scale-110 transition">{item.icon}</span>
+              <div>
+                <div className="text-xs font-semibold text-white group-hover:text-amber-300 transition line-clamp-1">
+                  {item.title}
                 </div>
-
-                <div>
-                  <h3 className="text-base font-semibold text-white tracking-wide">
-                    {card.title}
-                  </h3>
-                  <p className="text-xs text-zinc-400 font-mono mt-1 leading-relaxed">
-                    {card.desc}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
+                <div className="text-[10px] font-mono text-zinc-500 mt-0.5">{item.desc}</div>
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
     </div>

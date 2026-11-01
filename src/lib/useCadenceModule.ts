@@ -4,23 +4,24 @@ import { useState, useEffect, useCallback } from 'react';
 
 export function useCadenceModule<T extends { id: string }>(
   moduleName: string,
-  normalizeItem?: (raw: any) => T
+  normalizeItem?: (raw: any) => T,
+  initialFallback: T[] = []
 ) {
   const storageKey = `cadence_module_${moduleName}`;
 
   // Initialize immediately from localStorage so items never start empty if cached
   const [items, setItems] = useState<T[]>(() => {
-    if (typeof window === 'undefined') return [];
+    if (typeof window === 'undefined') return initialFallback;
     try {
       const cached = localStorage.getItem(`cadence_module_${moduleName}`);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) {
+        if (Array.isArray(parsed) && parsed.length > 0) {
           return normalizeItem ? parsed.map(normalizeItem) : parsed;
         }
       }
     } catch (e) {}
-    return [];
+    return initialFallback;
   });
 
   const [loading, setLoading] = useState<boolean>(false);
