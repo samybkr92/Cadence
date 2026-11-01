@@ -80,3 +80,15 @@ body {
 ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.35); }
 
+/* Force proper input interaction across WebKit / Safari */
+input, textarea, select {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  pointer-events: auto !important;
+}
+
+button {
+  cursor: pointer !important;
+  pointer-events: auto !important;
+}
+

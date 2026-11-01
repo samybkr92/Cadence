@@ -8,7 +8,7 @@ import { ArrowRight } from 'lucide-react';
 
 export default function LandingPage() {
   return (
-    <main className="relative w-full h-screen overflow-hidden flex items-center justify-center select-none bg-[#040406] text-white">
+    <main className="relative w-full h-screen overflow-hidden flex items-center justify-center bg-[#040406] text-white">
       {/* Interactive Pixel-Square Button Grid */}
       <PixelLandingCanvas isLightMode={false} />
 

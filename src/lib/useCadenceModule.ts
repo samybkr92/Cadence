@@ -33,11 +33,26 @@ export function useCadenceModule<T extends { id: string }>(
       .then((data) => {
         if (!isMounted) return;
         if (Array.isArray(data)) {
-          const normalized = normalizeItem ? data.map(normalizeItem) : data;
-          setItems(normalized);
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(normalized));
-          } catch (e) {}
+          const normalizedServer = normalizeItem ? data.map(normalizeItem) : data;
+          
+          setItems((prevItems) => {
+            // Keep any locally created items that haven't synced to server yet
+            const serverIds = new Set(normalizedServer.map((s: any) => s.id));
+            const pendingLocal = prevItems.filter(
+              (p) => p.id && !serverIds.has(p.id) && String(p.id).startsWith('cad_')
+            );
+            
+            // If server returned empty, but we already have local items, DO NOT wipe them
+            if (normalizedServer.length === 0 && prevItems.length > 0) {
+              return prevItems;
+            }
+
+            const combined = [...pendingLocal, ...normalizedServer];
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(combined));
+            } catch (e) {}
+            return combined;
+          });
         }
       })
       .catch(() => {

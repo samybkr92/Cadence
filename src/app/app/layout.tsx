@@ -40,7 +40,7 @@ export default function WorkspaceLayout({
 
   return (
     <CurrencyProvider>
-      <div className="w-screen h-screen overflow-hidden flex select-none bg-[#09090b] text-zinc-100">
+      <div className="w-screen h-screen overflow-hidden flex bg-[#09090b] text-zinc-100">
         {/* Full-Height Left Navigation Sidebar */}
         <AppSidebar
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}

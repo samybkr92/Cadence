@@ -83,14 +83,14 @@ export default function TodosPage() {
 
   const filteredTodos = todos.filter((todo) => {
     const matchesBucket = activeTab === 'All' ? true : todo.bucket === activeTab;
-    const matchesSearch = todo.title.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = (todo.title || '').toLowerCase().includes((searchQuery || '').toLowerCase());
     return matchesBucket && matchesSearch;
   });
 
   const completedCount = todos.filter((t) => t.completed).length;
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8 select-none">
+    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
       {/* Top Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-6">
         <div>

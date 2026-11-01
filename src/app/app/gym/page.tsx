@@ -181,7 +181,7 @@ export default function GymHubPage() {
   ];
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col gap-6 font-sans text-white select-none">
+    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col gap-6 font-sans text-white">
       {/* 1. ATHLETIC HERO & SPLIT SELECTOR */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Workout Hero Card (7 Cols) */}
