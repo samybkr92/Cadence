@@ -139,41 +139,12 @@
   <!-- 1. INTERACTIVE PIXEL-SQUARE GRID LANDING PAGE                             -->
   <!--    Small square pixel buttons that turn grey where the cursor moves       -->
   <!-- ========================================================================= -->
-  <section id="landing-page" class="relative w-full h-screen overflow-hidden flex flex-col justify-between bg-[#050507]">
+  <section id="landing-page" class="relative w-full h-screen overflow-hidden flex items-center justify-center bg-[#050507]">
     <!-- Interactive Pixel Matrix Canvas (Small square buttons reacting to cursor) -->
     <canvas id="pixel-grid-canvas" class="absolute inset-0 w-full h-full pointer-events-auto z-0"></canvas>
 
-    <!-- Minimal Landing Top Bar -->
-    <header class="relative z-10 max-w-7xl w-full mx-auto px-6 pt-6 flex items-center justify-between pointer-events-none">
-      <div class="flex items-center gap-3 pointer-events-auto">
-        <!-- 8-Ray Geometric Star Logo -->
-        <div class="w-9 h-9 rounded-xl bg-black/80 border border-white/20 flex items-center justify-center">
-          <svg viewBox="0 0 100 100" class="w-5 h-5" fill="none">
-            <line x1="50" y1="10" x2="50" y2="39" stroke="#ffffff" stroke-width="6"/>
-            <line x1="50" y1="61" x2="50" y2="90" stroke="#ffffff" stroke-width="6"/>
-            <line x1="10" y1="50" x2="39" y2="50" stroke="#ffffff" stroke-width="6"/>
-            <line x1="61" y1="50" x2="90" y2="50" stroke="#ffffff" stroke-width="6"/>
-            <line x1="27" y1="27" x2="42" y2="42" stroke="#ffffff" stroke-width="6"/>
-            <line x1="27" y1="73" x2="42" y2="58" stroke="#ffffff" stroke-width="6"/>
-            <line x1="73" y1="73" x2="58" y2="58" stroke="#ffffff" stroke-width="6"/>
-            <line x1="73" y1="27" x2="49" y2="51" stroke="#ffffff" stroke-width="6"/>
-          </svg>
-        </div>
-        <span id="landing-brand-text" class="font-mono-tech text-xs tracking-[0.28em] uppercase text-white">CADENCE // OS</span>
-      </div>
-
-      <div class="flex items-center gap-2 pointer-events-auto">
-        <button onclick="toggleLandingPolarity()" id="landing-polarity-btn" class="px-3.5 py-1.5 rounded-full text-[11px] font-mono-tech bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md transition">
-          Grid: Black / Grey
-        </button>
-        <button onclick="enterWorkspace()" class="px-5 py-2 rounded-full text-xs font-semibold bg-white text-black hover:bg-neutral-200 transition">
-          Enter Workspace
-        </button>
-      </div>
-    </header>
-
-    <!-- Center Monumental Title + Old vs. New Self Visual Card -->
-    <div class="relative z-10 max-w-4xl w-full mx-auto px-6 my-auto text-center pointer-events-none space-y-6">
+    <!-- Center Monumental Title -->
+    <div class="relative z-10 max-w-4xl w-full mx-auto px-6 text-center pointer-events-none space-y-6">
       <!-- 8-Ray Geometric Star Emblem with Hairline Axis Crosshairs -->
       <div class="mx-auto w-20 h-20 rounded-2xl bg-black/85 border border-white/20 flex items-center justify-center shadow-2xl">
         <svg viewBox="0 0 200 200" class="w-16 h-16" fill="none">
@@ -208,13 +179,6 @@
           Launch Cadence Workspace
         </button>
       </div>
-    </div>
-
-    <!-- Bottom Hint -->
-    <div class="relative z-10 text-center pb-5 pointer-events-none">
-      <span id="landing-footer-hint" class="font-mono-tech text-[11px] tracking-widest uppercase text-neutral-500">
-        MOVE CURSOR TO ILLUMINATE PIXEL MATRIX
-      </span>
     </div>
   </section>
 
