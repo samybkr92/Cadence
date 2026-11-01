@@ -139,6 +139,7 @@ export default function MoviesPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Title</label>
             <input
               type="text"
+              required
               placeholder="e.g. Blade Runner 2049, Severance..."
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}

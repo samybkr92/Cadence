@@ -100,6 +100,7 @@ export default function SkillsPage() {
             </label>
             <input
               type="text"
+              required
               placeholder="e.g. AWS Solutions Architect, Rust Systems, Machine Learning..."
               value={newName}
               onChange={(e) => setNewName(e.target.value)}

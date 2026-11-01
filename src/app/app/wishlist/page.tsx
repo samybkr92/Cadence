@@ -120,6 +120,7 @@ export default function WishlistPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Item Title</label>
             <input
               type="text"
+              required
               placeholder="e.g. Herman Miller Embody, M3 Max MacBook, Sony A7IV..."
               value={newName}
               onChange={(e) => setNewName(e.target.value)}

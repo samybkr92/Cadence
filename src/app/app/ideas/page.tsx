@@ -87,6 +87,7 @@ export default function IdeasPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Concept Headline</label>
             <input
               type="text"
+              required
               placeholder="e.g. Realtime Voice Translation Agent, Offline Vector Store..."
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}

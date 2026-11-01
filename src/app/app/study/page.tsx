@@ -100,6 +100,7 @@ export default function StudyPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Subject / Course</label>
             <input
               type="text"
+              required
               placeholder="e.g. Distributed Systems, Organic Chemistry, Linear Algebra..."
               value={newSubject}
               onChange={(e) => setNewSubject(e.target.value)}

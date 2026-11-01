@@ -144,6 +144,7 @@ export default function BudgetPage() {
             </label>
             <input
               type="text"
+              required
               placeholder="e.g. AWS Cloud Bill, Client Retainer, Groceries..."
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}

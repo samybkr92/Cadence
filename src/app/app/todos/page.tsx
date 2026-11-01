@@ -159,6 +159,7 @@ export default function TodosPage() {
       >
         <input
           type="text"
+          required
           placeholder="Add a new task... (Press Enter to save)"
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}

@@ -98,6 +98,7 @@ export default function GoalsPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Goal Title</label>
             <input
               type="text"
+              required
               placeholder="e.g. 20 Gym Sessions, Read 3 Books, Ship 2 PRs..."
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}

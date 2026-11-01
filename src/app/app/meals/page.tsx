@@ -193,6 +193,7 @@ export default function MealsPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Meal Title</label>
             <input
               type="text"
+              required
               placeholder="e.g. Ribeye Steak & Roasted Sweet Potato"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}

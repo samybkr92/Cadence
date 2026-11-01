@@ -119,6 +119,7 @@ export default function GroceriesPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Item Name</label>
             <input
               type="text"
+              required
               placeholder="e.g. Greek Yogurt, Eggs, Organic Coffee..."
               value={newName}
               onChange={(e) => setNewName(e.target.value)}

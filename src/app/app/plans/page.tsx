@@ -95,6 +95,7 @@ export default function PlansPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Vision / Trajectory</label>
             <input
               type="text"
+              required
               placeholder="e.g. Move to Tokyo, Build Seed-Stage SaaS, Achieve Single-Digit Body Fat..."
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}

@@ -6,24 +6,27 @@ export function useCadenceModule<T extends { id: string }>(
   moduleName: string,
   normalizeItem?: (raw: any) => T
 ) {
-  const [items, setItems] = useState<T[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
   const storageKey = `cadence_module_${moduleName}`;
 
-  // Initial load: first from localStorage (instant), then from server
-  useEffect(() => {
+  // Initialize immediately from localStorage so items never start empty if cached
+  const [items, setItems] = useState<T[]>(() => {
+    if (typeof window === 'undefined') return [];
     try {
-      const cached = localStorage.getItem(storageKey);
+      const cached = localStorage.getItem(`cadence_module_${moduleName}`);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setItems(normalizeItem ? parsed.map(normalizeItem) : parsed);
+        if (Array.isArray(parsed)) {
+          return normalizeItem ? parsed.map(normalizeItem) : parsed;
         }
       }
-    } catch (e) {
-      // LocalStorage error ignore
-    }
+    } catch (e) {}
+    return [];
+  });
 
+  const [loading, setLoading] = useState<boolean>(false);
+
+  // Background fetch to sync from server without ever wiping local items
+  useEffect(() => {
     let isMounted = true;
     fetch(`/api/modules/${moduleName}`)
       .then((res) => {
@@ -34,20 +37,31 @@ export function useCadenceModule<T extends { id: string }>(
         if (!isMounted) return;
         if (Array.isArray(data)) {
           const normalizedServer = normalizeItem ? data.map(normalizeItem) : data;
-          
+
           setItems((prevItems) => {
-            // Keep any locally created items that haven't synced to server yet
-            const serverIds = new Set(normalizedServer.map((s: any) => s.id));
-            const pendingLocal = prevItems.filter(
-              (p) => p.id && !serverIds.has(p.id) && String(p.id).startsWith('cad_')
-            );
-            
-            // If server returned empty, but we already have local items, DO NOT wipe them
-            if (normalizedServer.length === 0 && prevItems.length > 0) {
-              return prevItems;
+            // Read ground-truth local items directly from localStorage
+            let currentLocal: T[] = prevItems;
+            try {
+              const raw = localStorage.getItem(storageKey);
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                  currentLocal = normalizeItem ? parsed.map(normalizeItem) : parsed;
+                }
+              }
+            } catch (e) {}
+
+            // Merge local and server items safely by ID (local items are preserved)
+            const itemMap = new Map<string, T>();
+            for (const item of currentLocal) {
+              if (item && item.id) itemMap.set(item.id, item);
+            }
+            for (const item of normalizedServer) {
+              if (item && item.id) itemMap.set(item.id, item);
             }
 
-            const combined = [...pendingLocal, ...normalizedServer];
+            const combined = Array.from(itemMap.values());
+
             try {
               localStorage.setItem(storageKey, JSON.stringify(combined));
             } catch (e) {}
@@ -55,8 +69,8 @@ export function useCadenceModule<T extends { id: string }>(
           });
         }
       })
-      .catch(() => {
-        // Fallback to local items if network or database isn't responding
+      .catch((err) => {
+        console.warn(`[cadence] Using local cache for ${moduleName}:`, err);
       })
       .finally(() => {
         if (isMounted) setLoading(false);
