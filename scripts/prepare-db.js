@@ -39,18 +39,17 @@ function resolveDatabaseConfig() {
       console.log('[cadence-db] Switched Prisma provider to PostgreSQL (Supabase mode)');
     }
 
-    // If direct non-pooling url exists, use it for migrations / db push
+    // Automatically synchronize schema tables with Supabase PostgreSQL on build
     const directUrl = env.POSTGRES_URL_NON_POOLING || postgresUrl;
-    if (process.argv.includes('--push') || env.AUTO_DB_PUSH === 'true') {
-      try {
-        console.log('[cadence-db] Synchronizing schema with Supabase PostgreSQL...');
-        execSync('npx prisma db push --skip-generate', {
-          env: { ...process.env, DATABASE_URL: directUrl },
-          stdio: 'inherit',
-        });
-      } catch (err) {
-        console.warn('[cadence-db] prisma db push encountered a non-fatal warning:', err.message);
-      }
+    try {
+      console.log('[cadence-db] Synchronizing schema tables with Supabase PostgreSQL...');
+      execSync('npx prisma db push --skip-generate', {
+        env: { ...process.env, DATABASE_URL: directUrl },
+        stdio: 'inherit',
+      });
+      console.log('[cadence-db] Supabase database tables synchronized successfully.');
+    } catch (err) {
+      console.warn('[cadence-db] Note on schema sync:', err.message);
     }
   } else {
     // Local development or SQLite mode
