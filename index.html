@@ -293,6 +293,8 @@
       return c.pos === 'pre' ? `${c.symbol}${formatted}` : `${formatted} ${c.symbol}`;
     }
 
+    
+
     function changeCurrency(code) {
       currentCurrency = code;
       localStorage.setItem(CURRENCY_KEY, code);
@@ -300,20 +302,51 @@
       showToast('Currency set to ' + code);
     }
 
-    // Default clean state starts 100% EMPTY (0 fake tasks, 0 fake meals, etc.)
+    // Comprehensive clean state with 0 fake items
     function getCleanDefaultState() {
       return {
-        ui: { activePage: 'overview' },
+        ui: { activePage: 'overview', viewMode: {} },
+        workspaceTitle: 'My Workspace',
+        notes: '',
         todos: [],
-        habits: [],
-        gym: { splitName: 'Push', exercises: [] },
+        habits: [
+          { id: 'sleep', name: 'Sleep 7-8h', icon: '🛏️' },
+          { id: 'food', name: 'Healthy meals', icon: '🍽️' },
+          { id: 'screen', name: 'Screen time ≤ 90m', icon: '📱' },
+          { id: 'discipline', name: 'No bad habits', icon: '🚫' },
+          { id: 'water', name: 'Drink 2L water', icon: '💧' },
+          { id: 'study', name: 'Deep Work ≥ 2h', icon: '💻' },
+          { id: 'workout', name: 'Exercise 30m', icon: '🏋️‍♂️' },
+          { id: 'read', name: 'Read 30m', icon: '📖' }
+        ],
+        habitsMatrix: {},
+        gym: { splitName: 'Push', currentWeight: 75.0, targetWeight: 75.0, exercises: [] },
         meals: [],
         groceries: [],
         studies: [],
+        studySchedule: {},
+        studySubjects: [],
+        studyRoutines: [],
         skills: [],
         books: [],
         movies: [],
-        money: { transactions: [] },
+        money: {
+          accounts: [
+            { id: 'acc_1', name: 'Checking Account', balance: 0 },
+            { id: 'acc_2', name: 'Savings Vault', balance: 0 }
+          ],
+          categories: [
+            { id: 'groceries', name: 'Groceries', budget: 300, icon: '🛒' },
+            { id: 'rent', name: 'Housing & Rent', budget: 800, icon: '🏠' },
+            { id: 'restaurant', name: 'Dining Out', budget: 150, icon: '🍽️' },
+            { id: 'activities', name: 'Leisure & Activities', budget: 100, icon: '🎟️' },
+            { id: 'transport', name: 'Transport & Fuel', budget: 100, icon: '🚗' },
+            { id: 'shopping', name: 'Shopping & Gear', budget: 150, icon: '🛍️' },
+            { id: 'essentials', name: 'Bills & Utilities', budget: 150, icon: '⚡' },
+            { id: 'subscriptions', name: 'Subscriptions', budget: 50, icon: '🔄' }
+          ],
+          transactions: []
+        },
         wishlist: [],
         goals: [],
         plans: [],
@@ -334,12 +367,22 @@
             ui: { ...def.ui, ...(parsed.ui || {}) },
             pomodoro: { ...def.pomodoro, ...(parsed.pomodoro || {}) },
             gym: { ...def.gym, ...(parsed.gym || {}), exercises: Array.isArray(parsed.gym?.exercises) ? parsed.gym.exercises : [] },
-            money: { ...def.money, ...(parsed.money || {}), transactions: Array.isArray(parsed.money?.transactions) ? parsed.money.transactions : [] },
+            money: {
+              ...def.money,
+              ...(parsed.money || {}),
+              accounts: Array.isArray(parsed.money?.accounts) ? parsed.money.accounts : def.money.accounts,
+              categories: Array.isArray(parsed.money?.categories) ? parsed.money.categories : def.money.categories,
+              transactions: Array.isArray(parsed.money?.transactions) ? parsed.money.transactions : []
+            },
             todos: Array.isArray(parsed.todos) ? parsed.todos : [],
-            habits: Array.isArray(parsed.habits) ? parsed.habits : [],
+            habits: Array.isArray(parsed.habits) && parsed.habits.length ? parsed.habits : def.habits,
+            habitsMatrix: parsed.habitsMatrix || {},
             meals: Array.isArray(parsed.meals) ? parsed.meals : [],
             groceries: Array.isArray(parsed.groceries) ? parsed.groceries : [],
             studies: Array.isArray(parsed.studies) ? parsed.studies : [],
+            studySchedule: parsed.studySchedule || {},
+            studySubjects: Array.isArray(parsed.studySubjects) ? parsed.studySubjects : [],
+            studyRoutines: Array.isArray(parsed.studyRoutines) ? parsed.studyRoutines : [],
             skills: Array.isArray(parsed.skills) ? parsed.skills : [],
             books: Array.isArray(parsed.books) ? parsed.books : [],
             movies: Array.isArray(parsed.movies) ? parsed.movies : [],
@@ -394,6 +437,64 @@
       renderActivePage();
     }
 
+    // -------------------------------------------------------------------------
+    // NOTION DESIGN SYSTEM HELPERS
+    // -------------------------------------------------------------------------
+    function renderPageCover(title, subtitle, icon, gradient, quote) {
+      return `
+        <div class="relative w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl mb-8 group">
+          <div class="h-28 sm:h-36 w-full bg-gradient-to-r ${gradient} relative flex items-end justify-end p-3">
+            <span class="px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-[10px] font-mono-tech text-white/60">
+              CADENCE OS
+            </span>
+          </div>
+          <div class="p-6 sm:p-8 bg-[#111116] relative pt-0">
+            <div class="-mt-10 sm:-mt-12 mb-4">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#18181f] border-2 border-[#111116] shadow-2xl flex items-center justify-center text-3xl sm:text-4xl select-none">
+                ${icon}
+              </div>
+            </div>
+            <div class="space-y-1">
+              <h1 class="text-2xl sm:text-3xl font-display-modern font-bold text-white tracking-tight">${title}</h1>
+              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest">${subtitle}</p>
+            </div>
+            ${quote ? `
+              <div class="mt-4 p-3 rounded-xl bg-white/[0.02] border-l-2 border-white/40 text-xs font-mono-tech text-zinc-300 italic">
+                ${quote}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFlipClock() {
+      const now = new Date();
+      const hrs = now.getHours().toString().padStart(2, '0');
+      const mins = now.getMinutes().toString().padStart(2, '0');
+      const days = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+      const day = days[now.getDay()];
+      const ampm = now.getHours() >= 12 ? 'PM' : 'AM';
+
+      return `
+        <div class="inline-flex flex-col items-center p-3.5 rounded-2xl bg-black/80 border border-white/10 shadow-xl select-none">
+          <div class="flex items-center gap-2">
+            <div class="px-3.5 py-2 rounded-xl bg-[#18181d] border border-white/15 text-2xl font-mono-tech font-bold text-white shadow-inner">
+              ${hrs}
+            </div>
+            <span class="text-zinc-600 font-bold">:</span>
+            <div class="px-3.5 py-2 rounded-xl bg-[#18181d] border border-white/15 text-2xl font-mono-tech font-bold text-white shadow-inner">
+              ${mins}
+            </div>
+          </div>
+          <div class="flex items-center justify-between w-full mt-2 px-1 text-[9px] font-mono-tech text-zinc-400 font-semibold tracking-widest">
+            <span>${ampm}</span>
+            <span>${day}</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderActivePage() {
       const page = state.ui.activePage || 'overview';
 
@@ -436,7 +537,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // PAGE: OVERVIEW
+    // PAGE: OVERVIEW (Workspace Dashboard)
     // -------------------------------------------------------------------------
     function renderOverviewPage() {
       const totalItems =
@@ -452,675 +553,823 @@
         state.books.filter(b => b.status === 'Completed').length +
         state.movies.filter(m => m.status === 'Watched').length;
 
+      const pendingTodos = state.todos.filter(t => !t.completed).slice(0, 5);
+
       return `
         <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 class="text-3xl font-display-modern font-bold text-white tracking-tight">Overview Dashboard</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Disciplined architecture for work, health, studies, and visions</p>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="px-4 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08]">
-                <div class="text-[10px] font-mono-tech text-zinc-500 uppercase">ACTIVE ENTRIES</div>
-                <div class="text-base font-mono-tech font-bold text-white">${totalItems} logged</div>
-              </div>
-              <div class="px-4 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08]">
-                <div class="text-[10px] font-mono-tech text-zinc-500 uppercase">COMPLETED</div>
-                <div class="text-base font-mono-tech font-bold text-emerald-400">${completedCount} done</div>
-              </div>
-            </div>
-          </div>
+          ${renderPageCover(
+            state.workspaceTitle || 'My Workspace',
+            'Personal Dashboard • Schedule • Daily Habits & Productivity',
+            '⚡',
+            'from-[#1d2738] via-[#151a24] to-[#111114]',
+            '“strive for progress, not perfection.” | Life Operating System'
+          )}
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div onclick="navigateTo('todos')" class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-2">
-              <div class="flex items-center justify-between text-zinc-400">
-                <i data-lucide="check-square" class="w-5 h-5 text-white"></i>
-                <span class="font-mono-tech text-xs">${state.todos.length}</span>
-              </div>
-              <h3 class="font-semibold text-white text-base">Weekly To-Do</h3>
-              <p class="text-xs text-zinc-500">Tasks &amp; operations</p>
-            </div>
-
-            <div onclick="navigateTo('meals')" class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-2">
-              <div class="flex items-center justify-between text-zinc-400">
-                <i data-lucide="utensils" class="w-5 h-5 text-white"></i>
-                <span class="font-mono-tech text-xs">${state.meals.length}</span>
-              </div>
-              <h3 class="font-semibold text-white text-base">Meal Planner</h3>
-              <p class="text-xs text-zinc-500">Macros &amp; fuel tracking</p>
-            </div>
-
-            <div onclick="navigateTo('gym')" class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-2">
-              <div class="flex items-center justify-between text-zinc-400">
-                <i data-lucide="dumbbell" class="w-5 h-5 text-white"></i>
-                <span class="font-mono-tech text-xs">${state.gym.exercises.length}</span>
-              </div>
-              <h3 class="font-semibold text-white text-base">Gym Program</h3>
-              <p class="text-xs text-zinc-500">${state.gym.splitName} split</p>
-            </div>
-
-            <div onclick="navigateTo('budget')" class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-2">
-              <div class="flex items-center justify-between text-zinc-400">
-                <i data-lucide="wallet" class="w-5 h-5 text-white"></i>
-                <span class="font-mono-tech text-xs">${state.money.transactions.length}</span>
-              </div>
-              <h3 class="font-semibold text-white text-base">Money &amp; Budget</h3>
-              <p class="text-xs text-zinc-500">Cashflow tracking</p>
-            </div>
-
-            <div onclick="navigateTo('books')" class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-2">
-              <div class="flex items-center justify-between text-zinc-400">
-                <i data-lucide="book-open" class="w-5 h-5 text-white"></i>
-                <span class="font-mono-tech text-xs">${state.books.length}</span>
-              </div>
-              <h3 class="font-semibold text-white text-base">Bookshelf</h3>
-              <p class="text-xs text-zinc-500">Reading progression</p>
-            </div>
-
-            <div onclick="navigateTo('movies')" class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-2">
-              <div class="flex items-center justify-between text-zinc-400">
-                <i data-lucide="film" class="w-5 h-5 text-white"></i>
-                <span class="font-mono-tech text-xs">${state.movies.length}</span>
-              </div>
-              <h3 class="font-semibold text-white text-base">Movies &amp; Series</h3>
-              <p class="text-xs text-zinc-500">Watchlist queue</p>
-            </div>
-
-            <div onclick="navigateTo('groceries')" class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-2">
-              <div class="flex items-center justify-between text-zinc-400">
-                <i data-lucide="shopping-cart" class="w-5 h-5 text-white"></i>
-                <span class="font-mono-tech text-xs">${state.groceries.length}</span>
-              </div>
-              <h3 class="font-semibold text-white text-base">Groceries</h3>
-              <p class="text-xs text-zinc-500">Shopping checklist</p>
-            </div>
-
-            <div onclick="navigateTo('habits')" class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-2">
-              <div class="flex items-center justify-between text-zinc-400">
-                <i data-lucide="calendar-check" class="w-5 h-5 text-white"></i>
-                <span class="font-mono-tech text-xs">${state.habits.length}</span>
-              </div>
-              <h3 class="font-semibold text-white text-base">Habits</h3>
-              <p class="text-xs text-zinc-500">7-day consistency</p>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // -------------------------------------------------------------------------
-    // PAGE: MEALS
-    // -------------------------------------------------------------------------
-    function renderMealsPage() {
-      const totKcal = state.meals.reduce((a, m) => a + (Number(m.calories) || 0), 0);
-      const totPro = state.meals.reduce((a, m) => a + (Number(m.protein) || 0), 0);
-      const totCarbs = state.meals.reduce((a, m) => a + (Number(m.carbs) || 0), 0);
-      const totFats = state.meals.reduce((a, m) => a + (Number(m.fats) || 0), 0);
-
-      const rows = state.meals.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech">Zero meals logged. Add your first meal below.</div>`
-        : state.meals.map(m => `
-            <div class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4">
-              <div class="flex items-start justify-between gap-3">
+          <!-- Top Row: Flip Clock & Quick Notes & Progress -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-4 space-y-4">
+              <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] flex items-center justify-between shadow-xl">
                 <div>
-                  <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">${m.slot}</span>
-                  <h3 class="text-base font-semibold text-white mt-1.5">${m.name}</h3>
+                  <span class="text-[10px] font-mono-tech uppercase text-zinc-500 font-bold block mb-1">Local Time</span>
+                  <div class="text-xs font-mono-tech text-zinc-300">Daily rhythm & sync</div>
                 </div>
-                <button onclick="deleteMeal('${m.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
+                ${renderFlipClock()}
               </div>
-              <div class="grid grid-cols-4 gap-2 pt-2 border-t border-white/[0.04] text-center font-mono-tech">
-                <div class="p-2 rounded-lg bg-black/40"><div class="text-[9px] text-zinc-500">CALS</div><div class="text-xs font-semibold text-white">${m.calories}</div></div>
-                <div class="p-2 rounded-lg bg-black/40"><div class="text-[9px] text-zinc-500">PRO</div><div class="text-xs font-semibold text-emerald-400">${m.protein}g</div></div>
-                <div class="p-2 rounded-lg bg-black/40"><div class="text-[9px] text-zinc-500">CARBS</div><div class="text-xs font-semibold text-amber-400">${m.carbs}g</div></div>
-                <div class="p-2 rounded-lg bg-black/40"><div class="text-[9px] text-zinc-500">FATS</div><div class="text-xs font-semibold text-sky-400">${m.fats}g</div></div>
-              </div>
-            </div>
-          `).join('');
 
-      return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Meals &amp; Daily Macros</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Precision Fuel &amp; Nutrition Planner</p>
-            </div>
-            <div class="grid grid-cols-4 gap-2">
-              <div class="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08]"><div class="text-[9px] font-mono-tech text-zinc-500">CALORIES</div><div class="text-xs font-mono-tech font-bold text-white">${totKcal} kcal</div></div>
-              <div class="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08]"><div class="text-[9px] font-mono-tech text-zinc-500">PROTEIN</div><div class="text-xs font-mono-tech font-bold text-emerald-400">${totPro}g</div></div>
-              <div class="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08]"><div class="text-[9px] font-mono-tech text-zinc-500">CARBS</div><div class="text-xs font-mono-tech font-bold text-amber-400">${totCarbs}g</div></div>
-              <div class="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08]"><div class="text-[9px] font-mono-tech text-zinc-500">FATS</div><div class="text-xs font-mono-tech font-bold text-sky-400">${totFats}g</div></div>
-            </div>
-          </div>
-
-          <!-- Add Meal Bar -->
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-              <div class="sm:col-span-3">
-                <label class="text-[10px] font-mono-tech text-zinc-500 uppercase block mb-1">Slot</label>
-                <select id="in-meal-slot" class="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none">
-                  <option value="Breakfast">Breakfast</option>
-                  <option value="Lunch">Lunch</option>
-                  <option value="Dinner">Dinner</option>
-                  <option value="Snack">Snack</option>
-                </select>
-              </div>
-              <div class="sm:col-span-9">
-                <label class="text-[10px] font-mono-tech text-zinc-500 uppercase block mb-1">Meal Title</label>
-                <input id="in-meal-name" type="text" placeholder="e.g. Steak &amp; Sweet Potato" onkeydown="if(event.key==='Enter') addMeal()" class="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.04]">
-              <div class="flex items-center gap-3">
-                <div class="flex items-center gap-1 text-xs font-mono-tech"><span class="text-zinc-500">Cals:</span><input id="in-meal-kcal" type="number" placeholder="500" value="500" class="w-16 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white" /></div>
-                <div class="flex items-center gap-1 text-xs font-mono-tech"><span class="text-zinc-500">P:</span><input id="in-meal-pro" type="number" placeholder="35" value="35" class="w-14 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white" /><span class="text-zinc-600">g</span></div>
-                <div class="flex items-center gap-1 text-xs font-mono-tech"><span class="text-zinc-500">C:</span><input id="in-meal-carbs" type="number" placeholder="45" value="45" class="w-14 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white" /><span class="text-zinc-600">g</span></div>
-                <div class="flex items-center gap-1 text-xs font-mono-tech"><span class="text-zinc-500">F:</span><input id="in-meal-fats" type="number" placeholder="15" value="15" class="w-14 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white" /><span class="text-zinc-600">g</span></div>
-              </div>
-              <button onclick="addMeal()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                <span>Add Meal</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${rows}</div>
-        </div>
-      `;
-    }
-
-    function addMeal() {
-      const name = document.getElementById('in-meal-name')?.value.trim();
-      if (!name) return;
-      state.meals.unshift({
-        id: 'ml_' + Date.now(),
-        slot: document.getElementById('in-meal-slot')?.value || 'Breakfast',
-        name,
-        calories: Number(document.getElementById('in-meal-kcal')?.value) || 0,
-        protein: Number(document.getElementById('in-meal-pro')?.value) || 0,
-        carbs: Number(document.getElementById('in-meal-carbs')?.value) || 0,
-        fats: Number(document.getElementById('in-meal-fats')?.value) || 0
-      });
-      saveState();
-      renderActivePage();
-      showToast('Meal added');
-    }
-    function deleteMeal(id) {
-      state.meals = state.meals.filter(m => m.id !== id);
-      saveState();
-      renderActivePage();
-    }
-
-    // -------------------------------------------------------------------------
-    // PAGE: MOVIES
-    // -------------------------------------------------------------------------
-    function renderMoviesPage() {
-      const rows = state.movies.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech col-span-3">Zero titles queued. Add films and series below.</div>`
-        : state.movies.map(m => `
-            <div class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4">
-              <div>
-                <div class="flex items-start justify-between gap-3">
-                  <div>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">${m.type || 'Movie'}</span>
-                    <h3 class="text-base font-semibold text-white mt-1.5">${m.title}</h3>
+              <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-3 shadow-xl">
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-zinc-500 font-bold block">
+                  Quick Stats
+                </span>
+                <div class="grid grid-cols-2 gap-2 text-xs font-mono-tech">
+                  <div class="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05]">
+                    <div class="text-zinc-500">ACTIVE</div>
+                    <div class="text-base font-bold text-white mt-0.5">${totalItems} logged</div>
                   </div>
-                  <button onclick="deleteMovie('${m.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  <div class="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05]">
+                    <div class="text-zinc-500">DONE</div>
+                    <div class="text-base font-bold text-emerald-400 mt-0.5">${completedCount} done</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Notes Callout & Priority Action Items -->
+            <div class="lg:col-span-8 space-y-4">
+              <div class="p-4 rounded-2xl bg-[#2e261d] border border-[#523e28] space-y-1.5 shadow-lg">
+                <div class="flex items-center gap-2 text-xs font-mono-tech text-[#ebd1b3] font-bold">
+                  <span>📝</span>
+                  <span>notes:</span>
+                </div>
+                <textarea
+                  id="overview-quick-notes"
+                  rows="2"
+                  onblur="saveQuickNotes(this.value)"
+                  placeholder="write something here..."
+                  class="w-full bg-transparent border-none text-xs font-mono-tech text-[#fbf0e4] placeholder-[#ebd1b3]/40 focus:outline-none resize-none"
+                >${state.notes || ''}</textarea>
+              </div>
+
+              <!-- Pending Tasks Quick List -->
+              <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-3 shadow-xl">
+                <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                  <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <span>📌</span>
+                    <span>Pending Tasks</span>
+                  </h3>
+                  <button onclick="navigateTo('todos')" class="text-xs font-mono-tech text-zinc-400 hover:text-white transition">
+                    View All →
                   </button>
                 </div>
-              </div>
-              <div class="pt-3 border-t border-white/[0.04] flex items-center justify-between">
-                <button onclick="cycleMovieStatus('${m.id}')" class="px-2.5 py-1 rounded-md text-xs font-mono-tech ${m.status === 'Watched' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-zinc-300'}">${m.status}</button>
-                <div class="flex items-center gap-1 font-mono-tech text-xs text-amber-400">
-                  <span>${'★'.repeat(m.rating || 5)}</span>
+
+                <div class="space-y-2">
+                  ${pendingTodos.length === 0 ? `
+                    <div class="py-6 text-center text-xs font-mono-tech text-zinc-500 italic">
+                      Zero pending tasks. Head to To-Do to add your first item.
+                    </div>
+                  ` : pendingTodos.map(t => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.04] transition">
+                      <label class="flex items-center gap-3 cursor-pointer min-w-0">
+                        <input type="checkbox" onchange="toggleTodo('${t.id}')" class="rounded bg-black/40 border-white/20 text-white cursor-pointer" />
+                        <span class="text-xs font-medium text-white truncate">${t.title}</span>
+                      </label>
+                      <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-white/[0.04] text-zinc-400 border border-white/[0.06] shrink-0">
+                        ${t.dueDate || 'Today'}
+                      </span>
+                    </div>
+                  `).join('')}
                 </div>
               </div>
             </div>
-          `).join('');
-
-      return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Movies &amp; Series</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Curated Cinema &amp; Documentaries</p>
-            </div>
-            <div class="text-xs font-mono-tech px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300">
-              ${state.movies.length} titles in queue
-            </div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-movie-title" type="text" placeholder="Movie or series title..." onkeydown="if(event.key==='Enter') addMovie()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <select id="in-movie-type" class="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none">
-              <option value="Movie">Movie</option>
-              <option value="Series">Series</option>
-              <option value="Doc">Documentary</option>
-            </select>
-            <button onclick="addMovie()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Title</span>
-            </button>
+          <!-- Module Navigation Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-4 border-t border-white/[0.08]">
+            <div onclick="navigateTo('todos')" class="p-4 rounded-2xl bg-[#111116] border border-white/[0.06] hover:border-white/20 cursor-pointer transition space-y-1 group">
+              <span class="text-xl">📌</span>
+              <div class="text-xs font-bold text-white group-hover:text-zinc-200">Tasks</div>
+              <div class="text-[10px] font-mono-tech text-zinc-500">${state.todos.length} items</div>
+            </div>
+            <div onclick="navigateTo('study')" class="p-4 rounded-2xl bg-[#111116] border border-white/[0.06] hover:border-white/20 cursor-pointer transition space-y-1 group">
+              <span class="text-xl">🎓</span>
+              <div class="text-xs font-bold text-white group-hover:text-zinc-200">Schedule</div>
+              <div class="text-[10px] font-mono-tech text-zinc-500">Timetable &amp; Board</div>
+            </div>
+            <div onclick="navigateTo('habits')" class="p-4 rounded-2xl bg-[#111116] border border-white/[0.06] hover:border-white/20 cursor-pointer transition space-y-1 group">
+              <span class="text-xl">🗓️</span>
+              <div class="text-xs font-bold text-white group-hover:text-zinc-200">Habits</div>
+              <div class="text-[10px] font-mono-tech text-zinc-500">Monthly matrix</div>
+            </div>
+            <div onclick="navigateTo('groceries')" class="p-4 rounded-2xl bg-[#111116] border border-white/[0.06] hover:border-white/20 cursor-pointer transition space-y-1 group">
+              <span class="text-xl">🛒</span>
+              <div class="text-xs font-bold text-white group-hover:text-zinc-200">Groceries</div>
+              <div class="text-[10px] font-mono-tech text-zinc-500">Pantry checklist</div>
+            </div>
+            <div onclick="navigateTo('budget')" class="p-4 rounded-2xl bg-[#111116] border border-white/[0.06] hover:border-white/20 cursor-pointer transition space-y-1 group">
+              <span class="text-xl">🏛️</span>
+              <div class="text-xs font-bold text-white group-hover:text-zinc-200">Budget</div>
+              <div class="text-[10px] font-mono-tech text-zinc-500">Finance &amp; Runway</div>
+            </div>
+            <div onclick="navigateTo('movies')" class="p-4 rounded-2xl bg-[#111116] border border-white/[0.06] hover:border-white/20 cursor-pointer transition space-y-1 group">
+              <span class="text-xl">🍿</span>
+              <div class="text-xs font-bold text-white group-hover:text-zinc-200">Cinema</div>
+              <div class="text-[10px] font-mono-tech text-zinc-500">${state.movies.length} logged</div>
+            </div>
           </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${rows}</div>
         </div>
       `;
     }
 
-    function addMovie() {
-      const title = document.getElementById('in-movie-title')?.value.trim();
-      if (!title) return;
-      state.movies.unshift({
-        id: 'mv_' + Date.now(),
-        title,
-        type: document.getElementById('in-movie-type')?.value || 'Movie',
-        status: 'Watchlist',
-        rating: 5
-      });
+    function saveQuickNotes(text) {
+      state.notes = text;
       saveState();
-      renderActivePage();
-      showToast('Movie added');
-    }
-    function cycleMovieStatus(id) {
-      const m = state.movies.find(x => x.id === id);
-      if (!m) return;
-      const order = ['Watchlist', 'Watching', 'Watched'];
-      m.status = order[(order.indexOf(m.status) + 1) % order.length];
-      saveState();
-      renderActivePage();
-    }
-    function deleteMovie(id) {
-      state.movies = state.movies.filter(m => m.id !== id);
-      saveState();
-      renderActivePage();
     }
 
     // -------------------------------------------------------------------------
-    // PAGE: BOOKS
+    // PAGE: TO-DOS (my school dashboard style)
     // -------------------------------------------------------------------------
-    function renderBooksPage() {
-      const rows = state.books.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech col-span-3">Zero books queued. Add titles you are reading below.</div>`
-        : state.books.map(b => {
-            const page = Number(b.page) || 0;
-            const total = Math.max(1, Number(b.total) || 300);
-            const pct = Math.min(100, Math.round((page / total) * 100));
+    function renderTodosPage() {
+      const mode = state.ui.viewMode['todos'] || 'table';
+
+      const tagBadge = (tag) => {
+        if (tag === 'Done') return 'bg-[#1b3323] text-[#7ce38b] border-[#265331]';
+        if (tag === 'In progress') return 'bg-[#1b2b3a] text-[#70b5ff] border-[#254668]';
+        return 'bg-[#2a2a2e] text-zinc-300 border-zinc-700/60';
+      };
+
+      const tableRows = state.todos.length === 0
+        ? `<tr><td colspan="4" class="p-12 text-center text-zinc-500 font-mono-tech text-xs">No tasks logged. Use the field above to add your first task.</td></tr>`
+        : state.todos.map(t => {
+            const currentTag = t.tag || (t.completed ? 'Done' : 'To do');
             return `
-              <div class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4">
-                <div>
-                  <div class="flex items-start justify-between gap-3">
-                    <div>
-                      <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">${b.status || 'Reading'}</span>
-                      <h3 class="text-base font-semibold text-white mt-1.5">${b.title}</h3>
-                    </div>
-                    <button onclick="deleteBook('${b.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                      <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
+              <tr class="hover:bg-white/[0.02] border-b border-white/[0.04] transition group">
+                <td class="py-3 px-4">
+                  <div class="flex items-center gap-3">
+                    <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="rounded bg-black/40 border-white/20 text-white cursor-pointer" />
+                    <span class="text-xs font-medium ${t.completed ? 'line-through text-zinc-500' : 'text-white'}">${t.title}</span>
                   </div>
-                  <div class="mt-4 space-y-1.5">
-                    <div class="flex items-center justify-between text-xs font-mono-tech text-zinc-400">
-                      <span>Progress</span>
-                      <span>${page} / ${total} p (${pct}%)</span>
-                    </div>
-                    <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
-                      <div class="h-full bg-white transition-all duration-300" style="width: ${pct}%"></div>
-                    </div>
-                  </div>
-                </div>
-                <div class="pt-3 border-t border-white/[0.04] flex items-center justify-end gap-1.5 font-mono-tech text-xs">
-                  <button onclick="stepBook('${b.id}', -10)" class="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300">-10</button>
-                  <button onclick="stepBook('${b.id}', 10)" class="px-2.5 py-1 rounded bg-white/[0.08] hover:bg-white text-zinc-300 hover:text-black font-semibold">+10</button>
-                </div>
-              </div>
+                </td>
+                <td class="py-3 px-4">
+                  <button onclick="cycleTodoTag('${t.id}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech border ${tagBadge(currentTag)} hover:opacity-80 transition cursor-pointer">
+                    ${currentTag}
+                  </button>
+                </td>
+                <td class="py-3 px-4 font-mono-tech text-xs text-zinc-400">
+                  ${t.dueDate || 'Today'}
+                </td>
+                <td class="py-3 px-4 text-right">
+                  <button onclick="deleteTodo('${t.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </td>
+              </tr>
             `;
           }).join('');
 
+      const boardColumns = ['To do', 'In progress', 'Done'].map(col => {
+        const colItems = state.todos.filter(t => (t.tag || (t.completed ? 'Done' : 'To do')) === col);
+        return `
+          <div class="p-4 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono-tech border ${tagBadge(col)} font-semibold">
+                ${col}
+              </span>
+              <span class="text-xs font-mono-tech text-zinc-500">${colItems.length}</span>
+            </div>
+            <div class="space-y-2">
+              ${colItems.map(t => `
+                <div class="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] hover:border-white/15 transition space-y-2 group">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-xs font-medium text-white">${t.title}</span>
+                    <button onclick="deleteTodo('${t.id}')" class="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition">
+                      <i data-lucide="trash-2" class="w-3 h-3"></i>
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-between text-[10px] font-mono-tech text-zinc-500 pt-1 border-t border-white/[0.04]">
+                    <span>${t.dueDate || 'Today'}</span>
+                    <button onclick="cycleTodoTag('${t.id}')" class="hover:text-white transition">Cycle →</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
       return `
         <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Bookshelf &amp; Reading</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Knowledge Ingestion &amp; Chapters</p>
-            </div>
-            <div class="text-xs font-mono-tech px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300">
-              ${state.books.length} books tracked
-            </div>
-          </div>
+          ${renderPageCover(
+            'Tasks & Project Dashboard',
+            'SPRINT GOALS • ACTION ITEMS • STATUS BOARD',
+            '💡',
+            'from-[#2e2620] via-[#241c19] to-[#141215]',
+            '“strive for progress, not perfection.”'
+          )}
 
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-book-title" type="text" placeholder="Book title..." onkeydown="if(event.key==='Enter') addBook()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <input id="in-book-pages" type="number" placeholder="Total Pages (300)" value="300" class="w-32 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <button onclick="addBook()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Book</span>
-            </button>
-          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Left Sidebar from Screenshot 1 -->
+            <div class="lg:col-span-3 space-y-4">
+              <div class="p-4 rounded-2xl bg-[#111116] border border-white/[0.08] flex items-center justify-center">
+                ${renderFlipClock()}
+              </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${rows}</div>
-        </div>
-      `;
-    }
-
-    function addBook() {
-      const title = document.getElementById('in-book-title')?.value.trim();
-      if (!title) return;
-      state.books.unshift({
-        id: 'bk_' + Date.now(),
-        title,
-        page: 0,
-        total: Math.max(1, Number(document.getElementById('in-book-pages')?.value) || 300),
-        status: 'Reading'
-      });
-      saveState();
-      renderActivePage();
-      showToast('Book added');
-    }
-    function stepBook(id, delta) {
-      const b = state.books.find(x => x.id === id);
-      if (!b) return;
-      b.page = Math.min(b.total, Math.max(0, (Number(b.page) || 0) + delta));
-      if (b.page >= b.total) b.status = 'Completed';
-      saveState();
-      renderActivePage();
-    }
-    function deleteBook(id) {
-      state.books = state.books.filter(b => b.id !== id);
-      saveState();
-      renderActivePage();
-    }
-
-    // -------------------------------------------------------------------------
-    // PAGE: GROCERIES
-    // -------------------------------------------------------------------------
-    function renderGroceriesPage() {
-      const totalCost = state.groceries.reduce((a, g) => a + (Number(g.price) || 0), 0);
-      const rows = state.groceries.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech">Zero groceries logged. Add items below.</div>`
-        : state.groceries.map(g => `
-            <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex items-center justify-between gap-3">
-              <label class="flex items-center gap-3 cursor-pointer min-w-0">
-                <input type="checkbox" ${g.completed ? 'checked' : ''} onchange="toggleGrocery('${g.id}')" class="rounded bg-transparent border-white/30 text-white" />
-                <span class="text-sm font-medium ${g.completed ? 'line-through text-zinc-500' : 'text-white'}">${g.name}</span>
-              </label>
-              <div class="flex items-center gap-3 shrink-0">
-                <span class="font-mono-tech text-xs font-semibold text-zinc-200">${formatCurrency(g.price)}</span>
-                <button onclick="deleteGrocery('${g.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
+              <div class="p-4 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-2">
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-zinc-500 font-bold block">
+                  navigation
+                </span>
+                <div class="space-y-1 text-xs font-mono-tech">
+                  <div onclick="navigateTo('study')" class="p-2 rounded-xl hover:bg-white/[0.04] text-zinc-400 hover:text-white cursor-pointer transition flex items-center gap-2">
+                    <span>📝</span>
+                    <span>test schedule</span>
+                  </div>
+                  <div onclick="navigateTo('study')" class="p-2 rounded-xl hover:bg-white/[0.04] text-zinc-400 hover:text-white cursor-pointer transition flex items-center gap-2">
+                    <span>📚</span>
+                    <span>subjects</span>
+                  </div>
+                  <div onclick="navigateTo('study')" class="p-2 rounded-xl hover:bg-white/[0.04] text-zinc-400 hover:text-white cursor-pointer transition flex items-center gap-2">
+                    <span>🗓️</span>
+                    <span>weekly timetable</span>
+                  </div>
+                  <div onclick="navigateTo('todos')" class="p-2 rounded-xl bg-white/10 text-white font-semibold cursor-pointer transition flex items-center gap-2">
+                    <span>📌</span>
+                    <span>To do's</span>
+                  </div>
+                  <div onclick="navigateTo('pomodoro')" class="p-2 rounded-xl hover:bg-white/[0.04] text-zinc-400 hover:text-white cursor-pointer transition flex items-center gap-2">
+                    <span>🍅</span>
+                    <span>pomodoro</span>
+                  </div>
+                </div>
               </div>
             </div>
-          `).join('');
 
-      return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Groceries Checklist</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Kitchen Procurement &amp; Inventory</p>
-            </div>
-            <div class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08]">
-              <div class="text-[10px] font-mono-tech text-zinc-500 uppercase">ESTIMATED TOTAL</div>
-              <div class="text-sm font-mono-tech font-bold text-white">${formatCurrency(totalCost)}</div>
-            </div>
-          </div>
+            <!-- Right Main Area from Screenshot 1 -->
+            <div class="lg:col-span-9 space-y-5">
+              <!-- Peach / Apricot Notes Box -->
+              <div class="p-4 rounded-2xl bg-[#2e261d] border border-[#523e28] space-y-1.5 shadow-lg">
+                <div class="flex items-center gap-2 text-xs font-mono-tech text-[#ebd1b3] font-bold">
+                  <span>📝</span>
+                  <span>notes:</span>
+                </div>
+                <textarea
+                  rows="2"
+                  onblur="saveQuickNotes(this.value)"
+                  placeholder="write something here..."
+                  class="w-full bg-transparent border-none text-xs font-mono-tech text-[#fbf0e4] placeholder-[#ebd1b3]/40 focus:outline-none resize-none"
+                >${state.notes || ''}</textarea>
+              </div>
 
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-groc-name" type="text" placeholder="Item name... (e.g. Greek Yogurt)" onkeydown="if(event.key==='Enter') addGrocery()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <input id="in-groc-price" type="number" step="any" placeholder="Price" value="5" class="w-24 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <button onclick="addGrocery()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Item</span>
-            </button>
-          </div>
+              <!-- Database Header & View Toggle -->
+              <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-4 shadow-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+                  <div class="flex items-center gap-3">
+                    <span class="text-base">📌</span>
+                    <h3 class="text-sm font-bold text-white tracking-wide">To do&apos;s</h3>
+                    <div class="flex items-center gap-1 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.08]">
+                      <button onclick="setTodoViewMode('table')" class="px-2.5 py-1 rounded text-xs font-mono-tech transition ${mode==='table'?'bg-white text-black font-semibold':'text-zinc-400 hover:text-white'}">
+                        ⊞ Table
+                      </button>
+                      <button onclick="setTodoViewMode('board')" class="px-2.5 py-1 rounded text-xs font-mono-tech transition ${mode==='board'?'bg-white text-black font-semibold':'text-zinc-400 hover:text-white'}">
+                        ▥ Board
+                      </button>
+                    </div>
+                  </div>
+                  <span class="text-xs font-mono-tech text-zinc-500">
+                    ${state.todos.filter(t=>t.completed).length}/${state.todos.length} done
+                  </span>
+                </div>
 
-          <div class="space-y-2">${rows}</div>
-        </div>
-      `;
-    }
+                <!-- Inline Add Form -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                  <input id="in-todo-name" type="text" placeholder="+ Add a new task..." onkeydown="if(event.key==='Enter') addTodo()" class="flex-1 bg-transparent px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none" />
+                  <input id="in-todo-due" type="text" placeholder="Due date (optional)" class="w-36 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none" />
+                  <button onclick="addTodo()" class="px-4 py-1.5 rounded-lg bg-white text-black hover:bg-zinc-200 text-xs font-semibold font-mono-tech transition shrink-0">
+                    New
+                  </button>
+                </div>
 
-    function addGrocery() {
-      const name = document.getElementById('in-groc-name')?.value.trim();
-      if (!name) return;
-      state.groceries.unshift({
-        id: 'gr_' + Date.now(),
-        name,
-        price: Number(document.getElementById('in-groc-price')?.value) || 0,
-        completed: false
-      });
-      saveState();
-      renderActivePage();
-      showToast('Grocery added');
-    }
-    function toggleGrocery(id) {
-      const g = state.groceries.find(x => x.id === id);
-      if (g) { g.completed = !g.completed; saveState(); renderActivePage(); }
-    }
-    function deleteGrocery(id) {
-      state.groceries = state.groceries.filter(g => g.id !== id);
-      saveState();
-      renderActivePage();
-    }
-
-    // -------------------------------------------------------------------------
-    // PAGE: TO-DOS
-    // -------------------------------------------------------------------------
-    function renderTodosPage() {
-      const rows = state.todos.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech">No tasks yet. Enter your task below.</div>`
-        : state.todos.map(t => `
-            <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex items-center justify-between gap-3">
-              <label class="flex items-center gap-3 cursor-pointer min-w-0">
-                <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="rounded bg-transparent border-white/30 text-white" />
-                <span class="text-sm font-medium ${t.completed ? 'line-through text-zinc-500' : 'text-white'}">${t.title}</span>
-              </label>
-              <div class="flex items-center gap-2.5 shrink-0">
-                <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech uppercase bg-white/[0.06] text-zinc-400">${t.priority}</span>
-                <button onclick="deleteTodo('${t.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
+                ${mode === 'table' ? `
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr class="border-b border-white/[0.08] text-zinc-500 font-mono-tech">
+                          <th class="py-2.5 px-4 font-normal">Aa Name</th>
+                          <th class="py-2.5 px-4 font-normal w-32">💥 Tags</th>
+                          <th class="py-2.5 px-4 font-normal w-40">📅 Due Date</th>
+                          <th class="py-2.5 px-4 font-normal w-12 text-right"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${tableRows}
+                      </tbody>
+                    </table>
+                    <div class="pt-3 px-4 text-[10px] font-mono-tech text-zinc-500 uppercase tracking-widest">
+                      COUNT ${state.todos.length}
+                    </div>
+                  </div>
+                ` : `
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                    ${boardColumns}
+                  </div>
+                `}
               </div>
             </div>
-          `).join('');
-
-      return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Weekly To-Do List</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">High-Priority Direct Operations</p>
-            </div>
-            <div class="text-xs font-mono-tech px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300">
-              ${state.todos.filter(t=>t.completed).length} / ${state.todos.length} done
-            </div>
           </div>
-
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-todo-title" type="text" placeholder="Add your task... (Press Enter)" onkeydown="if(event.key==='Enter') addTodo()" class="flex-1 min-w-[220px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <select id="in-todo-prio" class="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none">
-              <option value="High">High Prio</option>
-              <option value="Med">Medium Prio</option>
-              <option value="Low">Low Prio</option>
-            </select>
-            <button onclick="addTodo()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Task</span>
-            </button>
-          </div>
-
-          <div class="space-y-2">${rows}</div>
         </div>
       `;
+    }
+
+    function setTodoViewMode(m) {
+      state.ui.viewMode['todos'] = m;
+      saveState();
+      renderActivePage();
     }
 
     function addTodo() {
-      const title = document.getElementById('in-todo-title')?.value.trim();
+      const input = document.getElementById('in-todo-name');
+      const dueInput = document.getElementById('in-todo-due');
+      const title = input?.value.trim();
       if (!title) return;
       state.todos.unshift({
         id: 'td_' + Date.now(),
         title,
-        priority: document.getElementById('in-todo-prio')?.value || 'High',
+        tag: 'To do',
+        dueDate: dueInput?.value.trim() || 'Today',
         completed: false
       });
       saveState();
       renderActivePage();
       showToast('Task added');
     }
+
     function toggleTodo(id) {
       const t = state.todos.find(x => x.id === id);
-      if (t) { t.completed = !t.completed; saveState(); renderActivePage(); }
+      if (!t) return;
+      t.completed = !t.completed;
+      t.tag = t.completed ? 'Done' : 'To do';
+      saveState();
+      renderActivePage();
     }
+
+    function cycleTodoTag(id) {
+      const t = state.todos.find(x => x.id === id);
+      if (!t) return;
+      const order = ['To do', 'In progress', 'Done'];
+      const next = order[(order.indexOf(t.tag || 'To do') + 1) % order.length];
+      t.tag = next;
+      t.completed = (next === 'Done');
+      saveState();
+      renderActivePage();
+    }
+
     function deleteTodo(id) {
-      state.todos = state.todos.filter(t => t.id !== id);
+      state.todos = state.todos.filter(x => x.id !== id);
       saveState();
       renderActivePage();
     }
 
     // -------------------------------------------------------------------------
-    // PAGE: HABITS
+    // PAGE: HABITS (Table Matrix & Monthly Overview Gallery)
     // -------------------------------------------------------------------------
     function renderHabitsPage() {
-      const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-      const rows = state.habits.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech">Zero habits active. Track daily disciplines below.</div>`
-        : state.habits.map(h => `
-            <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex items-center justify-between gap-4">
-              <span class="text-sm font-semibold text-white truncate">${h.name}</span>
-              <div class="flex items-center gap-3 shrink-0">
-                <div class="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/[0.06]">
-                  ${days.map((d, i) => `
-                    <button onclick="toggleHabitDay('${h.id}', ${i})" class="w-7 h-7 rounded-lg text-xs font-mono-tech font-bold flex items-center justify-center transition ${h.days && h.days[i] ? 'bg-white text-black' : 'text-zinc-500 hover:text-white'}">
-                      ${d}
-                    </button>
-                  `).join('')}
+      const mode = state.ui.viewMode['habits'] || 'table';
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth(); // 0..11
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      const curMonthName = monthNames[currentMonth];
+
+      const getDayProgress = (day) => {
+        const record = state.habitsMatrix[day] || {};
+        const done = state.habits.filter(h => record[h.id]).length;
+        return state.habits.length ? Math.round((done / state.habits.length) * 100) : 0;
+      };
+
+      const tableRows = Array.from({ length: daysInMonth }, (_, i) => {
+        const day = i + 1;
+        const pct = getDayProgress(day);
+        const record = state.habitsMatrix[day] || {};
+
+        return `
+          <tr class="hover:bg-white/[0.02] border-b border-white/[0.04] transition">
+            <td class="py-2 px-3 text-xs font-mono-tech text-zinc-300 whitespace-nowrap">
+              ${day} ${curMonthName} ${currentYear}
+            </td>
+            <td class="py-2 px-3 w-40">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div class="h-full bg-white transition-all" style="width: ${pct}%"></div>
                 </div>
-                <button onclick="deleteHabit('${h.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
+                <span class="text-[10px] font-mono-tech text-zinc-400 w-8 text-right">${pct}%</span>
               </div>
+            </td>
+            ${state.habits.map(h => `
+              <td class="py-2 px-2 text-center">
+                <input
+                  type="checkbox"
+                  ${record[h.id] ? 'checked' : ''}
+                  onchange="toggleHabitMatrix(${day}, '${h.id}')"
+                  class="rounded bg-black/40 border-white/20 text-white cursor-pointer w-3.5 h-3.5"
+                />
+              </td>
+            `).join('')}
+          </tr>
+        `;
+      }).join('');
+
+      const galleryCards = monthNames.map((mName, idx) => `
+        <div class="rounded-2xl bg-[#111116] border border-white/[0.08] overflow-hidden shadow-lg space-y-3 p-4 flex flex-col justify-between">
+          <div class="h-28 rounded-xl bg-white flex items-center justify-center text-black font-serif text-2xl font-bold tracking-wider">
+            ${mName}
+          </div>
+          <div class="space-y-1.5 pt-1">
+            <div class="flex items-center justify-between text-xs font-mono-tech text-zinc-400">
+              <span class="flex items-center gap-1.5">
+                <span>🗓️</span>
+                <span>${mName}</span>
+              </span>
+              <span class="text-white font-bold">${idx === currentMonth ? getDayProgress(now.getDate()) : 0}%</span>
             </div>
-          `).join('');
+            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full bg-white transition-all" style="width: ${idx === currentMonth ? getDayProgress(now.getDate()) : 0}%"></div>
+            </div>
+          </div>
+        </div>
+      `).join('');
 
       return `
         <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">7-Day Habit Tracker</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Daily Discipline &amp; Consistency Cadence</p>
+          ${renderPageCover(
+            'Habit tracker',
+            'Daily discipline, streak consistency & behavioral cadence',
+            '🗓️',
+            'from-[#1e232a] via-[#1a1c22] to-[#121217]',
+            'Progress not Perfection'
+          )}
+
+          <div class="rounded-2xl bg-[#111116] border border-white/[0.08] p-5 space-y-4 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-white/[0.06]">
+              <div class="flex items-center gap-3">
+                <span class="text-base">📅</span>
+                <h3 class="text-sm font-bold text-white tracking-wide">
+                  ${mode === 'table' ? `This Month (${curMonthName} ${currentYear})` : 'Monthly Overview'}
+                </h3>
+                <div class="flex items-center gap-1 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.08]">
+                  <button onclick="setHabitViewMode('table')" class="px-2.5 py-1 rounded text-xs font-mono-tech transition ${mode==='table'?'bg-white text-black font-semibold':'text-zinc-400 hover:text-white'}">
+                    ⊞ Table
+                  </button>
+                  <button onclick="setHabitViewMode('gallery')" class="px-2.5 py-1 rounded text-xs font-mono-tech transition ${mode==='gallery'?'bg-white text-black font-semibold':'text-zinc-400 hover:text-white'}">
+                    🪪 Gallery view
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-habit-name" type="text" placeholder="Habit name... (e.g. 10 Pages Reading)" onkeydown="if(event.key==='Enter') addHabit()" class="flex-1 min-w-[220px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <button onclick="addHabit()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Habit</span>
-            </button>
+            ${mode === 'table' ? `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-white/[0.08] text-zinc-500 font-mono-tech">
+                      <th class="py-2.5 px-3 font-normal">Date</th>
+                      <th class="py-2.5 px-3 font-normal w-40">Progress Bar</th>
+                      ${state.habits.map(h => `
+                        <th class="py-2.5 px-2 font-normal text-center" title="${h.name}">
+                          <span class="text-base">${h.icon}</span>
+                        </th>
+                      `).join('')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${tableRows}
+                  </tbody>
+                </table>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pt-2">
+                ${galleryCards}
+              </div>
+            `}
           </div>
-
-          <div class="space-y-3">${rows}</div>
         </div>
       `;
     }
 
-    function addHabit() {
-      const name = document.getElementById('in-habit-name')?.value.trim();
-      if (!name) return;
-      state.habits.unshift({
-        id: 'hb_' + Date.now(),
-        name,
-        days: [false, false, false, false, false, false, false]
-      });
+    function setHabitViewMode(m) {
+      state.ui.viewMode['habits'] = m;
       saveState();
       renderActivePage();
-      showToast('Habit added');
     }
-    function toggleHabitDay(id, dayIndex) {
-      const h = state.habits.find(x => x.id === id);
-      if (h) {
-        if (!h.days) h.days = [false, false, false, false, false, false, false];
-        h.days[dayIndex] = !h.days[dayIndex];
+
+    function toggleHabitMatrix(day, habitId) {
+      if (!state.habitsMatrix[day]) state.habitsMatrix[day] = {};
+      state.habitsMatrix[day][habitId] = !state.habitsMatrix[day][habitId];
+      saveState();
+      renderActivePage();
+    }
+
+    // -------------------------------------------------------------------------
+    // PAGE: GROCERIES (Notion Dark Colored Collapsible Sections)
+    // -------------------------------------------------------------------------
+    function renderGroceriesPage() {
+      const CATEGORY_SECTIONS = [
+        { id: 'Sauces & condiments', name: 'Sauces & condiments', icon: '🍶', bg: 'bg-[#3d271b]', border: 'border-[#5c3c2a]', text: 'text-[#e8cbb8]' },
+        { id: 'Cans and chocolate', name: 'Cans and chocolate', icon: '🥫', bg: 'bg-[#3f2e24]', border: 'border-[#5f4637]', text: 'text-[#ecd6c8]' },
+        { id: 'Drinks', name: 'Drinks', icon: '💧', bg: 'bg-[#3b2131]', border: 'border-[#5f334e]', text: 'text-[#f2cbe5]' },
+        { id: 'Eggs & dairy', name: 'Eggs & dairy', icon: '🥚', bg: 'bg-[#38331d]', border: 'border-[#59512e]', text: 'text-[#ede7c7]' },
+        { id: 'Meat & seafood', name: 'Meat & seafood', icon: '🍗', bg: 'bg-[#3d1f1f]', border: 'border-[#623232]', text: 'text-[#f1cccc]' },
+        { id: 'Produce & greens', name: 'Produce & greens', icon: '🥬', bg: 'bg-[#1b3323]', border: 'border-[#2f553b]', text: 'text-[#cbe7d3]' },
+        { id: 'Bakery & pantry', name: 'Bakery & pantry', icon: '🍞', bg: 'bg-[#3a2d1a]', border: 'border-[#5a4629]', text: 'text-[#ecd9be]' }
+      ];
+
+      const completedCount = state.groceries.filter(g => g.completed).length;
+
+      return `
+        <div class="max-w-5xl mx-auto space-y-6">
+          ${renderPageCover(
+            'groceries',
+            'Organized pantry & market shopping checklist',
+            '🛒',
+            'from-[#2e1d15] via-[#1d1d23] to-[#121217]',
+            '“Eat clean, fuel your body, and stay organized.”'
+          )}
+
+          <div class="space-y-4">
+            ${CATEGORY_SECTIONS.map(sec => {
+              const secItems = state.groceries.filter(g => (g.category || 'Sauces & condiments') === sec.name);
+              return `
+                <div class="rounded-2xl ${sec.bg} border ${sec.border} shadow-lg overflow-hidden transition-all">
+                  <div class="w-full px-5 py-3.5 flex items-center justify-between select-none">
+                    <div class="flex items-center gap-3">
+                      <span class="text-base">${sec.icon}</span>
+                      <h3 class="text-base font-bold tracking-tight ${sec.text}">
+                        ${sec.name}
+                      </h3>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-black/30 text-white/80 border border-white/10 text-xs font-mono-tech">
+                      ${secItems.filter(i=>i.completed).length} / ${secItems.length}
+                    </span>
+                  </div>
+
+                  <div class="px-5 pb-4 pt-1 space-y-2 border-t border-white/5 bg-black/15">
+                    ${secItems.length === 0 ? `
+                      <div class="py-2 text-xs font-mono-tech text-white/40 italic">
+                        Empty. Add an item below.
+                      </div>
+                    ` : secItems.map(item => `
+                      <div class="flex items-center justify-between py-1 px-2 rounded-lg hover:bg-black/25 transition group">
+                        <label class="flex items-center gap-3 cursor-pointer flex-1">
+                          <input type="checkbox" ${item.completed ? 'checked' : ''} onchange="toggleGroceryItem('${item.id}')" class="rounded bg-black/40 border-white/30 text-white cursor-pointer" />
+                          <span class="text-xs ${item.completed ? 'line-through text-white/40' : 'text-white font-medium'}">${item.name}</span>
+                        </label>
+                        <button onclick="deleteGroceryItem('${item.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-white/40 hover:text-rose-400 transition">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    `).join('')}
+
+                    <!-- Inline Input -->
+                    <div class="pt-2 flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Add to ${sec.name}... (Press Enter)"
+                        onkeydown="if(event.key==='Enter') addGroceryToSec('${sec.name}', this.value)"
+                        class="flex-1 bg-black/35 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-white/30 font-mono-tech"
+                      />
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleGroceryItem(id) {
+      const g = state.groceries.find(x => x.id === id);
+      if (g) {
+        g.completed = !g.completed;
         saveState();
         renderActivePage();
       }
     }
-    function deleteHabit(id) {
-      state.habits = state.habits.filter(h => h.id !== id);
+
+    function deleteGroceryItem(id) {
+      state.groceries = state.groceries.filter(x => x.id !== id);
       saveState();
       renderActivePage();
     }
 
+    function addGroceryToSec(category, name) {
+      if (!name || !name.trim()) return;
+      state.groceries.push({
+        id: 'gc_' + Date.now(),
+        name: name.trim(),
+        category,
+        completed: false
+      });
+      saveState();
+      renderActivePage();
+      showToast('Added to ' + category);
+    }
+
     // -------------------------------------------------------------------------
-    // PAGE: MONEY & BUDGET
+    // PAGE: BUDGET & FINANCE TRACKER PRO (3-Column Layout from Screenshot 6)
     // -------------------------------------------------------------------------
     function renderBudgetPage() {
-      const inc = state.money.transactions.filter(t => t.type === 'income').reduce((a, b) => a + (Number(b.amount) || 0), 0);
-      const exp = state.money.transactions.filter(t => t.type === 'expense').reduce((a, b) => a + (Number(b.amount) || 0), 0);
-      const net = inc - exp;
+      const transactions = state.money.transactions;
+      const totalIncome = transactions.filter(t => t.type === 'Income' || t.type === 'income').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      const totalExpense = transactions.filter(t => t.type === 'Expense' || t.type === 'expense').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      const net = totalIncome - totalExpense;
 
-      const rows = state.money.transactions.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech">No transactions recorded. Log your cashflow below.</div>`
-        : state.money.transactions.map(tx => `
-            <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex items-center justify-between gap-3">
-              <span class="text-sm font-medium text-white truncate">${tx.title}</span>
-              <div class="flex items-center gap-3 shrink-0 font-mono-tech">
-                <span class="${tx.type === 'income' ? 'text-emerald-400 font-bold' : 'text-rose-400'}">
-                  ${tx.type === 'income' ? '+' : '-'}${formatCurrency(tx.amount)}
-                </span>
-                <button onclick="deleteTx('${tx.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </div>
-          `).join('');
+      const categorySpentMap = {};
+      transactions.filter(t => t.type === 'Expense' || t.type === 'expense').forEach(t => {
+        categorySpentMap[t.category] = (categorySpentMap[t.category] || 0) + (Number(t.amount) || 0);
+      });
 
       return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Money &amp; Budget</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Cashflow Runway &amp; Allocation (${currentCurrency})</p>
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Budget & Finance Tracker PRO',
+            'Cashflow runway, account balances & monthly category targets',
+            '🏛️',
+            'from-[#163323] via-[#122419] to-[#0c1410]',
+            'Beware of little expenses; a small leak will sink a great ship.'
+          )}
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Left Column: Quick Actions -->
+            <div class="lg:col-span-3 space-y-4">
+              <div class="p-4 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-2">
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-zinc-500 font-bold block">
+                  Quick Add
+                </span>
+                <button onclick="promptNewTransaction('Expense')" class="w-full py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-mono-tech text-rose-300 flex items-center gap-2 transition">
+                  <span>+ New Expense</span>
+                </button>
+                <button onclick="promptNewTransaction('Income')" class="w-full py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-mono-tech text-emerald-300 flex items-center gap-2 transition">
+                  <span>+ New Income</span>
+                </button>
+              </div>
+
+              <!-- Accounts Summary Card -->
+              <div class="p-4 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono-tech uppercase tracking-widest text-zinc-500 font-bold">
+                    Accounts
+                  </span>
+                  <button onclick="promptNewAccount()" class="text-[10px] font-mono-tech text-zinc-400 hover:text-white px-2 py-0.5 rounded bg-white/5">+ Add</button>
+                </div>
+                <div class="space-y-2 text-xs font-mono-tech">
+                  ${state.money.accounts.map(acc => `
+                    <div class="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04] flex items-center justify-between group">
+                      <span class="text-zinc-400 truncate">${acc.name}</span>
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold ${acc.balance >= 0 ? 'text-white' : 'text-rose-400'}">${formatCurrency(acc.balance)}</span>
+                        <button onclick="deleteAccount('${acc.id}')" class="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition">
+                          <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                  <div class="pt-2 border-t border-white/[0.06] flex items-center justify-between text-[11px]">
+                    <span class="text-zinc-500">Net Flow</span>
+                    <span class="font-bold ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${net >= 0 ? '+' : ''}${formatCurrency(net)}</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08]"><div class="text-[9px] font-mono-tech text-zinc-500 uppercase">INCOME</div><div class="text-sm font-mono-tech font-bold text-emerald-400">+${formatCurrency(inc)}</div></div>
-              <div class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08]"><div class="text-[9px] font-mono-tech text-zinc-500 uppercase">EXPENSES</div><div class="text-sm font-mono-tech font-bold text-rose-400">-${formatCurrency(exp)}</div></div>
-              <div class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08]"><div class="text-[9px] font-mono-tech text-zinc-500 uppercase">NET</div><div class="text-sm font-mono-tech font-bold ${net>=0?'text-white':'text-rose-400'}">${formatCurrency(net)}</div></div>
+
+            <!-- Middle & Right Column: Monthly Budget Allocation Cards & Transactions -->
+            <div class="lg:col-span-9 space-y-6">
+              <div class="rounded-2xl bg-[#111116] border border-white/[0.08] p-5 space-y-4 shadow-xl">
+                <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                  <div class="flex items-center gap-2">
+                    <span class="text-base">📊</span>
+                    <h3 class="text-sm font-bold text-white tracking-wide">Monthly Budget</h3>
+                  </div>
+                  <div class="flex items-center gap-4 text-xs font-mono-tech">
+                    <span class="text-emerald-400">+${formatCurrency(totalIncome)} In</span>
+                    <span class="text-rose-400">-${formatCurrency(totalExpense)} Out</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  ${state.money.categories.map(cat => {
+                    const spent = categorySpentMap[cat.name] || 0;
+                    const pct = cat.budget > 0 ? Math.min(100, Math.round((spent / cat.budget) * 100)) : 0;
+                    return `
+                      <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-white/15 transition space-y-2">
+                        <div class="flex items-center justify-between">
+                          <span class="text-sm">${cat.icon}</span>
+                          <span class="text-[10px] font-mono-tech text-zinc-500 font-bold">${pct}%</span>
+                        </div>
+                        <div>
+                          <div class="text-xs font-bold text-white">${cat.name}</div>
+                          <div class="text-xs font-mono-tech text-zinc-300 mt-0.5">
+                            ${formatCurrency(spent)} <span class="text-zinc-600">/ ${formatCurrency(cat.budget)}</span>
+                          </div>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                          <div class="h-full ${pct >= 90 ? 'bg-rose-400' : pct >= 50 ? 'bg-amber-400' : 'bg-emerald-400'} transition-all" style="width: ${pct}%"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Transactions Log Table -->
+              <div class="rounded-2xl bg-[#111116] border border-white/[0.08] p-5 space-y-3 shadow-xl">
+                <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                  <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <span>🧾</span>
+                    <span>Recent Transactions</span>
+                  </h3>
+                  <span class="text-xs font-mono-tech text-zinc-500">${transactions.length} entries</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs font-mono-tech">
+                    <thead>
+                      <tr class="border-b border-white/[0.08] text-zinc-500">
+                        <th class="py-2.5 px-3">Date</th>
+                        <th class="py-2.5 px-3">Description</th>
+                        <th class="py-2.5 px-3">Category</th>
+                        <th class="py-2.5 px-3 text-right">Amount</th>
+                        <th class="py-2.5 px-2 w-10"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${transactions.length === 0 ? `
+                        <tr><td colspan="5" class="p-8 text-center text-zinc-500">No transactions recorded. Click + New Expense / Income above.</td></tr>
+                      ` : transactions.map(t => `
+                        <tr class="hover:bg-white/[0.02] border-b border-white/[0.04] transition group">
+                          <td class="py-2.5 px-3 text-zinc-400">${t.date || 'Today'}</td>
+                          <td class="py-2.5 px-3 font-semibold text-white">${t.description || t.title}</td>
+                          <td class="py-2.5 px-3 text-zinc-400">${t.category || 'Misc'}</td>
+                          <td class="py-2.5 px-3 text-right font-bold ${t.type === 'Income' || t.type === 'income' ? 'text-emerald-400' : 'text-zinc-200'}">
+                            ${t.type === 'Income' || t.type === 'income' ? '+' : '-'}${formatCurrency(t.amount)}
+                          </td>
+                          <td class="py-2.5 px-2 text-right">
+                            <button onclick="deleteTx('${t.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
-
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-tx-title" type="text" placeholder="Transaction title..." onkeydown="if(event.key==='Enter') addTx()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <input id="in-tx-amt" type="number" step="any" placeholder="Amount" value="50" class="w-28 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <select id="in-tx-type" class="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none">
-              <option value="expense">Expense (-)</option>
-              <option value="income">Income (+)</option>
-            </select>
-            <button onclick="addTx()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Entry</span>
-            </button>
-          </div>
-
-          <div class="space-y-2">${rows}</div>
         </div>
       `;
     }
 
-    function addTx() {
-      const title = document.getElementById('in-tx-title')?.value.trim();
-      if (!title) return;
+    function promptNewTransaction(type) {
+      const desc = prompt(type + ' Description:');
+      if (!desc || !desc.trim()) return;
+      const amtStr = prompt('Amount:');
+      const amt = parseFloat(amtStr) || 0;
+      const cat = prompt('Category (Groceries, Housing & Rent, Dining Out, etc.):') || 'Groceries';
       state.money.transactions.unshift({
         id: 'tx_' + Date.now(),
-        title,
-        amount: Math.max(0, Number(document.getElementById('in-tx-amt')?.value) || 0),
-        type: document.getElementById('in-tx-type')?.value || 'expense'
+        description: desc.trim(),
+        title: desc.trim(),
+        amount: amt,
+        type,
+        category: cat,
+        date: new Date().toISOString().split('T')[0]
       });
       saveState();
       renderActivePage();
-      showToast('Transaction added');
+      showToast(type + ' recorded');
     }
+
+    function promptNewAccount() {
+      const name = prompt('Account Name:');
+      if (!name || !name.trim()) return;
+      const balStr = prompt('Balance:') || '0';
+      state.money.accounts.push({
+        id: 'acc_' + Date.now(),
+        name: name.trim(),
+        balance: parseFloat(balStr) || 0
+      });
+      saveState();
+      renderActivePage();
+      showToast('Account added');
+    }
+
+    function deleteAccount(id) {
+      state.money.accounts = state.money.accounts.filter(a => a.id !== id);
+      saveState();
+      renderActivePage();
+    }
+
     function deleteTx(id) {
       state.money.transactions = state.money.transactions.filter(t => t.id !== id);
       saveState();
@@ -1128,449 +1377,876 @@
     }
 
     // -------------------------------------------------------------------------
-    // PAGE: GYM
-    // -------------------------------------------------------------------------
-    function renderGymPage() {
-      const rows = state.gym.exercises.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech">Zero exercises added. Define your workout split below.</div>`
-        : state.gym.exercises.map(ex => `
-            <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex items-center justify-between gap-4">
-              <div>
-                <h3 class="text-base font-semibold text-white">${ex.name}</h3>
-                <span class="text-xs font-mono-tech text-zinc-400">${ex.sets} sets · ${ex.reps} reps · ${ex.weight} lbs</span>
-              </div>
-              <button onclick="deleteExercise('${ex.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </div>
-          `).join('');
-
-      return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Athletic Gym Hub</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Split Architecture &amp; Hypertrophy Progression</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-mono-tech text-zinc-400">Current Split:</span>
-              <input id="in-gym-split" type="text" value="${state.gym.splitName}" onchange="updateGymSplit(this.value)" class="bg-white/[0.06] border border-white/10 rounded px-2.5 py-1 text-xs font-mono-tech font-bold text-white w-24 text-center" />
-            </div>
-          </div>
-
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-ex-name" type="text" placeholder="Exercise name... (e.g. Incline DB Press)" onkeydown="if(event.key==='Enter') addExercise()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <input id="in-ex-sets" type="number" placeholder="Sets" value="4" class="w-20 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <input id="in-ex-reps" type="text" placeholder="Reps" value="8-10" class="w-24 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <input id="in-ex-weight" type="number" placeholder="Weight (lbs)" value="135" class="w-28 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <button onclick="addExercise()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Exercise</span>
-            </button>
-          </div>
-
-          <div class="space-y-3">${rows}</div>
-        </div>
-      `;
-    }
-
-    function updateGymSplit(val) {
-      state.gym.splitName = val.trim() || 'Push';
-      saveState();
-    }
-    function addExercise() {
-      const name = document.getElementById('in-ex-name')?.value.trim();
-      if (!name) return;
-      state.gym.exercises.unshift({
-        id: 'ex_' + Date.now(),
-        name,
-        sets: Number(document.getElementById('in-ex-sets')?.value) || 4,
-        reps: document.getElementById('in-ex-reps')?.value || '8-10',
-        weight: Number(document.getElementById('in-ex-weight')?.value) || 135
-      });
-      saveState();
-      renderActivePage();
-      showToast('Exercise added');
-    }
-    function deleteExercise(id) {
-      state.gym.exercises = state.gym.exercises.filter(ex => ex.id !== id);
-      saveState();
-      renderActivePage();
-    }
-
-    // -------------------------------------------------------------------------
-    // PAGE: POMODORO
-    // -------------------------------------------------------------------------
-    function renderPomodoroPage() {
-      const sec = state.pomodoro.seconds;
-      const m = Math.floor(sec / 60).toString().padStart(2, '0');
-      const s = (sec % 60).toString().padStart(2, '0');
-
-      return `
-        <div class="max-w-xl mx-auto space-y-8 text-center pt-10">
-          <div class="border-b border-white/[0.08] pb-6">
-            <h1 class="text-3xl font-display-modern font-bold text-white tracking-tight">Focus Pomodoro</h1>
-            <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Deep Work Interval Engine</p>
-          </div>
-
-          <div class="p-12 rounded-3xl bg-white/[0.02] border border-white/[0.08] space-y-6">
-            <div class="text-7xl font-mono-tech font-extrabold text-white tracking-tighter">${m}:${s}</div>
-
-            <div class="flex items-center justify-center gap-2 font-mono-tech text-xs">
-              <button onclick="setPomodoroPreset(25)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white hover:text-black transition">25m Focus</button>
-              <button onclick="setPomodoroPreset(50)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white hover:text-black transition">50m Deep</button>
-              <button onclick="setPomodoroPreset(5)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white hover:text-black transition">5m Rest</button>
-            </div>
-
-            <div class="flex items-center justify-center gap-3 pt-4">
-              <button onclick="togglePomodoroTimer()" class="px-8 py-3 rounded-xl bg-white text-black font-semibold text-sm hover:bg-zinc-200 transition">
-                ${state.pomodoro.running ? 'Pause' : 'Start Focus'}
-              </button>
-              <button onclick="resetPomodoroTimer()" class="px-4 py-3 rounded-xl bg-white/10 text-white font-mono-tech text-xs hover:bg-white/20 transition">
-                Reset
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function setPomodoroPreset(mins) {
-      clearInterval(pomoInterval);
-      state.pomodoro.running = false;
-      state.pomodoro.seconds = mins * 60;
-      saveState();
-      renderActivePage();
-    }
-    function togglePomodoroTimer() {
-      state.pomodoro.running = !state.pomodoro.running;
-      if (state.pomodoro.running) {
-        clearInterval(pomoInterval);
-        pomoInterval = setInterval(() => {
-          if (state.pomodoro.seconds <= 1) {
-            clearInterval(pomoInterval);
-            state.pomodoro.running = false;
-            state.pomodoro.seconds = 0;
-            state.pomodoro.sessions++;
-            saveState();
-            renderActivePage();
-            showToast('Pomodoro completed');
-          } else {
-            state.pomodoro.seconds--;
-            const main = document.getElementById('main-content');
-            if (state.ui.activePage === 'pomodoro' && main) {
-              const sec = state.pomodoro.seconds;
-              const m = Math.floor(sec / 60).toString().padStart(2, '0');
-              const s = (sec % 60).toString().padStart(2, '0');
-              const disp = main.querySelector('.text-7xl');
-              if (disp) disp.textContent = `${m}:${s}`;
-            }
-          }
-        }, 1000);
-      } else {
-        clearInterval(pomoInterval);
-      }
-      saveState();
-      renderActivePage();
-    }
-    function resetPomodoroTimer() {
-      clearInterval(pomoInterval);
-      state.pomodoro.running = false;
-      state.pomodoro.seconds = 25 * 60;
-      saveState();
-      renderActivePage();
-    }
-
-    // -------------------------------------------------------------------------
-    // PAGE: STUDY
+    // PAGE: SCHEDULE & STUDY MATRIX (Screenshots 3 & 10)
     // -------------------------------------------------------------------------
     function renderStudyPage() {
-      const rows = state.studies.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech col-span-3">Zero subjects tracked. Add courses or exams below.</div>`
-        : state.studies.map(s => {
-            const pct = Math.min(100, Math.round(((s.hours || 0) / Math.max(1, s.target || 30)) * 100));
-            return `
-              <div class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4">
-                <div>
-                  <div class="flex items-start justify-between gap-3">
-                    <h3 class="text-base font-semibold text-white">${s.subject}</h3>
-                    <button onclick="deleteStudy('${s.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                      <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
-                  </div>
-                  <div class="mt-4 space-y-1.5">
-                    <div class="flex items-center justify-between text-xs font-mono-tech text-zinc-400">
-                      <span>Progress</span>
-                      <span>${s.hours || 0} / ${s.target || 30}h (${pct}%)</span>
-                    </div>
-                    <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
-                      <div class="h-full bg-white transition-all duration-300" style="width: ${pct}%"></div>
-                    </div>
-                  </div>
-                </div>
-                <div class="pt-3 border-t border-white/[0.04] flex items-center justify-end gap-1.5 font-mono-tech text-xs">
-                  <button onclick="stepStudy('${s.id}', -1)" class="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300">-1h</button>
-                  <button onclick="stepStudy('${s.id}', 1)" class="px-2.5 py-1 rounded bg-white/[0.08] hover:bg-white text-zinc-300 hover:text-black font-semibold">+1h</button>
-                </div>
-              </div>
-            `;
-          }).join('');
+      const mode = state.ui.viewMode['study'] || 'schedule';
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+      const slots = ['8h30—10h00', '10h10—11h40', '11h45—13h15', '13h20—14h50', '15h00—16h30'];
 
       return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Academics &amp; Study Tracker</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Course Hours &amp; Mastery</p>
-            </div>
-            <div class="text-xs font-mono-tech px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300">
-              ${state.studies.length} subjects
-            </div>
-          </div>
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Schedule & Study Matrix',
+            'Academic Timetable, Evening Routines & Subject Chapters',
+            '🎓',
+            'from-[#1e1d2e] via-[#161524] to-[#111116]',
+            'Study hard, conquer your disciplines, and master every concept.'
+          )}
 
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-study-subj" type="text" placeholder="Subject name..." onkeydown="if(event.key==='Enter') addStudy()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <input id="in-study-target" type="number" placeholder="Target Hours" value="30" class="w-32 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <button onclick="addStudy()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Subject</span>
-            </button>
-          </div>
+          <div class="rounded-2xl bg-[#111116] border border-white/[0.08] p-5 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <div class="flex items-center gap-3">
+                <span class="text-base">📅</span>
+                <h3 class="text-sm font-bold text-white tracking-wide">
+                  ${mode === 'schedule' ? 'Weekly Timetable Matrix' : 'Subject Chapters Kanban'}
+                </h3>
+                <div class="flex items-center gap-1 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.08]">
+                  <button onclick="setStudyViewMode('schedule')" class="px-2.5 py-1 rounded text-xs font-mono-tech transition ${mode==='schedule'?'bg-white text-black font-semibold':'text-zinc-400 hover:text-white'}">
+                    🗓️ Schedule
+                  </button>
+                  <button onclick="setStudyViewMode('kanban')" class="px-2.5 py-1 rounded text-xs font-mono-tech transition ${mode==='kanban'?'bg-white text-black font-semibold':'text-zinc-400 hover:text-white'}">
+                    ▥ Kanban Boards
+                  </button>
+                </div>
+              </div>
+              ${mode === 'schedule' ? `
+                <button onclick="promptAddRoutine()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-mono-tech text-white transition">
+                  + Add Routine Row
+                </button>
+              ` : `
+                <button onclick="promptAddSubject()" class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs font-mono-tech transition hover:bg-zinc-200">
+                  + Add Subject
+                </button>
+              `}
+            </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${rows}</div>
+            ${mode === 'schedule' ? `
+              <!-- Timetable Grid -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs font-mono-tech">
+                  <thead>
+                    <tr class="border-b border-white/[0.08] text-zinc-500">
+                      <th class="py-2.5 px-3 w-28 italic">Day / Time</th>
+                      ${slots.map(s => `<th class="py-2.5 px-3 text-center">${s}</th>`).join('')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${days.map(d => `
+                      <tr class="border-b border-white/[0.04]">
+                        <td class="py-3 px-3 font-bold text-white">${d}</td>
+                        ${slots.map(s => {
+                          const cell = state.studySchedule[d]?.[s] || '';
+                          return `
+                            <td onclick="editScheduleSlot('${d}', '${s}')" class="py-2 px-2 text-center cursor-pointer hover:bg-white/[0.04] transition">
+                              ${cell ? `
+                                <span class="inline-block px-2.5 py-1.5 rounded-lg bg-blue-500/20 text-blue-200 border border-blue-500/30 text-xs font-semibold">
+                                  ${cell}
+                                </span>
+                              ` : `
+                                <span class="text-zinc-700 text-xs select-none">—</span>
+                              `}
+                            </td>
+                          `;
+                        }).join('')}
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Evening Routines Table -->
+              <div class="pt-6 border-t border-white/[0.08] space-y-3">
+                <h4 class="text-xs font-bold text-white uppercase tracking-wider text-zinc-400">
+                  Evening Study &amp; Workout Routines
+                </h4>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs font-mono-tech">
+                    <thead>
+                      <tr class="border-b border-white/[0.08] text-zinc-500">
+                        <th class="py-2 px-3 w-24">Day</th>
+                        <th class="py-2 px-3">Primary Study Topic</th>
+                        <th class="py-2 px-3 w-40">Time Slot</th>
+                        <th class="py-2 px-3 w-32">Activity</th>
+                        <th class="py-2 px-2 w-10"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${state.studyRoutines.length === 0 ? `
+                        <tr><td colspan="5" class="p-6 text-center text-zinc-500 italic">No evening routines set. Click &ldquo;+ Add Routine Row&rdquo; above.</td></tr>
+                      ` : state.studyRoutines.map(r => `
+                        <tr class="hover:bg-white/[0.02] border-b border-white/[0.04] transition group">
+                          <td class="py-2.5 px-3 font-bold text-amber-300">${r.day}</td>
+                          <td class="py-2.5 px-3 text-white font-medium">${r.topic}</td>
+                          <td class="py-2.5 px-3 text-zinc-400">${r.timeSlot}</td>
+                          <td class="py-2.5 px-3 text-emerald-400">${r.activity}</td>
+                          <td class="py-2.5 px-2 text-right">
+                            <button onclick="deleteRoutine('${r.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ` : `
+              <!-- Subject Chapters Kanban Boards -->
+              <div class="space-y-6 pt-2">
+                ${state.studySubjects.length === 0 ? `
+                  <div class="p-12 text-center text-zinc-500 font-mono-tech text-xs border border-dashed border-white/10 rounded-2xl">
+                    No subjects created yet. Click &ldquo;+ Add Subject&rdquo; above to set up course chapter kanban boards.
+                  </div>
+                ` : state.studySubjects.map(sub => `
+                  <div class="p-5 rounded-2xl bg-[#14141a] border border-white/[0.08] space-y-4">
+                    <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                      <h4 class="text-base font-bold text-white">${sub.code} — ${sub.name}</h4>
+                      <div class="flex items-center gap-2">
+                        <button onclick="promptAddChapter('${sub.code}')" class="text-xs font-mono-tech text-zinc-300 hover:text-white px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">
+                          + Add Chapter
+                        </button>
+                        <button onclick="deleteSubject('${sub.code}')" class="text-zinc-500 hover:text-rose-400 p-1">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      ${['Not started', 'In progress', 'Done'].map(status => {
+                        const chs = (sub.chapters || []).filter(c => c.status === status);
+                        return `
+                          <div class="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] space-y-2">
+                            <div class="flex items-center justify-between text-xs font-mono-tech font-bold text-zinc-400">
+                              <span>${status}</span>
+                              <span>${chs.length}</span>
+                            </div>
+                            <div class="space-y-1.5">
+                              ${chs.map(ch => `
+                                <div class="p-2.5 rounded-lg bg-[#18181f] border border-white/10 flex items-center justify-between text-xs text-white">
+                                  <span>${ch.title}</span>
+                                  <button onclick="cycleChapterStatus('${sub.code}', '${ch.id}')" class="text-[10px] font-mono-tech text-zinc-500 hover:text-white">
+                                    →
+                                  </button>
+                                </div>
+                              `).join('')}
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
         </div>
       `;
     }
 
-    function addStudy() {
-      const subject = document.getElementById('in-study-subj')?.value.trim();
-      if (!subject) return;
-      state.studies.unshift({
-        id: 'st_' + Date.now(),
-        subject,
-        hours: 0,
-        target: Number(document.getElementById('in-study-target')?.value) || 30
+    function setStudyViewMode(m) {
+      state.ui.viewMode['study'] = m;
+      saveState();
+      renderActivePage();
+    }
+
+    function editScheduleSlot(day, slot) {
+      const current = state.studySchedule[day]?.[slot] || '';
+      const newVal = prompt(`Enter class for ${day} (${slot}):`, current);
+      if (newVal === null) return;
+      if (!state.studySchedule[day]) state.studySchedule[day] = {};
+      state.studySchedule[day][slot] = newVal.trim();
+      saveState();
+      renderActivePage();
+    }
+
+    function promptAddRoutine() {
+      const day = prompt('Day of week (MON, TUE...):') || 'MON';
+      const topic = prompt('Primary Study Topic:');
+      if (!topic || !topic.trim()) return;
+      const timeSlot = prompt('Time Slot (18:00—20:00):') || '18:00—20:00';
+      const activity = prompt('Activity / Workout:') || '—';
+      state.studyRoutines.push({
+        id: 'rt_' + Date.now(),
+        day: day.toUpperCase(),
+        topic: topic.trim(),
+        timeSlot,
+        activity
       });
       saveState();
       renderActivePage();
-      showToast('Subject added');
+      showToast('Routine added');
     }
-    function stepStudy(id, delta) {
-      const s = state.studies.find(x => x.id === id);
-      if (s) {
-        s.hours = Math.max(0, (Number(s.hours) || 0) + delta);
-        saveState();
-        renderActivePage();
-      }
+
+    function deleteRoutine(id) {
+      state.studyRoutines = state.studyRoutines.filter(r => r.id !== id);
+      saveState();
+      renderActivePage();
     }
-    function deleteStudy(id) {
-      state.studies = state.studies.filter(s => s.id !== id);
+
+    function promptAddSubject() {
+      const code = prompt('Subject Identifier / Code:');
+      if (!code || !code.trim()) return;
+      const name = prompt('Subject Title:') || code.trim();
+      state.studySubjects.push({
+        code: code.trim().toUpperCase(),
+        name: name.trim(),
+        chapters: []
+      });
+      saveState();
+      renderActivePage();
+      showToast('Subject created');
+    }
+
+    function deleteSubject(code) {
+      state.studySubjects = state.studySubjects.filter(s => s.code !== code);
+      saveState();
+      renderActivePage();
+    }
+
+    function promptAddChapter(subCode) {
+      const sub = state.studySubjects.find(s => s.code === subCode);
+      if (!sub) return;
+      const title = prompt('Chapter Title:');
+      if (!title || !title.trim()) return;
+      if (!sub.chapters) sub.chapters = [];
+      sub.chapters.push({
+        id: 'ch_' + Date.now(),
+        title: title.trim(),
+        status: 'Not started'
+      });
+      saveState();
+      renderActivePage();
+      showToast('Chapter added');
+    }
+
+    function cycleChapterStatus(subCode, chId) {
+      const sub = state.studySubjects.find(s => s.code === subCode);
+      if (!sub || !sub.chapters) return;
+      const ch = sub.chapters.find(c => c.id === chId);
+      if (!ch) return;
+      const order = ['Not started', 'In progress', 'Done'];
+      ch.status = order[(order.indexOf(ch.status) + 1) % order.length];
       saveState();
       renderActivePage();
     }
 
     // -------------------------------------------------------------------------
-    // PAGE: SKILLS
+    // PAGE: MOVIES (Screenshot 2: 3-Column Cinema Log)
     // -------------------------------------------------------------------------
-    function renderSkillsPage() {
-      const rows = state.skills.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech col-span-3">Zero skills planned. Add future roadmaps below.</div>`
-        : state.skills.map(sk => `
-            <div class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4">
-              <div>
-                <div class="flex items-start justify-between gap-3">
-                  <h3 class="text-base font-semibold text-white">${sk.name}</h3>
-                  <button onclick="deleteSkill('${sk.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
-                </div>
-                <div class="mt-4 space-y-1.5">
-                  <div class="flex items-center justify-between text-xs font-mono-tech text-zinc-400">
-                    <span>Progress</span>
-                    <span>${sk.progress || 0}%</span>
-                  </div>
-                  <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
-                    <div class="h-full bg-white transition-all duration-300" style="width: ${sk.progress || 0}%"></div>
-                  </div>
-                </div>
-              </div>
-              <div class="pt-3 border-t border-white/[0.04] flex items-center justify-end gap-1.5 font-mono-tech text-xs">
-                <button onclick="stepSkill('${sk.id}', -10)" class="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300">-10%</button>
-                <button onclick="stepSkill('${sk.id}', 10)" class="px-2.5 py-1 rounded bg-white/[0.08] hover:bg-white text-zinc-300 hover:text-black font-semibold">+10%</button>
-              </div>
-            </div>
-          `).join('');
+    function renderMoviesPage() {
+      const tab = state.ui.viewMode['movies_tab'] || 'watching';
+      const filtered = state.movies.filter(m => {
+        if (tab === 'all') return true;
+        if (tab === 'watched') return m.status === 'Watched';
+        return m.status === 'Watching' || m.status === 'Watchlist';
+      });
 
       return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Skills &amp; Roadmaps</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Credentials &amp; Technical Capabilities</p>
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Movie & TV Show',
+            'Curated watchlist, currently watching & cinema log',
+            '🍿',
+            'from-[#4a1515] via-[#2d1212] to-[#121217]',
+            'Cinema is a mirror by which we often see ourselves.'
+          )}
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Left Column: Actions & Filters -->
+            <div class="lg:col-span-3 space-y-4">
+              <div class="p-4 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-2">
+                <button onclick="promptAddMovie('TV Show')" class="w-full py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-mono-tech text-amber-300 flex items-center gap-2 transition">
+                  <span>+ New TV Show</span>
+                </button>
+                <button onclick="promptAddMovie('Movie')" class="w-full py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-mono-tech text-emerald-300 flex items-center gap-2 transition">
+                  <span>+ New Movie</span>
+                </button>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-2 text-xs font-mono-tech">
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-zinc-500 font-bold block">History</span>
+                <button onclick="setMovieTab('watched')" class="w-full py-1.5 px-3 rounded-lg flex items-center justify-between transition ${tab==='watched'?'bg-white text-black font-semibold':'text-zinc-400 hover:text-white'}">
+                  <span>Watched</span>
+                  <span>${state.movies.filter(m=>m.status==='Watched').length}</span>
+                </button>
+                <button onclick="setMovieTab('all')" class="w-full py-1.5 px-3 rounded-lg flex items-center justify-between transition ${tab==='all'?'bg-white text-black font-semibold':'text-zinc-400 hover:text-white'}">
+                  <span>All Titles</span>
+                  <span>${state.movies.length}</span>
+                </button>
+              </div>
             </div>
-            <div class="text-xs font-mono-tech px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300">${state.skills.length} skills</div>
-          </div>
 
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-skill-name" type="text" placeholder="Skill title... (e.g. Machine Learning, Rust)" onkeydown="if(event.key==='Enter') addSkill()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <button onclick="addSkill()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Skill</span>
-            </button>
-          </div>
+            <!-- Center Column: Gallery Cards -->
+            <div class="lg:col-span-6 space-y-4">
+              <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-4 shadow-xl">
+                <div class="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+                  <h3 class="text-sm font-bold text-white tracking-wide">Currently Watching</h3>
+                  <div class="flex items-center gap-1 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.08]">
+                    <button onclick="setMovieTab('watching')" class="px-2.5 py-1 rounded text-xs font-mono-tech transition ${tab==='watching'?'bg-white text-black font-semibold':'text-zinc-400 hover:text-white'}">
+                      ▶ Watching
+                    </button>
+                  </div>
+                </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${rows}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  ${filtered.length === 0 ? `
+                    <div class="p-8 text-center text-zinc-500 font-mono-tech text-xs col-span-2 italic">
+                      Zero titles in this section. Click &ldquo;+ New Title&rdquo; to add.
+                    </div>
+                  ` : filtered.map(m => `
+                    <div class="rounded-2xl bg-[#18181f] border border-white/[0.08] overflow-hidden shadow-lg flex flex-col justify-between group">
+                      <div class="p-4 space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                          <h4 class="text-sm font-bold text-white line-clamp-1">${m.title}</h4>
+                          <button onclick="deleteMovie('${m.id}')" class="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                        <div class="flex flex-wrap gap-1">
+                          <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-rose-500/15 text-rose-300 border border-rose-500/20 font-semibold">
+                            ${m.type}
+                          </span>
+                          <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-white/[0.04] text-zinc-400 border border-white/[0.06]">
+                            ${m.platform || 'Streaming'}
+                          </span>
+                        </div>
+                      </div>
+                      <div class="p-3 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono-tech">
+                        <button onclick="cycleMovieStatus('${m.id}')" class="text-zinc-400 hover:text-white transition">
+                          Status: <span class="text-white font-bold">${m.status}</span>
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Platforms -->
+            <div class="lg:col-span-3 space-y-4">
+              <div class="p-4 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-3">
+                <span class="text-[10px] font-mono-tech uppercase tracking-widest text-zinc-500 font-bold block">Platforms</span>
+                <div class="space-y-2">
+                  <div class="p-3 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between">
+                    <span class="text-xs font-bold text-rose-500">NETFLIX</span>
+                    <span class="text-xs font-mono-tech text-zinc-500">${state.movies.filter(m=>m.platform==='Netflix').length}</span>
+                  </div>
+                  <div class="p-3 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between">
+                    <span class="text-xs font-bold text-purple-400">HBO Max</span>
+                    <span class="text-xs font-mono-tech text-zinc-500">${state.movies.filter(m=>m.platform==='HBO Max').length}</span>
+                  </div>
+                  <div class="p-3 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between">
+                    <span class="text-xs font-bold text-blue-400">Disney+</span>
+                    <span class="text-xs font-mono-tech text-zinc-500">${state.movies.filter(m=>m.platform==='Disney+').length}</span>
+                  </div>
+                  <div class="p-3 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between">
+                    <span class="text-xs font-bold text-cyan-400">Prime Video</span>
+                    <span class="text-xs font-mono-tech text-zinc-500">${state.movies.filter(m=>m.platform==='Prime').length}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setMovieTab(t) {
+      state.ui.viewMode['movies_tab'] = t;
+      saveState();
+      renderActivePage();
+    }
+
+    function promptAddMovie(type) {
+      const title = prompt('Title of ' + type + ':');
+      if (!title || !title.trim()) return;
+      const plt = prompt('Platform (Netflix, HBO Max, Disney+, Prime):') || 'Netflix';
+      state.movies.unshift({
+        id: 'mv_' + Date.now(),
+        title: title.trim(),
+        type,
+        platform: plt,
+        status: 'Watching'
+      });
+      saveState();
+      renderActivePage();
+      showToast('Title added');
+    }
+
+    function cycleMovieStatus(id) {
+      const m = state.movies.find(x => x.id === id);
+      if (!m) return;
+      const order = ['Watching', 'Watched', 'Watchlist'];
+      m.status = order[(order.indexOf(m.status) + 1) % order.length];
+      saveState();
+      renderActivePage();
+    }
+
+    function deleteMovie(id) {
+      state.movies = state.movies.filter(x => x.id !== id);
+      saveState();
+      renderActivePage();
+    }
+
+    // -------------------------------------------------------------------------
+    // PAGE: SKILLS & ROADMAPS
+    // -------------------------------------------------------------------------
+    function renderSkillsPage() {
+      const mode = state.ui.viewMode['skills'] || 'gallery';
+
+      return `
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Skills & Certifications',
+            'CAREER ROADMAP • TECHNICAL CAPABILITIES • CREDENTIALS',
+            '💻',
+            'from-[#132238] via-[#101b2a] to-[#121216]',
+            '“An investment in knowledge pays the best interest.”'
+          )}
+
+          <div class="rounded-2xl bg-[#111116] border border-white/[0.08] p-5 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <div class="flex items-center gap-2">
+                <span class="text-base">🪪</span>
+                <h3 class="text-sm font-bold text-white tracking-wide">Roadmaps</h3>
+              </div>
+              <span class="text-xs font-mono-tech text-zinc-500">${state.skills.length} tracked</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+              <input id="in-skill-name" type="text" placeholder="+ Add a skill, credential, or roadmap..." onkeydown="if(event.key==='Enter') addSkill()" class="flex-1 bg-transparent px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none" />
+              <button onclick="addSkill()" class="px-4 py-1.5 rounded-lg bg-white text-black hover:bg-zinc-200 text-xs font-semibold font-mono-tech transition shrink-0">
+                New
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+              ${state.skills.length === 0 ? `
+                <div class="p-12 text-center text-zinc-500 font-mono-tech text-xs col-span-3 border border-dashed border-white/10 rounded-2xl italic">
+                  Zero skills planned. Use the field above to log credentials and roadmaps.
+                </div>
+              ` : state.skills.map(sk => `
+                <div class="p-5 rounded-2xl bg-[#14141a] border border-white/[0.08] hover:border-white/[0.18] transition shadow-md flex flex-col justify-between space-y-4 group">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-blue-500/10 text-blue-300 border border-blue-500/20">Skill</span>
+                      <button onclick="deleteSkill('${sk.id}')" class="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                    <h4 class="text-base font-semibold text-white mt-3">${sk.name}</h4>
+                    <div class="mt-3 space-y-1.5">
+                      <div class="flex items-center justify-between text-xs font-mono-tech text-zinc-400">
+                        <span>Mastery</span>
+                        <span>${sk.progress || 0}%</span>
+                      </div>
+                      <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                        <div class="h-full bg-blue-400 transition-all" style="width: ${sk.progress || 0}%"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-white/[0.06] flex items-center justify-end gap-1.5 text-xs font-mono-tech">
+                    <button onclick="stepSkill('${sk.id}', -10)" class="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-zinc-300">-10%</button>
+                    <button onclick="stepSkill('${sk.id}', 10)" class="px-2.5 py-1 rounded bg-white text-black font-semibold hover:bg-zinc-200">+10%</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
         </div>
       `;
     }
 
     function addSkill() {
-      const name = document.getElementById('in-skill-name')?.value.trim();
+      const input = document.getElementById('in-skill-name');
+      const name = input?.value.trim();
       if (!name) return;
-      state.skills.unshift({ id: 'sk_' + Date.now(), name, progress: 0 });
+      state.skills.unshift({
+        id: 'sk_' + Date.now(),
+        name,
+        progress: 0
+      });
       saveState();
       renderActivePage();
       showToast('Skill added');
     }
+
     function stepSkill(id, delta) {
       const sk = state.skills.find(x => x.id === id);
-      if (sk) {
-        sk.progress = Math.min(100, Math.max(0, (Number(sk.progress) || 0) + delta));
-        saveState();
-        renderActivePage();
-      }
+      if (!sk) return;
+      sk.progress = Math.min(100, Math.max(0, (Number(sk.progress) || 0) + delta));
+      saveState();
+      renderActivePage();
     }
+
     function deleteSkill(id) {
-      state.skills = state.skills.filter(sk => sk.id !== id);
+      state.skills = state.skills.filter(x => x.id !== id);
       saveState();
       renderActivePage();
     }
 
     // -------------------------------------------------------------------------
-    // PAGE: WISHLIST
+    // PAGE: BOOKSHELF
     // -------------------------------------------------------------------------
-    function renderWishlistPage() {
-      const totalCost = state.wishlist.reduce((a, w) => a + (Number(w.price) || 0), 0);
-      const rows = state.wishlist.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech col-span-3">Wishlist is clean. Add hardware &amp; tools below.</div>`
-        : state.wishlist.map(w => `
-            <div class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4">
-              <div>
-                <div class="flex items-start justify-between gap-3">
-                  <h3 class="text-base font-semibold text-white">${w.name}</h3>
-                  <button onclick="deleteWish('${w.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
-                </div>
-                <div class="mt-4 text-sm font-mono-tech font-bold text-white">${formatCurrency(w.price)}</div>
-              </div>
-            </div>
-          `).join('');
-
+    function renderBooksPage() {
       return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Wishlist &amp; Hardware</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Intentional Upgrades &amp; Tools (${currentCurrency})</p>
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Reading List & Bookshelf',
+            'LITERARY ARCHIVE • READING TRACKER • HIGHLIGHTS',
+            '📖',
+            'from-[#241c19] via-[#1c1613] to-[#121215]',
+            '“A reader lives a thousand lives before he dies.”'
+          )}
+
+          <div class="rounded-2xl bg-[#111116] border border-white/[0.08] p-5 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <h3 class="text-sm font-bold text-white tracking-wide">Books</h3>
+              <span class="text-xs font-mono-tech text-zinc-500">${state.books.length} titles</span>
             </div>
-            <div class="text-sm font-mono-tech font-bold text-white px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08]">
-              Total: ${formatCurrency(totalCost)}
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+              <input id="in-book-title" type="text" placeholder="+ Add a book title..." onkeydown="if(event.key==='Enter') addBook()" class="flex-1 bg-transparent px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none" />
+              <input id="in-book-pages" type="number" placeholder="Total pages" value="300" class="w-28 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none" />
+              <button onclick="addBook()" class="px-4 py-1.5 rounded-lg bg-white text-black hover:bg-zinc-200 text-xs font-semibold font-mono-tech transition shrink-0">
+                New
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+              ${state.books.length === 0 ? `
+                <div class="p-12 text-center text-zinc-500 font-mono-tech text-xs col-span-3 border border-dashed border-white/10 rounded-2xl italic">
+                  No books logged. Use the field above to add your current read.
+                </div>
+              ` : state.books.map(b => {
+                const pct = Math.min(100, Math.round(((b.page || 0) / Math.max(1, b.total || 300)) * 100));
+                return `
+                  <div class="p-5 rounded-2xl bg-[#14141a] border border-white/[0.08] hover:border-white/[0.18] transition shadow-md flex flex-col justify-between space-y-4 group">
+                    <div>
+                      <div class="flex items-start justify-between gap-2">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech bg-amber-500/10 text-amber-300 border border-amber-500/20">${b.status || 'Reading'}</span>
+                        <button onclick="deleteBook('${b.id}')" class="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                      <h4 class="text-base font-semibold text-white mt-3">${b.title}</h4>
+                      <div class="mt-3 space-y-1.5">
+                        <div class="flex items-center justify-between text-xs font-mono-tech text-zinc-400">
+                          <span>Progress</span>
+                          <span>${b.page || 0} / ${b.total || 300} p. (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                          <div class="h-full bg-amber-400 transition-all" style="width: ${pct}%"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="pt-3 border-t border-white/[0.06] flex items-center justify-end gap-1.5 text-xs font-mono-tech">
+                      <button onclick="stepBook('${b.id}', -25)" class="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-zinc-300">-25p</button>
+                      <button onclick="stepBook('${b.id}', 25)" class="px-2.5 py-1 rounded bg-white text-black font-semibold hover:bg-zinc-200">+25p</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
-
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-wish-name" type="text" placeholder="Item name..." onkeydown="if(event.key==='Enter') addWish()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <input id="in-wish-price" type="number" step="any" placeholder="Price" value="100" class="w-28 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <button onclick="addWish()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Wish</span>
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${rows}</div>
         </div>
       `;
     }
 
-    function addWish() {
-      const name = document.getElementById('in-wish-name')?.value.trim();
-      if (!name) return;
-      state.wishlist.unshift({
-        id: 'wl_' + Date.now(),
-        name,
-        price: Number(document.getElementById('in-wish-price')?.value) || 0
+    function addBook() {
+      const input = document.getElementById('in-book-title');
+      const pagesInput = document.getElementById('in-book-pages');
+      const title = input?.value.trim();
+      if (!title) return;
+      state.books.unshift({
+        id: 'bk_' + Date.now(),
+        title,
+        page: 0,
+        total: Math.max(1, Number(pagesInput?.value) || 300),
+        status: 'Reading'
       });
       saveState();
       renderActivePage();
-      showToast('Wish added');
+      showToast('Book added');
     }
+
+    function stepBook(id, delta) {
+      const b = state.books.find(x => x.id === id);
+      if (!b) return;
+      b.page = Math.min(b.total || 300, Math.max(0, (Number(b.page) || 0) + delta));
+      if (b.page >= (b.total || 300)) b.status = 'Completed';
+      saveState();
+      renderActivePage();
+    }
+
+    function deleteBook(id) {
+      state.books = state.books.filter(x => x.id !== id);
+      saveState();
+      renderActivePage();
+    }
+
+    // -------------------------------------------------------------------------
+    // PAGE: GYM & WORKOUT
+    // -------------------------------------------------------------------------
+    function renderGymPage() {
+      const splits = ['Push', 'Pull', 'Legs', 'Core & Cardio'];
+      const activeSplit = state.gym.splitName || 'Push';
+      const curWeight = state.gym.currentWeight || 75.0;
+      const tarWeight = state.gym.targetWeight || 75.0;
+      const weightDiff = Math.abs(tarWeight - curWeight);
+
+      return `
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Workout & Fitness Tracker',
+            'Hypertrophy splits, progression tracking & bodyweight cadence',
+            '🏋️‍♂️',
+            'from-[#2e1919] via-[#1c1417] to-[#121215]',
+            '“Consistency beats intensity. Every rep compounds over time.”'
+          )}
+
+          <!-- Bodyweight Tracker -->
+          <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-4 shadow-xl">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Bodyweight Goal Progression</h3>
+                <p class="text-xs font-mono-tech text-zinc-400 mt-0.5">Current: ${curWeight.toFixed(1)} kg → Goal: ${tarWeight.toFixed(1)} kg</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-mono-tech">
+                <button onclick="adjustWeight(-0.5)" class="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-white">-0.5kg</button>
+                <button onclick="adjustWeight(0.5)" class="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-white">+0.5kg</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Splits & Exercises -->
+          <div class="rounded-2xl bg-[#111116] border border-white/[0.08] p-5 space-y-4 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+              <div class="flex items-center gap-1.5">
+                ${splits.map(s => `
+                  <button onclick="setGymSplit('${s}')" class="px-3 py-1.5 rounded-xl text-xs font-mono-tech transition ${activeSplit===s?'bg-white text-black font-semibold':'text-zinc-400 hover:text-white bg-white/[0.03]'}">
+                    ${s}
+                  </button>
+                `).join('')}
+              </div>
+              <button onclick="promptAddExercise('${activeSplit}')" class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs font-mono-tech transition hover:bg-zinc-200">
+                + Add Exercise
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              ${(state.gym.exercises || []).filter(e => (e.split || 'Push') === activeSplit).length === 0 ? `
+                <div class="p-12 text-center text-zinc-500 font-mono-tech text-xs border border-dashed border-white/10 rounded-2xl italic">
+                  No exercises logged for ${activeSplit} yet. Click &ldquo;+ Add Exercise&rdquo; above.
+                </div>
+              ` : (state.gym.exercises || []).filter(e => (e.split || 'Push') === activeSplit).map(ex => `
+                <div class="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between group">
+                  <span class="text-sm font-semibold text-white">${ex.name}</span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs font-mono-tech text-zinc-400">3 sets x 10 reps</span>
+                    <button onclick="deleteExercise('${ex.id}')" class="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setGymSplit(s) {
+      state.gym.splitName = s;
+      saveState();
+      renderActivePage();
+    }
+
+    function adjustWeight(delta) {
+      state.gym.currentWeight = Math.max(30, (state.gym.currentWeight || 75.0) + delta);
+      saveState();
+      renderActivePage();
+    }
+
+    function promptAddExercise(split) {
+      const name = prompt('Exercise name for ' + split + ':');
+      if (!name || !name.trim()) return;
+      if (!state.gym.exercises) state.gym.exercises = [];
+      state.gym.exercises.push({
+        id: 'ex_' + Date.now(),
+        name: name.trim(),
+        split
+      });
+      saveState();
+      renderActivePage();
+      showToast('Exercise added');
+    }
+
+    function deleteExercise(id) {
+      state.gym.exercises = (state.gym.exercises || []).filter(e => e.id !== id);
+      saveState();
+      renderActivePage();
+    }
+
+    // -------------------------------------------------------------------------
+    // PAGE: MEALS, WISHLIST, GOALS, PLANS, IDEAS, POMODORO
+    // -------------------------------------------------------------------------
+    function renderMealsPage() {
+      return `
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Meal Planner & Fuel',
+            'Nutritional cadence, caloric targets & macro breakdown',
+            '🥗',
+            'from-[#162e20] via-[#122419] to-[#111116]',
+            '“Food is fuel. Optimize your energy, optimize your life.”'
+          )}
+          <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <h3 class="text-sm font-bold text-white">Daily Meals</h3>
+              <button onclick="promptAddMeal()" class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs font-mono-tech transition hover:bg-zinc-200">+ Add Meal</button>
+            </div>
+            <div class="space-y-2">
+              ${state.meals.length === 0 ? `
+                <div class="p-8 text-center text-zinc-500 font-mono-tech text-xs italic">No meals logged today.</div>
+              ` : state.meals.map(m => `
+                <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-center justify-between">
+                  <div>
+                    <span class="text-xs font-bold text-white">${m.name}</span>
+                    <span class="text-[10px] font-mono-tech text-zinc-500 ml-2">(${m.slot || 'Meal'})</span>
+                  </div>
+                  <button onclick="deleteMeal('${m.id}')" class="text-zinc-500 hover:text-rose-400 p-1">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function promptAddMeal() {
+      const name = prompt('Meal title:');
+      if (!name || !name.trim()) return;
+      state.meals.push({
+        id: 'ml_' + Date.now(),
+        name: name.trim(),
+        slot: 'Breakfast'
+      });
+      saveState();
+      renderActivePage();
+    }
+
+    function deleteMeal(id) {
+      state.meals = state.meals.filter(m => m.id !== id);
+      saveState();
+      renderActivePage();
+    }
+
+    function renderWishlistPage() {
+      return `
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Wishlist & Purchases',
+            'Curated personal inventory, gear upgrades & deliberate acquisition',
+            '✨',
+            'from-[#2a1d2e] via-[#1e1524] to-[#111116]',
+            '“Buy nice, or buy twice.”'
+          )}
+          <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <h3 class="text-sm font-bold text-white">Desired Items</h3>
+              <button onclick="promptAddWish()" class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs font-mono-tech transition hover:bg-zinc-200">+ Add Wish</button>
+            </div>
+            <div class="space-y-2">
+              ${state.wishlist.length === 0 ? `
+                <div class="p-8 text-center text-zinc-500 font-mono-tech text-xs italic">Wishlist is empty.</div>
+              ` : state.wishlist.map(w => `
+                <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-center justify-between">
+                  <span class="text-xs font-bold text-white">${w.name}</span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs font-mono-tech text-zinc-300">${formatCurrency(w.price || 0)}</span>
+                    <button onclick="deleteWish('${w.id}')" class="text-zinc-500 hover:text-rose-400 p-1">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function promptAddWish() {
+      const name = prompt('Product or item title:');
+      if (!name || !name.trim()) return;
+      const priceStr = prompt('Price:') || '0';
+      state.wishlist.push({
+        id: 'wl_' + Date.now(),
+        name: name.trim(),
+        price: parseFloat(priceStr) || 0
+      });
+      saveState();
+      renderActivePage();
+    }
+
     function deleteWish(id) {
       state.wishlist = state.wishlist.filter(w => w.id !== id);
       saveState();
       renderActivePage();
     }
 
-    // -------------------------------------------------------------------------
-    // PAGE: GOALS, PLANS, IDEAS
-    // -------------------------------------------------------------------------
     function renderGoalsPage() {
-      const rows = state.goals.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech col-span-3">No targets set. Define monthly goals below.</div>`
-        : state.goals.map(g => `
-            <div class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4">
-              <div>
-                <div class="flex items-start justify-between gap-3">
-                  <h3 class="text-base font-semibold text-white">${g.title}</h3>
-                  <button onclick="deleteGoal('${g.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
-                </div>
-                <div class="mt-4 flex items-center justify-between text-xs font-mono-tech text-zinc-400">
-                  <span>Target: ${g.target}</span>
-                  <span class="font-bold text-white">${g.current} done</span>
-                </div>
-              </div>
-              <div class="pt-3 border-t border-white/[0.04] flex items-center justify-end gap-1.5 font-mono-tech text-xs">
-                <button onclick="stepGoal('${g.id}', -1)" class="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300">-1</button>
-                <button onclick="stepGoal('${g.id}', 1)" class="px-2.5 py-1 rounded bg-white/[0.08] hover:bg-white text-zinc-300 hover:text-black font-semibold">+1</button>
-              </div>
-            </div>
-          `).join('');
-
       return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Monthly Goals</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Target Outcomes &amp; Benchmarks</p>
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Monthly Goals',
+            'Targets, milestones & quantitative metrics',
+            '🎯',
+            'from-[#162238] via-[#111926] to-[#111116]',
+            '“Set a goal that makes you want to jump out of bed in the morning.”'
+          )}
+          <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <h3 class="text-sm font-bold text-white">Goals</h3>
+              <button onclick="promptAddGoal()" class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs font-mono-tech transition hover:bg-zinc-200">+ Add Goal</button>
             </div>
-            <div class="text-xs font-mono-tech px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300">${state.goals.length} goals</div>
+            <div class="space-y-2">
+              ${state.goals.length === 0 ? `
+                <div class="p-8 text-center text-zinc-500 font-mono-tech text-xs italic">No monthly goals logged.</div>
+              ` : state.goals.map(g => `
+                <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-center justify-between">
+                  <span class="text-xs font-bold text-white">${g.title}</span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs font-mono-tech text-zinc-400">${g.current || 0} / ${g.target || 10}</span>
+                    <button onclick="deleteGoal('${g.id}')" class="text-zinc-500 hover:text-rose-400 p-1">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-goal-title" type="text" placeholder="Goal title..." onkeydown="if(event.key==='Enter') addGoal()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <input id="in-goal-target" type="number" placeholder="Target number" value="10" class="w-32 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <button onclick="addGoal()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Goal</span>
-            </button>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${rows}</div>
         </div>
       `;
     }
-    function addGoal() {
-      const title = document.getElementById('in-goal-title')?.value.trim();
-      if (!title) return;
-      state.goals.unshift({ id: 'gl_' + Date.now(), title, current: 0, target: Number(document.getElementById('in-goal-target')?.value) || 10 });
+
+    function promptAddGoal() {
+      const title = prompt('Goal or milestone title:');
+      if (!title || !title.trim()) return;
+      const targetStr = prompt('Target count:') || '10';
+      state.goals.push({
+        id: 'gl_' + Date.now(),
+        title: title.trim(),
+        current: 0,
+        target: parseInt(targetStr) || 10
+      });
       saveState();
       renderActivePage();
-      showToast('Goal added');
     }
-    function stepGoal(id, delta) {
-      const g = state.goals.find(x => x.id === id);
-      if (g) { g.current = Math.max(0, (Number(g.current) || 0) + delta); saveState(); renderActivePage(); }
-    }
+
     function deleteGoal(id) {
       state.goals = state.goals.filter(g => g.id !== id);
       saveState();
@@ -1578,57 +2254,53 @@
     }
 
     function renderPlansPage() {
-      const rows = state.plans.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech col-span-3">No plans recorded. Define future horizons below.</div>`
-        : state.plans.map(p => `
-            <div class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4">
-              <div>
-                <div class="flex items-start justify-between gap-3">
-                  <div>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">${p.horizon}</span>
-                    <h3 class="text-base font-semibold text-white mt-1.5">${p.title}</h3>
-                  </div>
-                  <button onclick="deletePlan('${p.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          `).join('');
-
       return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Future Plans &amp; Horizons</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Multi-Year Trajectories</p>
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Future Plans & Trajectory',
+            'Long-term strategy, multi-year horizons & life milestones',
+            '🧭',
+            'from-[#242219] via-[#1a1913] to-[#111116]',
+            '“Plans are nothing; planning is everything.”'
+          )}
+          <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <h3 class="text-sm font-bold text-white">Strategic Plans</h3>
+              <button onclick="promptAddPlan()" class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs font-mono-tech transition hover:bg-zinc-200">+ Add Plan</button>
             </div>
-            <div class="text-xs font-mono-tech px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300">${state.plans.length} plans</div>
+            <div class="space-y-2">
+              ${state.plans.length === 0 ? `
+                <div class="p-8 text-center text-zinc-500 font-mono-tech text-xs italic">No plans logged.</div>
+              ` : state.plans.map(p => `
+                <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-center justify-between">
+                  <span class="text-xs font-bold text-white">${p.title}</span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs font-mono-tech text-zinc-400">${p.horizon || 'Future'}</span>
+                    <button onclick="deletePlan('${p.id}')" class="text-zinc-500 hover:text-rose-400 p-1">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-plan-title" type="text" placeholder="Vision headline..." onkeydown="if(event.key==='Enter') addPlan()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <select id="in-plan-horizon" class="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none">
-              <option value="6 Months">6 Months</option>
-              <option value="1-2 Years">1-2 Years</option>
-              <option value="3-5 Years">3-5 Years</option>
-            </select>
-            <button onclick="addPlan()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Plan</span>
-            </button>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${rows}</div>
         </div>
       `;
     }
-    function addPlan() {
-      const title = document.getElementById('in-plan-title')?.value.trim();
-      if (!title) return;
-      state.plans.unshift({ id: 'pl_' + Date.now(), title, horizon: document.getElementById('in-plan-horizon')?.value || '6 Months' });
+
+    function promptAddPlan() {
+      const title = prompt('Vision or strategic initiative:');
+      if (!title || !title.trim()) return;
+      const horizon = prompt('Horizon (1 Year, 3 Years, 5 Years):') || '1 Year';
+      state.plans.push({
+        id: 'pl_' + Date.now(),
+        title: title.trim(),
+        horizon
+      });
       saveState();
       renderActivePage();
-      showToast('Plan added');
     }
+
     function deletePlan(id) {
       state.plans = state.plans.filter(p => p.id !== id);
       saveState();
@@ -1636,49 +2308,128 @@
     }
 
     function renderIdeasPage() {
-      const rows = state.ideas.length === 0
-        ? `<div class="p-16 text-center text-zinc-500 border border-dashed border-white/10 rounded-2xl text-xs font-mono-tech col-span-3">Ideas vault is empty. Store product concepts below.</div>`
-        : state.ideas.map(i => `
-            <div class="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4">
-              <div class="flex items-start justify-between gap-3">
-                <h3 class="text-base font-semibold text-white">${i.title}</h3>
-                <button onclick="deleteIdea('${i.id}')" class="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
-              </div>
-            </div>
-          `).join('');
-
       return `
-        <div class="max-w-7xl mx-auto space-y-8">
-          <div class="border-b border-white/[0.08] pb-6 flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Ideas Vault</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Sparks, Blueprints &amp; Epiphanies</p>
+        <div class="max-w-7xl mx-auto space-y-6">
+          ${renderPageCover(
+            'Ideas Vault & Concepts',
+            'Intellectual incubator, hypotheses & creative brainstorms',
+            '💡',
+            'from-[#241928] via-[#1a131e] to-[#111116]',
+            '“An idea that is developed and put into action is more important than an idea that exists only as an idea.”'
+          )}
+          <div class="p-5 rounded-2xl bg-[#111116] border border-white/[0.08] space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <h3 class="text-sm font-bold text-white">Concepts</h3>
+              <button onclick="promptAddIdea()" class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs font-mono-tech transition hover:bg-zinc-200">+ Add Idea</button>
             </div>
-            <div class="text-xs font-mono-tech px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300">${state.ideas.length} ideas</div>
+            <div class="space-y-2">
+              ${state.ideas.length === 0 ? `
+                <div class="p-8 text-center text-zinc-500 font-mono-tech text-xs italic">Ideas vault is empty.</div>
+              ` : state.ideas.map(i => `
+                <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-center justify-between">
+                  <span class="text-xs font-bold text-white">${i.title}</span>
+                  <button onclick="deleteIdea('${i.id}')" class="text-zinc-500 hover:text-rose-400 p-1">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
           </div>
-          <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap gap-3">
-            <input id="in-idea-title" type="text" placeholder="Idea headline..." onkeydown="if(event.key==='Enter') addIdea()" class="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none" />
-            <button onclick="addIdea()" class="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Save Idea</span>
-            </button>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${rows}</div>
         </div>
       `;
     }
-    function addIdea() {
-      const title = document.getElementById('in-idea-title')?.value.trim();
-      if (!title) return;
-      state.ideas.unshift({ id: 'id_' + Date.now(), title });
+
+    function promptAddIdea() {
+      const title = prompt('Concept or project headline:');
+      if (!title || !title.trim()) return;
+      state.ideas.push({
+        id: 'id_' + Date.now(),
+        title: title.trim()
+      });
       saveState();
       renderActivePage();
-      showToast('Idea saved');
     }
+
     function deleteIdea(id) {
       state.ideas = state.ideas.filter(i => i.id !== id);
+      saveState();
+      renderActivePage();
+    }
+
+    function renderPomodoroPage() {
+      const s = state.pomodoro.seconds || 25 * 60;
+      const m = Math.floor(s / 60).toString().padStart(2, '0');
+      const sec = (s % 60).toString().padStart(2, '0');
+
+      return `
+        <div class="max-w-xl mx-auto space-y-8 text-center pt-8">
+          ${renderPageCover(
+            'Deep Work Focus',
+            'Pomodoro timer, flow state & cognitive intensity',
+            '🍅',
+            'from-[#381818] via-[#241212] to-[#111116]',
+            '“Focus is a muscle. Train it with deep work sprints.”'
+          )}
+          <div class="p-8 rounded-3xl bg-[#111116] border border-white/[0.08] shadow-2xl space-y-6">
+            <div class="text-6xl font-mono-tech font-extrabold text-white tracking-widest">
+              ${m}:${sec}
+            </div>
+            <div class="flex items-center justify-center gap-3">
+              <button onclick="togglePomodoro()" class="px-6 py-2.5 rounded-xl ${state.pomodoro.running ? 'bg-amber-400 text-black' : 'bg-white text-black'} font-bold text-xs font-mono-tech shadow-lg hover:opacity-90 transition">
+                ${state.pomodoro.running ? 'Pause' : 'Start Focus'}
+              </button>
+              <button onclick="resetPomodoro()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white font-mono-tech text-xs transition">
+                Reset
+              </button>
+            </div>
+            <div class="text-xs font-mono-tech text-zinc-500">
+              ${state.pomodoro.sessions || 0} completed sessions today
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function togglePomodoro() {
+      state.pomodoro.running = !state.pomodoro.running;
+      if (state.pomodoro.running) {
+        if (!pomoInterval) {
+          pomoInterval = setInterval(() => {
+            if (state.pomodoro.seconds > 0) {
+              state.pomodoro.seconds--;
+              const m = Math.floor(state.pomodoro.seconds / 60).toString().padStart(2, '0');
+              const s = (state.pomodoro.seconds % 60).toString().padStart(2, '0');
+              const el = document.querySelector('.text-6xl');
+              if (el) el.textContent = `${m}:${s}`;
+            } else {
+              clearInterval(pomoInterval);
+              pomoInterval = null;
+              state.pomodoro.running = false;
+              state.pomodoro.sessions = (state.pomodoro.sessions || 0) + 1;
+              state.pomodoro.seconds = 25 * 60;
+              saveState();
+              renderActivePage();
+              showToast('Session finished!');
+            }
+          }, 1000);
+        }
+      } else {
+        if (pomoInterval) {
+          clearInterval(pomoInterval);
+          pomoInterval = null;
+        }
+      }
+      saveState();
+      renderActivePage();
+    }
+
+    function resetPomodoro() {
+      if (pomoInterval) {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+      }
+      state.pomodoro.running = false;
+      state.pomodoro.seconds = 25 * 60;
       saveState();
       renderActivePage();
     }
@@ -1731,10 +2482,7 @@
       }
     }
 
-    // -------------------------------------------------------------------------
-    // LANDING PIXEL GRID CANVAS
-    // -------------------------------------------------------------------------
-    function initPixelGridLanding() {
+function initPixelGridLanding() {
       const canvas = document.getElementById('pixel-grid-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
