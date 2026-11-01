@@ -60,8 +60,8 @@ const DEFAULT_SKILLS: SkillItem[] = [
     id: 's4',
     name: 'Relational Database Design & SQL Optimization',
     type: 'Course',
-    provider: 'CS Curriculum (BDD)',
-    targetDate: 'June 2026',
+    provider: 'Computer Science & Systems',
+    targetDate: 'Q2 2026',
     progressPct: 100,
     status: 'Completed',
   },
@@ -132,12 +132,12 @@ export default function SkillsCertificationsPage() {
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
       {/* Notion Cover Banner */}
       <PageCover
-        title="Skills & Certifications — Été 2026"
-        subtitle="CAREER ROADMAP • SYSTEM CERTIFICATIONS • CS MASTERY"
+        title="Skills & Certifications"
+        subtitle="CAREER ROADMAP • TECHNICAL CAPABILITIES • CREDENTIALS"
         icon="💻"
         coverGradient="from-[#132238] via-[#101b2a] to-[#121216]"
         coverImage="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=1600&auto=format&fit=crop"
-        quote="“L’investissement dans la connaissance paie toujours les meilleurs intérêts.”"
+        quote="“An investment in knowledge pays the best interest.”"
       />
 
       {/* Top Action Bar & Filter Switcher */}

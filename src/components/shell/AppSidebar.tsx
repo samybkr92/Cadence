@@ -37,40 +37,40 @@ const NAV_GROUPS = [
   {
     title: 'FAVOURITES',
     items: [
-      { name: 'SAMY (;', href: '/app', icon: LayoutDashboard },
+      { name: 'Dashboard', href: '/app', icon: LayoutDashboard },
     ],
   },
   {
     title: 'ACADEMIC & SCHEDULE',
     items: [
-      { name: 'my school dashboard', href: '/app/todos', icon: CheckSquare },
-      { name: 'Schedule & Study Tracker', href: '/app/study', icon: GraduationCap },
+      { name: 'Tasks & To-Do', href: '/app/todos', icon: CheckSquare },
+      { name: 'Schedule & Study', href: '/app/study', icon: GraduationCap },
       { name: 'Habit Tracker', href: '/app/habits', icon: CalendarCheck },
     ],
   },
   {
-    title: 'HEALTH & FUEL (59kg -> 70kg)',
+    title: 'HEALTH & FITNESS',
     items: [
-      { name: 'Programme Gym — Hypertrophie', href: '/app/gym', icon: Dumbbell },
-      { name: 'Meal Planner — 59kg -> 70kg', href: '/app/meals', icon: Utensils },
-      { name: 'grocerries', href: '/app/groceries', icon: ShoppingCart },
+      { name: 'Workout Tracker', href: '/app/gym', icon: Dumbbell },
+      { name: 'Meal Planner', href: '/app/meals', icon: Utensils },
+      { name: 'Groceries', href: '/app/groceries', icon: ShoppingCart },
     ],
   },
   {
-    title: 'KNOWLEDGE & ROADMAP',
+    title: 'KNOWLEDGE & SKILLS',
     items: [
       { name: 'Skills & Certifications', href: '/app/skills', icon: Cpu },
-      { name: 'Livres — Liste de Lecture', href: '/app/books', icon: BookOpen },
+      { name: 'Reading List', href: '/app/books', icon: BookOpen },
       { name: 'Ideas & Notes', href: '/app/ideas', icon: Lightbulb },
     ],
   },
   {
-    title: 'FINANCE & LIFESTYLE',
+    title: 'FINANCE & GOALS',
     items: [
-      { name: 'Budget & Finance PRO', href: '/app/budget', icon: Wallet },
+      { name: 'Budget & Finance', href: '/app/budget', icon: Wallet },
       { name: 'Wishlist', href: '/app/wishlist', icon: Sparkles },
-      { name: 'Movie & TV Show', href: '/app/movies', icon: Film },
-      { name: 'Month goals', href: '/app/goals', icon: Target },
+      { name: 'Movies & Watchlist', href: '/app/movies', icon: Film },
+      { name: 'Monthly Goals', href: '/app/goals', icon: Target },
     ],
   },
 ];

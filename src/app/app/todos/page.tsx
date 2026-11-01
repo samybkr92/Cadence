@@ -33,11 +33,10 @@ interface TodoItem {
 }
 
 const DEFAULT_TODOS: TodoItem[] = [
-  { id: 't1', title: 'french test prep', tag: 'To do', dueDate: 'January 16, 2026', completed: false },
-  { id: 't2', title: 'Rooms by Charlotte Mew Commentary', tag: 'To do', dueDate: 'February 1, 2026 11:59 PM', completed: false },
-  { id: 't3', title: 'Algebra Worksheet', tag: 'In progress', dueDate: 'January 27, 2026 11:59 PM', completed: false },
-  { id: 't4', title: 'Read pollination chapter', tag: 'Done', dueDate: 'January 7, 2026 11:59 PM', completed: true },
-  { id: 't5', title: 'Systèmes d’Exploitation (SE) TP rapport', tag: 'In progress', dueDate: 'November 8, 2026', completed: false },
+  { id: 't1', title: 'Prepare project presentation & slides', tag: 'To do', dueDate: 'Friday, 5:00 PM', completed: false },
+  { id: 't2', title: 'Research system architecture documentation', tag: 'In progress', dueDate: 'Thursday, 11:59 PM', completed: false },
+  { id: 't3', title: 'Review weekly goals & action items', tag: 'Done', dueDate: 'Completed', completed: true },
+  { id: 't4', title: 'Complete continuous learning module', tag: 'To do', dueDate: 'Sunday', completed: false },
 ];
 
 function normalizeTodo(raw: any): TodoItem {
@@ -49,14 +48,14 @@ function normalizeTodo(raw: any): TodoItem {
     id: raw.id || `todo_${Date.now()}`,
     title: raw.title || 'Untitled task',
     tag,
-    dueDate: raw.dueDate || 'January 16, 2026',
+    dueDate: raw.dueDate || 'This week',
     notes: raw.notes || '',
     completed: tag === 'Done' || Boolean(raw.completed),
     createdAt: raw.createdAt,
   };
 }
 
-export default function TodosSchoolDashboardPage() {
+export default function TodosDashboardPage() {
   const { items: todos, loading, addItem, deleteItem, updateItem } = useCadenceModule<TodoItem>(
     'todos',
     normalizeTodo,
@@ -64,10 +63,10 @@ export default function TodosSchoolDashboardPage() {
   );
 
   const [viewMode, setViewMode] = useState<'table' | 'board'>('table');
-  const [quickNote, setQuickNote] = useState<string>('Revise BDD & SE chapters before Thursday TP session.\nCheck test schedule for PAFA.');
+  const [quickNote, setQuickNote] = useState<string>('Focus on high-priority milestones and deadlines for this week.\nTrack daily progress and review completed items.');
   const [newTitle, setNewTitle] = useState<string>('');
   const [newTag, setNewTag] = useState<'To do' | 'In progress' | 'Done'>('To do');
-  const [newDueDate, setNewDueDate] = useState<string>('January 16, 2026');
+  const [newDueDate, setNewDueDate] = useState<string>('This week');
 
   // Load quick note from localStorage
   useEffect(() => {
@@ -121,7 +120,8 @@ export default function TodosSchoolDashboardPage() {
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Notion Cover Banner */}
       <PageCover
-        title="my school dashboard"
+        title="Tasks & Project Dashboard"
+        subtitle="SPRINT GOALS • ACTION ITEMS • STATUS BOARD"
         icon="💡"
         coverGradient="from-[#2e2620] via-[#241c19] to-[#141215]"
         coverImage="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1600&auto=format&fit=crop"

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
 
-// The 8 Core Habits from Samy's Notion setup
+// 8 Core Daily Habit Templates
 const CORE_HABITS = [
   { id: 'sleep', name: 'Sleep 7-8 hours', icon: '🛏️', short: 'Sleep' },
   { id: 'food', name: 'Eat healthy meals', icon: '🍽️', short: 'Diet' },

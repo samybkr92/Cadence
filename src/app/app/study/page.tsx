@@ -15,14 +15,14 @@ import {
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
 
-// Default University Timetable from Samy's exact schedule
-const DAYS_OF_WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'] as const;
+// Universal Weekly Academic Timetable
+const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const;
 const TIME_SLOTS = [
-  '8h30—10h00',
-  '10h10—11h40',
-  '11h45—13h15',
-  '13h20—14h50',
-  '15h00—16h30',
+  '08:30—10:00',
+  '10:15—11:45',
+  '12:00—13:30',
+  '14:00—15:30',
+  '15:45—17:15',
 ] as const;
 
 interface TimetableCell {
@@ -31,44 +31,44 @@ interface TimetableCell {
 }
 
 const DEFAULT_SCHEDULE: Record<string, Record<string, TimetableCell>> = {
-  Sunday: {
-    '8h30—10h00': { code: 'Cours BDD/', color: 'bg-blue-600/30 text-blue-200 border-blue-500/40' },
-    '10h10—11h40': { code: 'TP BDD, SM3', color: 'bg-indigo-600/30 text-indigo-200 border-indigo-500/40' },
-    '11h45—13h15': { code: 'TD PAFA, S3', color: 'bg-pink-600/30 text-pink-200 border-pink-500/40' },
-    '13h20—14h50': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-    '15h00—16h30': { code: 'TD THL, S2', color: 'bg-amber-900/30 text-amber-200 border-amber-800/40' },
-  },
   Monday: {
-    '8h30—10h00': { code: 'Cours RX/', color: 'bg-amber-900/30 text-amber-200 border-amber-800/40' },
-    '10h10—11h40': { code: 'Cours GL', color: 'bg-emerald-600/30 text-emerald-200 border-emerald-500/40' },
-    '11h45—13h15': { code: 'TP RX, SM6', color: 'bg-purple-600/30 text-purple-200 border-purple-500/40' },
-    '13h20—14h50': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-    '15h00—16h30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
+    '08:30—10:00': { code: 'Database Systems (Lecture)', color: 'bg-blue-600/30 text-blue-200 border-blue-500/40' },
+    '10:15—11:45': { code: 'Database Lab (Lab 2)', color: 'bg-indigo-600/30 text-indigo-200 border-indigo-500/40' },
+    '12:00—13:30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
+    '14:00—15:30': { code: 'Data Structures (Lecture)', color: 'bg-emerald-600/30 text-emerald-200 border-emerald-500/40' },
+    '15:45—17:15': { code: 'Algorithms Workshop', color: 'bg-emerald-700/30 text-emerald-200 border-emerald-600/40' },
   },
   Tuesday: {
-    '8h30—10h00': { code: 'Cours SE/', color: 'bg-purple-900/30 text-purple-200 border-purple-700/40' },
-    '10h10—11h40': { code: 'TD GL, S3', color: 'bg-emerald-600/30 text-emerald-200 border-emerald-500/40' },
-    '11h45—13h15': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-    '13h20—14h50': { code: 'TD BDD, S2', color: 'bg-blue-600/30 text-blue-200 border-blue-500/40' },
-    '15h00—16h30': { code: 'TD RO, S3', color: 'bg-amber-700/30 text-amber-200 border-amber-600/40' },
+    '08:30—10:00': { code: 'Operating Systems (Lecture)', color: 'bg-purple-900/30 text-purple-200 border-purple-700/40' },
+    '10:15—11:45': { code: 'OS Kernel Lab', color: 'bg-purple-700/30 text-purple-200 border-purple-600/40' },
+    '12:00—13:30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
+    '14:00—15:30': { code: 'Software Architecture', color: 'bg-amber-900/30 text-amber-200 border-amber-800/40' },
+    '15:45—17:15': { code: 'Design Patterns Tutorial', color: 'bg-amber-700/30 text-amber-200 border-amber-600/40' },
   },
   Wednesday: {
-    '8h30—10h00': { code: 'Cours THL/', color: 'bg-amber-900/30 text-amber-200 border-amber-800/40' },
-    '10h10—11h40': { code: 'Cours PAFA/', color: 'bg-pink-700/30 text-pink-200 border-pink-600/40' },
-    '11h45—13h15': { code: 'TP SE, SM5', color: 'bg-purple-600/30 text-purple-200 border-purple-500/40' },
-    '13h20—14h50': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-    '15h00—16h30': { code: 'TP RO, SM9', color: 'bg-amber-700/30 text-amber-200 border-amber-600/40' },
+    '08:30—10:00': { code: 'Computer Networks', color: 'bg-cyan-900/30 text-cyan-200 border-cyan-800/40' },
+    '10:15—11:45': { code: 'Protocols Practical', color: 'bg-cyan-700/30 text-cyan-200 border-cyan-600/40' },
+    '12:00—13:30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
+    '14:00—15:30': { code: 'Distributed Systems', color: 'bg-blue-800/30 text-blue-200 border-blue-700/40' },
+    '15:45—17:15': { code: 'System Design Seminar', color: 'bg-pink-700/30 text-pink-200 border-pink-600/40' },
   },
   Thursday: {
-    '8h30—10h00': { code: 'Cours RO/', color: 'bg-amber-900/30 text-amber-200 border-amber-800/40' },
-    '10h10—11h40': { code: 'TD RX, S2', color: 'bg-purple-900/30 text-purple-200 border-purple-700/40' },
-    '11h45—13h15': { code: 'TD SE, S3', color: 'bg-purple-700/30 text-purple-200 border-purple-600/40' },
-    '13h20—14h50': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
-    '15h00—16h30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
+    '08:30—10:00': { code: 'Artificial Intelligence', color: 'bg-indigo-900/30 text-indigo-200 border-indigo-800/40' },
+    '10:15—11:45': { code: 'Neural Networks Lab', color: 'bg-indigo-700/30 text-indigo-200 border-indigo-600/40' },
+    '12:00—13:30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
+    '14:00—15:30': { code: 'Technical Project Sprint', color: 'bg-emerald-800/30 text-emerald-200 border-emerald-700/40' },
+    '15:45—17:15': { code: 'Project Office Hours', color: 'bg-white/[0.04] text-zinc-300 border-white/10' },
+  },
+  Friday: {
+    '08:30—10:00': { code: 'Research & Synthesis', color: 'bg-zinc-800/50 text-zinc-300 border-zinc-700/40' },
+    '10:15—11:45': { code: 'Weekly Exam / Quizzes', color: 'bg-rose-900/30 text-rose-200 border-rose-800/40' },
+    '12:00—13:30': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
+    '14:00—15:30': { code: 'Self-Study & Review', color: 'bg-white/[0.02] text-zinc-400' },
+    '15:45—17:15': { code: '', color: 'bg-white/[0.02] text-zinc-500' },
   },
 };
 
-// Subjects from Image 11 (SE, BDD, etc.)
+// Subject Chapter Boards
 interface ChapterItem {
   id: string;
   name: string;
@@ -83,38 +83,38 @@ interface SubjectCourse {
 
 const DEFAULT_SUBJECTS: SubjectCourse[] = [
   {
+    code: 'OS',
+    name: 'Operating Systems & Concurrency',
+    chapters: [
+      { id: 'os_1', name: 'ch1: Processes, Threads & CPU Scheduling', status: 'done' },
+      { id: 'os_2', name: 'ch2: Synchronization, Mutexes & Semaphores', status: 'in_progress' },
+      { id: 'os_3', name: 'ch3: Virtual Memory & Page Replacement', status: 'not_started' },
+    ],
+  },
+  {
+    code: 'DB',
+    name: 'Database Architecture & Query Engines',
+    chapters: [
+      { id: 'db_1', name: 'ch1: Relational Algebra & Schema Design', status: 'done' },
+      { id: 'db_2', name: 'ch2: Indexing with B+ Trees & LSM-Trees', status: 'in_progress' },
+      { id: 'db_3', name: 'ch3: ACID Transactions & Concurrency Control', status: 'not_started' },
+    ],
+  },
+  {
     code: 'SE',
-    name: 'Systèmes d’Exploitation (Operating Systems)',
+    name: 'Software Engineering & Distributed Systems',
     chapters: [
-      { id: 'se_1', name: 'ch1: Processus & Ordonnancement', status: 'in_progress' },
-      { id: 'se_2', name: 'ch2: Synchronisation & Sémaphores', status: 'not_started' },
-      { id: 'se_3', name: 'ch3: Gestion de la Mémoire', status: 'not_started' },
+      { id: 'se_1', name: 'ch1: Clean Code & SOLID Architecture', status: 'done' },
+      { id: 'se_2', name: 'ch2: REST, gRPC & Microservices Design', status: 'in_progress' },
+      { id: 'se_3', name: 'ch3: CI/CD Pipelines & Automated Testing', status: 'not_started' },
     ],
   },
   {
-    code: 'BDD',
-    name: 'Bases de Données (Databases)',
+    code: 'AL',
+    name: 'Algorithms & Advanced Data Structures',
     chapters: [
-      { id: 'bdd_1', name: 'ch1: Modèle Relationnel & Algèbre', status: 'in_progress' },
-      { id: 'bdd_2', name: 'ch2: SQL Avancé & Vues', status: 'not_started' },
-      { id: 'bdd_3', name: 'ch3: Normalisation & Formes Normales', status: 'not_started' },
-    ],
-  },
-  {
-    code: 'GL',
-    name: 'Génie Logiciel (Software Engineering)',
-    chapters: [
-      { id: 'gl_1', name: 'ch1: Cycle de Vie & Agile', status: 'done' },
-      { id: 'gl_2', name: 'ch2: Diagrammes UML & Conception', status: 'in_progress' },
-      { id: 'gl_3', name: 'ch3: Design Patterns & Architecture', status: 'not_started' },
-    ],
-  },
-  {
-    code: 'RO',
-    name: 'Recherche Opérationnelle',
-    chapters: [
-      { id: 'ro_1', name: 'ch1: Programmation Linéaire & Simplexe', status: 'in_progress' },
-      { id: 'ro_2', name: 'ch2: Dualité & Analyse Post-Optimale', status: 'not_started' },
+      { id: 'al_1', name: 'ch1: Dynamic Programming & Memoization', status: 'in_progress' },
+      { id: 'al_2', name: 'ch2: Graph Algorithms (Dijkstra, A*)', status: 'not_started' },
     ],
   },
 ];
@@ -209,11 +209,11 @@ export default function StudyPage() {
     <div className="w-full min-h-full p-4 sm:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Notion Cover Header */}
       <PageCover
-        title="SAMY (; // Schedule & Study"
-        subtitle="University Course Timetable & Syllabus Chapter Kanban"
+        title="Schedule & Study Tracker"
+        subtitle="Academic Course Timetable & Subject Chapter Kanban"
         icon="🎓"
         coverGradient="from-[#1c2333] via-[#141a29] to-[#0c101c]"
-        quote="First solve the problem, then write the code."
+        quote="“First solve the problem, then write the code.”"
       >
         <div className="flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.08]">
           <button

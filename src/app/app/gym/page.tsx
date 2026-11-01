@@ -124,12 +124,12 @@ const DEFAULT_EXERCISES: Exercise[] = [
   },
 ];
 
-export default function GymHypertrophyPage() {
+export default function GymFitnessPage() {
   const [exercises, setExercises] = useState<Exercise[]>(DEFAULT_EXERCISES);
   const [activeSplit, setActiveSplit] = useState<'Push' | 'Pull' | 'Legs' | 'Core & Cardio'>('Push');
-  const [currentWeight, setCurrentWeight] = useState<number>(59.4);
-  const targetWeight = 70.0;
-  const startWeight = 59.0;
+  const [currentWeight, setCurrentWeight] = useState<number>(72.5);
+  const [targetWeight, setTargetWeight] = useState<number>(80.0);
+  const [startWeight, setStartWeight] = useState<number>(70.0);
 
   // 30 Days consistency pills
   const [pills30, setPills30] = useState<string[]>(
@@ -143,6 +143,10 @@ export default function GymHypertrophyPage() {
       if (savedEx) setExercises(JSON.parse(savedEx));
       const savedWeight = localStorage.getItem('cadence_gym_weight');
       if (savedWeight) setCurrentWeight(parseFloat(savedWeight));
+      const savedTarget = localStorage.getItem('cadence_gym_target_weight');
+      if (savedTarget) setTargetWeight(parseFloat(savedTarget));
+      const savedStart = localStorage.getItem('cadence_gym_start_weight');
+      if (savedStart) setStartWeight(parseFloat(savedStart));
     } catch (e) {}
   }, []);
 
@@ -157,6 +161,13 @@ export default function GymHypertrophyPage() {
     setCurrentWeight(val);
     try {
       localStorage.setItem('cadence_gym_weight', val.toString());
+    } catch (e) {}
+  };
+
+  const handleUpdateTarget = (val: number) => {
+    setTargetWeight(val);
+    try {
+      localStorage.setItem('cadence_gym_target_weight', val.toString());
     } catch (e) {}
   };
 
@@ -204,9 +215,9 @@ export default function GymHypertrophyPage() {
   };
 
   // Weight progression percentage
-  const gained = Math.max(0, currentWeight - startWeight);
-  const totalGoalGain = targetWeight - startWeight; // 11kg
-  const weightProgressPct = Math.min(100, Math.round((gained / totalGoalGain) * 100));
+  const totalGoalDelta = Math.abs(targetWeight - startWeight) || 1;
+  const currentProgressDelta = Math.abs(currentWeight - startWeight);
+  const weightProgressPct = Math.min(100, Math.round((currentProgressDelta / totalGoalDelta) * 100));
 
   const filteredExercises = exercises.filter((ex) => ex.split === activeSplit);
 
@@ -214,12 +225,12 @@ export default function GymHypertrophyPage() {
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
       {/* Notion Cover Banner */}
       <PageCover
-        title="Programme Gym — Hypertrophie (59kg -> 70kg)"
-        subtitle="OBJECTIF PRISE DE MASSE +11KG | PROGRESSIVE OVERLOAD & NUTRITION"
+        title="Workout & Fitness Tracker"
+        subtitle="PROGRESSIVE OVERLOAD • CUSTOM SPLITS • STRENGTH & HYPERTROPHY"
         icon="🏋️‍♂️"
         coverGradient="from-[#2e1919] via-[#1c1417] to-[#121215]"
         coverImage="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1600&auto=format&fit=crop"
-        quote="“La constance bat l'intensité. Chaque répétition construit le physique visé.”"
+        quote="“Consistency beats intensity. Every rep compounds over time.”"
       />
 
       {/* Hypertrophy Metrics & Weight Progression Tracker */}
@@ -233,7 +244,9 @@ export default function GymHypertrophyPage() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-white">Bodyweight Goal Progression</h3>
-                <p className="text-xs font-mono text-zinc-400">Initial 59.0 kg → Target 70.0 kg</p>
+                <p className="text-xs font-mono text-zinc-400">
+                  Current: {currentWeight.toFixed(1)} kg → Goal: {targetWeight.toFixed(1)} kg
+                </p>
               </div>
             </div>
 
@@ -246,7 +259,11 @@ export default function GymHypertrophyPage() {
           {/* Notion Progress Bar */}
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs font-mono">
-              <span className="text-zinc-400">+{gained.toFixed(1)} kg gained</span>
+              <span className="text-zinc-400">
+                {Math.abs(targetWeight - currentWeight) < 0.1
+                  ? 'Goal reached!'
+                  : `${Math.abs(targetWeight - currentWeight).toFixed(1)} kg to goal`}
+              </span>
               <span className="text-emerald-400 font-bold">{weightProgressPct}% complete</span>
             </div>
             <div className="w-full h-3 rounded-full bg-zinc-800/80 overflow-hidden p-0.5 border border-white/[0.06]">
@@ -258,11 +275,11 @@ export default function GymHypertrophyPage() {
           </div>
 
           {/* Quick Weigh-in adjustment */}
-          <div className="flex items-center justify-between pt-2 border-t border-white/[0.05] text-xs font-mono">
-            <span className="text-zinc-500">Log new weigh-in:</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.05] text-xs font-mono">
             <div className="flex items-center gap-2">
+              <span className="text-zinc-500">Weight:</span>
               <button
-                onClick={() => handleUpdateWeight(Math.max(50, currentWeight - 0.2))}
+                onClick={() => handleUpdateWeight(Math.max(30, currentWeight - 0.2))}
                 className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 flex items-center justify-center"
               >
                 -
@@ -280,6 +297,18 @@ export default function GymHypertrophyPage() {
               >
                 +
               </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-zinc-500">Target Goal:</span>
+              <input
+                type="number"
+                step="0.5"
+                value={targetWeight}
+                onChange={(e) => handleUpdateTarget(parseFloat(e.target.value) || targetWeight)}
+                className="w-16 bg-[#1a1a20] border border-white/10 rounded-lg px-2 py-1 text-center text-white text-xs font-mono focus:outline-none"
+              />
+              <span className="text-zinc-400">kg</span>
             </div>
           </div>
         </div>

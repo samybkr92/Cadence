@@ -80,3 +80,4 @@ export function FlipClock({ color = 'black' }: FlipClockProps) {
     </div>
   );
 }
+

@@ -27,7 +27,7 @@ interface MovieItem {
   createdAt?: string;
 }
 
-// Initial sample titles matching Samy's exact screenshot (Image 2)
+// Initial sample movie and show titles
 const DEFAULT_MOVIES: MovieItem[] = [
   {
     id: 'mov_1',

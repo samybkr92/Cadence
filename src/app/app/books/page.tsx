@@ -146,8 +146,8 @@ export default function BooksReadingListPage() {
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
       {/* Notion Cover Banner */}
       <PageCover
-        title="Livres — Liste de Lecture Été"
-        subtitle="READING TRACKER • BOOK NOTES • HABIT DE LECTURE"
+        title="Reading List & Library"
+        subtitle="READING TRACKER • BOOK NOTES & SYNTHESIS • PROGRESS BARS"
         icon="📚"
         coverGradient="from-[#291e17] via-[#201815] to-[#121216]"
         coverImage="https://images.unsplash.com/photo-1507842229451-7f01beff9c0d?q=80&w=1600&auto=format&fit=crop"

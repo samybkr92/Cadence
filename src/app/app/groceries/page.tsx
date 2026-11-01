@@ -134,11 +134,11 @@ export default function GroceriesPage() {
     <div className="w-full min-h-full p-4 sm:p-8 max-w-5xl mx-auto flex flex-col space-y-6">
       {/* Notion Cover Header */}
       <PageCover
-        title="groceries"
+        title="Groceries & Pantry"
         subtitle="Organized pantry & market shopping checklist"
         icon="🛒"
         coverGradient="from-[#2e1d15] via-[#1d1d23] to-[#121217]"
-        quote="Eat clean, fuel your workouts, and stay disciplined."
+        quote="“Eat clean, fuel your body, and stay organized.”"
       >
         <div className="flex items-center gap-2">
           <div className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs font-mono">
@@ -150,7 +150,7 @@ export default function GroceriesPage() {
         </div>
       </PageCover>
 
-      {/* Notion Collapsible Colored Category Boxes (Samy's exact design) */}
+      {/* Notion Collapsible Colored Category Boxes */}
       <div className="space-y-4">
         {CATEGORY_SECTIONS.map((sec) => {
           const secItems = items.filter(

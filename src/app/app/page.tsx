@@ -25,44 +25,45 @@ import {
   ArrowRight,
   Flame,
   Check,
+  Edit2,
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
 import { FlipClock } from '@/components/notion/FlipClock';
 
-const UNIVERSITY_SCHEDULE: Record<
-  string,
-  { time: string; subject: string; room?: string; type: string }[]
-> = {
-  Sunday: [
-    { time: '08:30 – 10:00', subject: 'Cours BDD/', room: 'Amphi', type: 'Cours' },
-    { time: '10:10 – 11:40', subject: 'TP BDD', room: 'SM3', type: 'TP' },
-    { time: '11:45 – 13:15', subject: 'TD PAFA', room: 'S3', type: 'TD' },
-    { time: '15:00 – 16:30', subject: 'TD THL', room: 'S2', type: 'TD' },
-  ],
+interface ScheduleEntry {
+  time: string;
+  subject: string;
+  room?: string;
+  type: string;
+}
+
+const DEFAULT_SCHEDULE: Record<string, ScheduleEntry[]> = {
   Monday: [
-    { time: '08:30 – 10:00', subject: 'Cours RX/', room: 'Amphi', type: 'Cours' },
-    { time: '10:10 – 11:40', subject: 'Cours GL', room: 'Amphi', type: 'Cours' },
-    { time: '11:45 – 13:15', subject: 'TP RX', room: 'SM6', type: 'TP' },
+    { time: '09:00 – 10:30', subject: 'Core Architecture Lecture', room: 'Hall A', type: 'Lecture' },
+    { time: '11:00 – 12:30', subject: 'Systems Lab & Practical', room: 'Lab 2', type: 'Lab' },
+    { time: '14:00 – 15:30', subject: 'Team Sync & Project Discussion', room: 'Room 3', type: 'Discussion' },
   ],
   Tuesday: [
-    { time: '08:30 – 10:00', subject: 'Cours SE/', room: 'Amphi', type: 'Cours' },
-    { time: '10:10 – 11:40', subject: 'TD GL', room: 'S3', type: 'TD' },
-    { time: '13:20 – 14:50', subject: 'TD BDD', room: 'S2', type: 'TD' },
-    { time: '15:00 – 16:30', subject: 'TD RO', room: 'S3', type: 'TD' },
+    { time: '09:30 – 11:00', subject: 'Database Design & SQL Optimization', room: 'Hall B', type: 'Lecture' },
+    { time: '11:30 – 13:00', subject: 'Practical Problem Solving', room: 'Lab 1', type: 'Tutorial' },
+    { time: '15:00 – 17:00', subject: 'Deep Work & Research', room: 'Library', type: 'Study' },
   ],
   Wednesday: [
-    { time: '08:30 – 10:00', subject: 'Cours THL/', room: 'Amphi', type: 'Cours' },
-    { time: '10:10 – 11:40', subject: 'Cours PAFA/', room: 'Amphi', type: 'Cours' },
-    { time: '11:45 – 13:15', subject: 'TP SE', room: 'SM5', type: 'TP' },
-    { time: '15:00 – 16:30', subject: 'TP RO', room: 'SM9', type: 'TP' },
+    { time: '09:00 – 10:30', subject: 'Data Structures & Algorithms', room: 'Hall C', type: 'Lecture' },
+    { time: '11:00 – 12:30', subject: 'Hands-on Coding Session', room: 'Lab 4', type: 'Lab' },
+    { time: '14:30 – 16:00', subject: 'Seminars & Guest Workshop', room: 'Amphitheater', type: 'Workshop' },
   ],
   Thursday: [
-    { time: '08:30 – 10:00', subject: 'Cours RO/', room: 'Amphi', type: 'Cours' },
-    { time: '10:10 – 11:40', subject: 'TD RX', room: 'S2', type: 'TD' },
-    { time: '11:45 – 13:15', subject: 'TD SE', room: 'S3', type: 'TD' },
+    { time: '10:00 – 11:30', subject: 'Operating Systems & Networking', room: 'Hall A', type: 'Lecture' },
+    { time: '13:00 – 14:30', subject: 'Project Sprint Review', room: 'Room 5', type: 'Discussion' },
+    { time: '15:00 – 16:30', subject: 'Technical Tutoring & Office Hours', room: 'Lab 3', type: 'Tutorial' },
   ],
-  Friday: [{ time: 'All Day', subject: 'Weekend / Révision & Repos', type: 'Rest' }],
-  Saturday: [{ time: 'All Day', subject: 'Weekend / Préparation semaine', type: 'Prep' }],
+  Friday: [
+    { time: '09:30 – 11:00', subject: 'Weekly Review & Knowledge Synthesis', room: 'Workspace', type: 'Study' },
+    { time: '11:30 – 13:00', subject: 'Sprint Retrospective', room: 'Online', type: 'Meeting' },
+  ],
+  Saturday: [{ time: 'All Day', subject: 'Self-Directed Learning & Projects', type: 'Personal' }],
+  Sunday: [{ time: 'All Day', subject: 'Planning, Habits & Rest', type: 'Rest' }],
 };
 
 const CORE_HABITS = [
@@ -71,13 +72,15 @@ const CORE_HABITS = [
   { id: 'h3', name: 'Social media ≤ 90m', icon: '📱' },
   { id: 'h4', name: 'No bad habits', icon: '🚫' },
   { id: 'h5', name: 'Drink 2L water', icon: '💧' },
-  { id: 'h6', name: 'Study ≥ 2h', icon: '💻' },
+  { id: 'h6', name: 'Deep Work ≥ 2h', icon: '💻' },
   { id: 'h7', name: 'Exercise 30m', icon: '🏋️‍♂️' },
   { id: 'h8', name: 'Read 30m', icon: '📖' },
 ];
 
-export default function SamyWorkspaceOverview() {
-  const [currentDay, setCurrentDay] = useState<string>('Sunday');
+export default function WorkspaceOverview() {
+  const [workspaceName, setWorkspaceName] = useState<string>('My Workspace');
+  const [isEditingTitle, setIsEditingTitle] = useState<boolean>(false);
+  const [currentDay, setCurrentDay] = useState<string>('Monday');
   const [todayHabits, setTodayHabits] = useState<Record<string, boolean>>({});
 
   // Pomodoro timer
@@ -89,12 +92,21 @@ export default function SamyWorkspaceOverview() {
     const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     setCurrentDay(days[new Date().getDay()]);
 
-    // Load today's habits
+    // Load saved workspace name and habits
     try {
+      const savedTitle = localStorage.getItem('cadence_workspace_title');
+      if (savedTitle) setWorkspaceName(savedTitle);
       const saved = localStorage.getItem('cadence_today_habits');
       if (saved) setTodayHabits(JSON.parse(saved));
     } catch (e) {}
   }, []);
+
+  const handleSaveTitle = (val: string) => {
+    setWorkspaceName(val);
+    try {
+      localStorage.setItem('cadence_workspace_title', val);
+    } catch (e) {}
+  };
 
   // Timer interval
   useEffect(() => {
@@ -121,7 +133,7 @@ export default function SamyWorkspaceOverview() {
     } catch (e) {}
   };
 
-  const todayClasses = UNIVERSITY_SCHEDULE[currentDay] || [];
+  const todayClasses = DEFAULT_SCHEDULE[currentDay] || [];
   const habitsCompletedCount = Object.values(todayHabits).filter(Boolean).length;
   const habitPct = Math.round((habitsCompletedCount / CORE_HABITS.length) * 100);
 
@@ -135,15 +147,46 @@ export default function SamyWorkspaceOverview() {
 
   return (
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
-      {/* Notion Cover Banner */}
-      <PageCover
-        title="SAMY (;"
-        subtitle="WORKSPACE • CS CURRICULUM • HYPERTROPHY 59KG -> 70KG"
-        icon="🧑‍💻"
-        coverGradient="from-[#1d2738] via-[#151a24] to-[#111114]"
-        coverImage="https://images.unsplash.com/photo-1507842229451-7f01beff9c0d?q=80&w=1600&auto=format&fit=crop"
-        quote="“strive for progress, not perfection.” | Schedule, Habits & Life Operating System"
-      />
+      {/* Notion Cover Banner with Editable Title */}
+      <div className="relative">
+        <PageCover
+          title={workspaceName}
+          subtitle="PERSONAL DASHBOARD • SCHEDULE • HABITS & PRODUCTIVITY"
+          icon="⚡"
+          coverGradient="from-[#1d2738] via-[#151a24] to-[#111114]"
+          coverImage="https://images.unsplash.com/photo-1507842229451-7f01beff9c0d?q=80&w=1600&auto=format&fit=crop"
+          quote="“strive for progress, not perfection.” | Life Operating System"
+        />
+
+        {/* Quick rename button */}
+        <div className="absolute top-4 right-4 z-20">
+          {isEditingTitle ? (
+            <div className="flex items-center gap-2 bg-[#18181c] border border-white/20 p-1.5 rounded-xl shadow-xl">
+              <input
+                type="text"
+                value={workspaceName}
+                onChange={(e) => handleSaveTitle(e.target.value)}
+                placeholder="Name your workspace..."
+                className="bg-transparent text-xs text-white px-2 py-1 focus:outline-none font-mono"
+              />
+              <button
+                onClick={() => setIsEditingTitle(false)}
+                className="px-2 py-1 rounded bg-white text-black text-[10px] font-mono font-bold"
+              >
+                Save
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setIsEditingTitle(true)}
+              className="px-2.5 py-1.5 rounded-lg bg-black/40 hover:bg-black/60 border border-white/10 text-[11px] font-mono text-zinc-300 hover:text-white backdrop-blur-md transition flex items-center gap-1.5"
+            >
+              <Edit2 className="w-3 h-3" />
+              <span>Rename</span>
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* Hero Grid: Flip Clock & Today's Schedule & Habits */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -194,20 +237,20 @@ export default function SamyWorkspaceOverview() {
 
         {/* Right Column: Today's Schedule & Habits */}
         <div className="lg:col-span-8 flex flex-col space-y-6">
-          {/* Today's University Classes (Sun-Thu CS Timetable) */}
+          {/* Today's Schedule / Timetable */}
           <div className="p-5 rounded-2xl bg-[#121216] border border-white/[0.08] shadow-lg space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-lg">🗓️</span>
                 <h3 className="text-sm font-semibold text-white">
-                  Emploi du Temps — {currentDay}
+                  Today&apos;s Schedule — {currentDay}
                 </h3>
               </div>
               <Link
                 href="/app/study"
                 className="text-xs font-mono text-blue-400 hover:text-blue-300 flex items-center gap-1 transition"
               >
-                <span>Full Timetable & Chapters</span>
+                <span>Full Timetable & Courses</span>
                 <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
@@ -226,11 +269,11 @@ export default function SamyWorkspaceOverview() {
                   </div>
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium ${
-                      item.type === 'Cours'
+                      item.type === 'Lecture'
                         ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                        : item.type === 'TP'
+                        : item.type === 'Lab'
                         ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                        : item.type === 'TD'
+                        : item.type === 'Discussion' || item.type === 'Tutorial'
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                         : 'bg-zinc-800 text-zinc-400'
                     }`}
@@ -302,17 +345,17 @@ export default function SamyWorkspaceOverview() {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           {[
-            { title: 'School Dashboard', icon: '📝', href: '/app/todos', desc: 'To-do & Notes' },
+            { title: 'Tasks & Projects', icon: '📝', href: '/app/todos', desc: 'To-do & Notes' },
             { title: 'Habit Tracker', icon: '📅', href: '/app/habits', desc: '30-Day Matrix' },
-            { title: 'Hypertrophie Gym', icon: '🏋️‍♂️', href: '/app/gym', desc: '59kg -> 70kg Split' },
-            { title: 'Study & Chapters', icon: '🎓', href: '/app/study', desc: 'SE, BDD, GL, RO' },
-            { title: 'Groceries', icon: '🛒', href: '/app/groceries', desc: 'Colored Toggles' },
+            { title: 'Workout Tracker', icon: '🏋️‍♂️', href: '/app/gym', desc: 'Sets & Overload' },
+            { title: 'Schedule & Study', icon: '🎓', href: '/app/study', desc: 'Timetable & Boards' },
+            { title: 'Groceries', icon: '🛒', href: '/app/groceries', desc: 'Category Toggles' },
             { title: 'Movies & TV', icon: '🍿', href: '/app/movies', desc: 'Watchlist Gallery' },
             { title: 'Budget & Finance', icon: '💰', href: '/app/budget', desc: 'Accounts & Expense' },
             { title: 'List of Wishes', icon: '🌸', href: '/app/wishlist', desc: 'Affordability Bar' },
-            { title: 'Skills & Certs', icon: '💻', href: '/app/skills', desc: 'Été 2026 Roadmap' },
-            { title: 'Book Library', icon: '📚', href: '/app/books', desc: 'Reading Progress' },
-            { title: 'Meal Planner', icon: '🍱', href: '/app/meals', desc: '59kg -> 70kg Fuel' },
+            { title: 'Skills & Certs', icon: '💻', href: '/app/skills', desc: 'Mastery Roadmap' },
+            { title: 'Reading Library', icon: '📚', href: '/app/books', desc: 'Reading Progress' },
+            { title: 'Meal Planner', icon: '🍱', href: '/app/meals', desc: 'Weekly Nutrition' },
             { title: 'Monthly Goals', icon: '📌', href: '/app/goals', desc: 'Milestone Tracking' },
           ].map((item) => (
             <Link
