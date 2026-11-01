@@ -14,6 +14,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
+import { NotionTable } from '@/components/modules/NotionTable';
 
 interface GroceryItem {
   id: string;
@@ -166,73 +167,101 @@ export default function GroceriesPage() {
         </div>
       </form>
 
-      {/* Checklist List */}
+      {/* Multi-View Groceries Database */}
       <div className="flex-1">
-        {loading && items.length === 0 ? (
-          <div className="p-12 text-center text-xs font-mono text-zinc-500">
-            Loading groceries...
-          </div>
-        ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
-            <ShoppingCart className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
-            <div className="text-sm font-semibold text-zinc-400">Zero groceries logged</div>
-            <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Keep your kitchen stocked and track prices before heading to the market.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className={`p-3.5 rounded-xl border transition flex items-center justify-between gap-3 ${
-                  item.completed
-                    ? 'bg-white/[0.01] border-white/[0.04] opacity-50'
-                    : 'bg-white/[0.02] border-white/[0.08] hover:border-white/20'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <button
-                    onClick={() => handleToggleItem(item.id, item.completed)}
-                    className="text-zinc-400 hover:text-white transition shrink-0"
-                  >
-                    {item.completed ? (
-                      <CheckSquare className="w-4 h-4 text-emerald-400" strokeWidth={2} />
-                    ) : (
-                      <Square className="w-4 h-4 text-zinc-500" strokeWidth={2} />
-                    )}
-                  </button>
-
-                  <div className="min-w-0">
-                    <span
-                      className={`text-sm font-medium ${
-                        item.completed ? 'line-through text-zinc-500' : 'text-white'
-                      }`}
-                    >
-                      {item.name}
-                    </span>
-                    <span className="ml-2.5 px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400">
-                      {item.category}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="font-mono text-xs font-semibold text-zinc-200">
-                    {formatCurrency(Number(item.estimatedPrice) || 0)}
-                  </span>
-                  <button
-                    onClick={() => deleteItem(item.id)}
-                    className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                    title="Delete item"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  </button>
-                </div>
+        <NotionTable<GroceryItem>
+          title="Grocery Supplies Database"
+          items={items}
+          groupByKey="category"
+          groups={['Produce', 'Protein', 'Dairy', 'Pantry', 'Beverages', 'Household']}
+          onAddItem={() => {
+            const el = document.querySelector('input[placeholder*="Greek Yogurt"]') as HTMLInputElement;
+            if (el) el.focus();
+          }}
+          onDeleteItem={deleteItem}
+          emptyMessage="Zero groceries logged. Type an item above or click + New row."
+          columns={[
+            {
+              key: 'completed',
+              header: 'Bought',
+              width: '70px',
+              render: (g) => (
+                <button
+                  onClick={() => handleToggleItem(g.id, g.completed)}
+                  className="p-1 rounded text-zinc-400 hover:text-white transition"
+                >
+                  {g.completed ? (
+                    <CheckSquare className="w-4 h-4 text-emerald-400" strokeWidth={2} />
+                  ) : (
+                    <Square className="w-4 h-4 text-zinc-600" strokeWidth={2} />
+                  )}
+                </button>
+              ),
+            },
+            {
+              key: 'name',
+              header: 'Item',
+              render: (g) => (
+                <span
+                  className={`font-medium ${
+                    g.completed ? 'line-through text-zinc-500' : 'text-white'
+                  }`}
+                >
+                  {g.name}
+                </span>
+              ),
+            },
+            {
+              key: 'category',
+              header: 'Aisle / Category',
+              width: '140px',
+              render: (g) => (
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
+                  {g.category}
+                </span>
+              ),
+            },
+            {
+              key: 'estimatedPrice',
+              header: 'Est. Price',
+              width: '130px',
+              render: (g) => (
+                <span className="font-mono text-xs font-semibold text-zinc-200">
+                  {formatCurrency(Number(g.estimatedPrice) || 0)}
+                </span>
+              ),
+            },
+          ]}
+          renderCard={(g) => (
+            <div className="space-y-2">
+              <div className="flex items-start gap-2">
+                <button
+                  onClick={() => handleToggleItem(g.id, g.completed)}
+                  className="mt-0.5 text-zinc-400 hover:text-white"
+                >
+                  {g.completed ? (
+                    <CheckSquare className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <Square className="w-4 h-4 text-zinc-600" />
+                  )}
+                </button>
+                <span
+                  className={`text-sm font-medium ${
+                    g.completed ? 'line-through text-zinc-500' : 'text-white'
+                  }`}
+                >
+                  {g.name}
+                </span>
               </div>
-            ))}
-          </div>
-        )}
+              <div className="flex items-center justify-between pt-1 font-mono text-xs">
+                <span className="text-[10px] text-zinc-500 uppercase">{g.category}</span>
+                <span className="font-bold text-zinc-200">
+                  {formatCurrency(Number(g.estimatedPrice) || 0)}
+                </span>
+              </div>
+            </div>
+          )}
+        />
       </div>
     </div>
   );

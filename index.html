@@ -110,7 +110,7 @@
       </div>
 
       <!-- Currency Switcher Bar -->
-      <div class="px-4 py-2.5 border-b border-white/[0.06] bg-black/40 flex items-center justify-between">
+      <div class="px-4 py-2 border-b border-white/[0.06] bg-black/40 flex items-center justify-between">
         <span class="text-[10px] font-mono-tech text-zinc-400 uppercase tracking-wider">Currency</span>
         <select id="currency-select" onchange="changeCurrency(this.value)" class="bg-white/[0.06] border border-white/10 text-white rounded px-2 py-1 text-xs font-mono-tech focus:outline-none cursor-pointer">
           <option value="USD">USD ($)</option>
@@ -122,6 +122,19 @@
           <option value="SAR">SAR (SAR)</option>
           <option value="AED">AED (AED)</option>
         </select>
+      </div>
+
+      <!-- Accent Theme Bar -->
+      <div class="px-4 py-2 border-b border-white/[0.06] bg-black/30 flex items-center justify-between">
+        <span class="text-[10px] font-mono-tech text-zinc-400 uppercase tracking-wider">Accent</span>
+        <div class="flex items-center gap-1.5">
+          <button onclick="setThemeAccent('#ffffff')" title="Monochrome" class="w-3.5 h-3.5 rounded-full bg-white transition hover:scale-125"></button>
+          <button onclick="setThemeAccent('#ff4522')" title="Cyber Tangerine" class="w-3.5 h-3.5 rounded-full bg-[#ff4522] transition hover:scale-125"></button>
+          <button onclick="setThemeAccent('#10b981')" title="Matrix Emerald" class="w-3.5 h-3.5 rounded-full bg-[#10b981] transition hover:scale-125"></button>
+          <button onclick="setThemeAccent('#06b6d4')" title="Tokyo Cyan" class="w-3.5 h-3.5 rounded-full bg-[#06b6d4] transition hover:scale-125"></button>
+          <button onclick="setThemeAccent('#8b5cf6')" title="Synth Violet" class="w-3.5 h-3.5 rounded-full bg-[#8b5cf6] transition hover:scale-125"></button>
+          <button onclick="setThemeAccent('#f59e0b')" title="Solar Amber" class="w-3.5 h-3.5 rounded-full bg-[#f59e0b] transition hover:scale-125"></button>
+        </div>
       </div>
 
       <!-- Navigation Sections -->

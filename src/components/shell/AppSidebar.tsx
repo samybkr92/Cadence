@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CadenceLogo } from './CadenceLogo';
 import { useCurrency, CURRENCIES } from '@/context/CurrencyContext';
+import { useTheme, ACCENT_THEMES, AccentThemeKey } from '@/context/ThemeContext';
 import {
   LayoutDashboard,
   CheckSquare,
@@ -24,6 +25,7 @@ import {
   Download,
   Search,
   Coins,
+  Palette,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -80,6 +82,7 @@ export function AppSidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const { currency, setCurrencyCode } = useCurrency();
+  const { theme, setThemeKey } = useTheme();
 
   return (
     <aside className="w-64 h-full bg-[#0a0a0d] border-r border-white/[0.08] flex flex-col shrink-0 select-none z-20">
@@ -123,9 +126,18 @@ export function AppSidebar({
                   <Link
                     key={item.href}
                     href={item.href}
+                    style={
+                      isActive
+                        ? {
+                            backgroundColor: theme.hex,
+                            color: theme.key === 'monochrome' ? '#000000' : '#ffffff',
+                            boxShadow: `0 2px 10px ${theme.glow}`,
+                          }
+                        : undefined
+                    }
                     className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                       isActive
-                        ? 'bg-white text-black font-semibold shadow-sm'
+                        ? 'font-semibold'
                         : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
                     }`}
                   >
@@ -139,10 +151,38 @@ export function AppSidebar({
         ))}
       </div>
 
-      {/* Bottom Utility Dock: Currency Picker & Backup */}
-      <div className="p-3 border-t border-white/[0.08] space-y-2 bg-[#070709]">
+      {/* Bottom Utility Dock: Accent Theme, Currency Picker & Backup */}
+      <div className="p-3 border-t border-white/[0.08] space-y-2.5 bg-[#070709]">
+        {/* Accent Color Palette Switcher */}
+        <div className="px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06] space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+            <div className="flex items-center gap-1.5">
+              <Palette className="w-3 h-3 text-zinc-400" />
+              <span className="uppercase tracking-wider">Accent:</span>
+            </div>
+            <span className="text-[9px] uppercase tracking-wider text-zinc-500">{theme.label}</span>
+          </div>
+          <div className="flex items-center justify-between pt-1">
+            {(Object.keys(ACCENT_THEMES) as AccentThemeKey[]).map((key) => {
+              const th = ACCENT_THEMES[key];
+              const isSelected = theme.key === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setThemeKey(key)}
+                  title={th.label}
+                  className={`w-5 h-5 rounded-full transition-transform flex items-center justify-center ${
+                    isSelected ? 'scale-125 ring-2 ring-white/50 ring-offset-2 ring-offset-[#070709]' : 'hover:scale-110 opacity-70 hover:opacity-100'
+                  }`}
+                  style={{ backgroundColor: th.hex }}
+                />
+              );
+            })}
+          </div>
+        </div>
+
         {/* Currency Selector */}
-        <div className="px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-between">
+        <div className="px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
             <Coins className="w-3.5 h-3.5 text-zinc-400" />
             <span className="text-[11px] uppercase">Currency:</span>
@@ -170,10 +210,10 @@ export function AppSidebar({
 
         <div className="pt-2 px-3 flex items-center justify-between text-[10px] font-mono text-zinc-500 border-t border-white/[0.04]">
           <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <span>Database Online</span>
           </div>
-          <span className="text-zinc-600">v2.0</span>
+          <span className="text-zinc-600">v2.1</span>
         </div>
       </div>
     </aside>

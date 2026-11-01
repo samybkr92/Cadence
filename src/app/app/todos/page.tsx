@@ -14,6 +14,7 @@ import {
   Filter,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
+import { NotionTable, ColumnDef } from '@/components/modules/NotionTable';
 
 interface TodoItem {
   id: string;
@@ -199,83 +200,127 @@ export default function TodosPage() {
         </div>
       </form>
 
-      {/* Task List */}
+      {/* Task List: Notion Multi-View Database (Table, Board, Gallery) */}
       <div className="flex-1">
-        {loading && todos.length === 0 ? (
-          <div className="p-12 text-center text-xs font-mono text-zinc-500">
-            Loading tasks...
-          </div>
-        ) : filteredTodos.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
-            <CheckSquare className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
-            <div className="text-sm font-semibold text-zinc-400">Zero tasks found</div>
-            <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Your weekly task list is clear. Add items using the input bar above.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {filteredTodos.map((todo) => (
-              <div
-                key={todo.id}
-                className={`p-3.5 rounded-xl border transition flex items-center justify-between gap-3 ${
-                  todo.completed
-                    ? 'bg-white/[0.01] border-white/[0.04] opacity-50'
-                    : 'bg-white/[0.02] border-white/[0.08] hover:border-white/20'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <button
-                    onClick={() => handleToggleTodo(todo.id, todo.completed)}
-                    className="text-zinc-400 hover:text-white transition shrink-0"
-                  >
-                    {todo.completed ? (
-                      <CheckSquare className="w-4 h-4 text-emerald-400" strokeWidth={2} />
-                    ) : (
-                      <Square className="w-4 h-4 text-zinc-500" strokeWidth={2} />
-                    )}
-                  </button>
-
-                  <div className="min-w-0">
-                    <span
-                      className={`text-sm font-medium ${
-                        todo.completed ? 'line-through text-zinc-500' : 'text-white'
-                      }`}
-                    >
-                      {todo.title}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
-                      todo.priority === 'High'
-                        ? 'bg-red-500/10 text-red-400 border border-red-500/20'
-                        : todo.priority === 'Medium'
-                        ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                        : 'bg-zinc-500/10 text-zinc-400 border border-zinc-500/20'
-                    }`}
-                  >
-                    {todo.priority}
-                  </span>
-
-                  <span className="text-[11px] font-mono text-zinc-500">
-                    {todo.bucket}
-                  </span>
-
-                  <button
-                    onClick={() => deleteItem(todo.id)}
-                    className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                    title="Delete task"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  </button>
-                </div>
+        <NotionTable<TodoItem>
+          title="Weekly To-Do Database"
+          items={todos}
+          groupByKey="bucket"
+          groups={['Today', 'Tomorrow', 'Next 7 Days', 'Someday']}
+          onAddItem={() => {
+            const inputEl = document.querySelector('input[placeholder*="Add a new task"]') as HTMLInputElement;
+            if (inputEl) inputEl.focus();
+          }}
+          onDeleteItem={deleteItem}
+          emptyMessage="Zero tasks in database. Type a title above or click + New row."
+          columns={[
+            {
+              key: 'completed',
+              header: 'Done',
+              width: '70px',
+              render: (todo) => (
+                <button
+                  onClick={() => handleToggleTodo(todo.id, todo.completed)}
+                  className="p-1 rounded text-zinc-400 hover:text-white transition"
+                >
+                  {todo.completed ? (
+                    <CheckSquare className="w-4 h-4 text-emerald-400" strokeWidth={2} />
+                  ) : (
+                    <Square className="w-4 h-4 text-zinc-600" strokeWidth={2} />
+                  )}
+                </button>
+              ),
+            },
+            {
+              key: 'title',
+              header: 'Task Title',
+              render: (todo) => (
+                <span
+                  className={`font-medium ${
+                    todo.completed ? 'line-through text-zinc-500' : 'text-white'
+                  }`}
+                >
+                  {todo.title}
+                </span>
+              ),
+            },
+            {
+              key: 'priority',
+              header: 'Priority',
+              width: '120px',
+              render: (todo) => (
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
+                    todo.priority === 'High'
+                      ? 'bg-red-500/10 text-red-400 border border-red-500/20'
+                      : todo.priority === 'Medium'
+                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                      : 'bg-zinc-500/10 text-zinc-400 border border-zinc-500/20'
+                  }`}
+                >
+                  {todo.priority}
+                </span>
+              ),
+            },
+            {
+              key: 'bucket',
+              header: 'Timeline',
+              width: '140px',
+              render: (todo) => (
+                <span className="text-[11px] font-mono text-zinc-400 bg-white/[0.04] px-2 py-0.5 rounded border border-white/[0.06]">
+                  {todo.bucket}
+                </span>
+              ),
+            },
+            {
+              key: 'category',
+              header: 'Category',
+              width: '120px',
+              render: (todo) => (
+                <span className="text-[11px] font-mono text-zinc-500">
+                  {todo.category}
+                </span>
+              ),
+            },
+          ]}
+          renderCard={(todo) => (
+            <div className="space-y-2">
+              <div className="flex items-start gap-2">
+                <button
+                  onClick={() => handleToggleTodo(todo.id, todo.completed)}
+                  className="mt-0.5 text-zinc-400 hover:text-white"
+                >
+                  {todo.completed ? (
+                    <CheckSquare className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <Square className="w-4 h-4 text-zinc-600" />
+                  )}
+                </button>
+                <span
+                  className={`text-xs font-medium leading-snug ${
+                    todo.completed ? 'line-through text-zinc-500' : 'text-white'
+                  }`}
+                >
+                  {todo.title}
+                </span>
               </div>
-            ))}
-          </div>
-        )}
+              <div className="flex items-center gap-1.5 pt-1">
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono uppercase ${
+                    todo.priority === 'High'
+                      ? 'bg-red-500/15 text-red-400'
+                      : 'bg-zinc-500/15 text-zinc-400'
+                  }`}
+                >
+                  {todo.priority}
+                </span>
+                <span className="text-[10px] font-mono text-zinc-500">
+                  {todo.category}
+                </span>
+              </div>
+            </div>
+          )}
+        />
       </div>
     </div>
   );

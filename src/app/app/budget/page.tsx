@@ -14,6 +14,7 @@ import {
   Search,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
+import { NotionTable } from '@/components/modules/NotionTable';
 
 interface Transaction {
   id: string;
@@ -233,74 +234,113 @@ export default function BudgetPage() {
         </div>
       </div>
 
-      {/* Transactions List */}
+      {/* Multi-View Financial Database (Table, Board, Gallery) */}
       <div className="flex-1">
-        {loading && transactions.length === 0 ? (
-          <div className="p-12 text-center text-xs font-mono text-zinc-500">
-            Loading ledger...
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
-            <Wallet className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
-            <div className="text-sm font-semibold text-zinc-400">Zero transactions recorded</div>
-            <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Keep tight financial control by logging daily income and expenses.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {filtered.map((tx) => (
-              <div
-                key={tx.id}
-                className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                      tx.type === 'Income'
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                        : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
-                    }`}
-                  >
-                    {tx.type === 'Income' ? (
-                      <ArrowDownLeft className="w-4 h-4" strokeWidth={2} />
-                    ) : (
-                      <ArrowUpRight className="w-4 h-4" strokeWidth={2} />
-                    )}
-                  </div>
-
-                  <div className="min-w-0">
-                    <span className="text-sm font-medium text-white">{tx.description}</span>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[10px] font-mono text-zinc-500">{tx.date}</span>
-                      <span className="text-zinc-600">·</span>
-                      <span className="text-[10px] font-mono text-zinc-400">{tx.category}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0">
+        <NotionTable<Transaction>
+          title="Ledger Database"
+          items={transactions}
+          groupByKey="category"
+          groups={['Food', 'Housing', 'Tech', 'Fuel', 'Investments', 'Income', 'Misc']}
+          onAddItem={() => {
+            const el = document.querySelector('input[placeholder*="AWS Cloud Bill"]') as HTMLInputElement;
+            if (el) el.focus();
+          }}
+          onDeleteItem={deleteItem}
+          emptyMessage="Zero ledger entries. Record income/expenses above or click + New row."
+          columns={[
+            {
+              key: 'description',
+              header: 'Description',
+              render: (tx) => (
+                <div className="flex items-center gap-2.5">
                   <span
-                    className={`font-mono text-sm font-bold ${
-                      tx.type === 'Income' ? 'text-emerald-400' : 'text-zinc-200'
+                    className={`w-2 h-2 rounded-full ${
+                      tx.type === 'Income' ? 'bg-emerald-400' : 'bg-rose-400'
                     }`}
-                  >
-                    {tx.type === 'Income' ? '+' : '-'}
-                    {formatCurrency(Number(tx.amount) || 0)}
-                  </span>
-
-                  <button
-                    onClick={() => deleteItem(tx.id)}
-                    className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                    title="Delete transaction"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  </button>
+                  />
+                  <span className="font-semibold text-white">{tx.description}</span>
                 </div>
+              ),
+            },
+            {
+              key: 'amount',
+              header: 'Amount',
+              width: '150px',
+              render: (tx) => (
+                <span
+                  className={`font-mono font-bold ${
+                    tx.type === 'Income' ? 'text-emerald-400' : 'text-zinc-200'
+                  }`}
+                >
+                  {tx.type === 'Income' ? '+' : '-'}
+                  {formatCurrency(Number(tx.amount) || 0)}
+                </span>
+              ),
+            },
+            {
+              key: 'type',
+              header: 'Type',
+              width: '110px',
+              render: (tx) => (
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
+                    tx.type === 'Income'
+                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                  }`}
+                >
+                  {tx.type}
+                </span>
+              ),
+            },
+            {
+              key: 'category',
+              header: 'Category',
+              width: '130px',
+              render: (tx) => (
+                <span className="text-[11px] font-mono text-zinc-400 bg-white/[0.04] px-2 py-0.5 rounded border border-white/[0.06]">
+                  {tx.category}
+                </span>
+              ),
+            },
+            {
+              key: 'date',
+              header: 'Date',
+              width: '120px',
+              render: (tx) => (
+                <span className="text-[11px] font-mono text-zinc-500">{tx.date}</span>
+              ),
+            },
+          ]}
+          renderCard={(tx) => (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono uppercase ${
+                    tx.type === 'Income'
+                      ? 'bg-emerald-500/15 text-emerald-400'
+                      : 'bg-rose-500/15 text-rose-400'
+                  }`}
+                >
+                  {tx.type}
+                </span>
+                <span className="text-[10px] font-mono text-zinc-500">{tx.date}</span>
               </div>
-            ))}
-          </div>
-        )}
+              <h3 className="text-sm font-semibold text-white">{tx.description}</h3>
+              <div className="flex items-center justify-between pt-1 font-mono text-xs">
+                <span className="text-zinc-500">{tx.category}</span>
+                <span
+                  className={`font-bold ${
+                    tx.type === 'Income' ? 'text-emerald-400' : 'text-white'
+                  }`}
+                >
+                  {tx.type === 'Income' ? '+' : '-'}
+                  {formatCurrency(Number(tx.amount) || 0)}
+                </span>
+              </div>
+            </div>
+          )}
+        />
       </div>
     </div>
   );

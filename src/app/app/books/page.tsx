@@ -11,6 +11,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
+import { NotionTable } from '@/components/modules/NotionTable';
 
 interface BookItem {
   id: string;
@@ -203,102 +204,137 @@ export default function BooksPage() {
         </div>
       </form>
 
-      {/* Books Grid */}
+      {/* Multi-View Books Database */}
       <div className="flex-1">
-        {loading && books.length === 0 ? (
-          <div className="p-12 text-center text-xs font-mono text-zinc-500">
-            Loading bookshelf...
-          </div>
-        ) : filteredBooks.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
-            <BookOpen className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
-            <div className="text-sm font-semibold text-zinc-400">Zero books logged</div>
-            <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Add books you are currently reading, queued titles, or completed reads.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredBooks.map((book) => {
-              const pages = Number(book.progressPages) || 0;
-              const total = Math.max(1, Number(book.totalPages) || 300);
-              const progressPct = Math.min(100, Math.round((pages / total) * 100));
-
-              return (
-                <div
-                  key={book.id}
-                  className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4"
+        <NotionTable<BookItem>
+          title="Bookshelf Database"
+          items={books}
+          groupByKey="status"
+          groups={['Reading', 'Queued', 'Completed']}
+          onAddItem={() => {
+            const el = document.querySelector('input[placeholder*="Antifragile"]') as HTMLInputElement;
+            if (el) el.focus();
+          }}
+          onDeleteItem={deleteItem}
+          emptyMessage="Zero books logged. Type a title above or click + New row."
+          columns={[
+            {
+              key: 'title',
+              header: 'Book Title',
+              render: (b) => (
+                <div>
+                  <div className="font-semibold text-white">{b.title}</div>
+                  <div className="text-[10px] font-mono text-zinc-500">{b.author}</div>
+                </div>
+              ),
+            },
+            {
+              key: 'status',
+              header: 'Status',
+              width: '130px',
+              render: (b) => (
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
+                    b.status === 'Completed'
+                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      : b.status === 'Reading'
+                      ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                      : 'bg-zinc-500/10 text-zinc-400 border border-zinc-500/20'
+                  }`}
                 >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                          {book.status}
-                        </span>
-                        <h3 className="text-base font-semibold text-white mt-1.5">{book.title}</h3>
-                        <p className="text-xs text-zinc-400 font-mono mt-0.5">{book.author}</p>
+                  {b.status}
+                </span>
+              ),
+            },
+            {
+              key: 'progressPages',
+              header: 'Page Progress',
+              width: '220px',
+              render: (b) => {
+                const pages = Number(b.progressPages) || 0;
+                const total = Math.max(1, Number(b.totalPages) || 300);
+                const progressPct = Math.min(100, Math.round((pages / total) * 100));
+                return (
+                  <div className="space-y-1 w-full">
+                    <div className="flex items-center justify-between text-[11px] font-mono">
+                      <span className="text-zinc-400">{pages} / {total} pgs</span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleUpdatePages(b.id, -10); }}
+                          className="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white"
+                        >
+                          -10
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleUpdatePages(b.id, 10); }}
+                          className="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white"
+                        >
+                          +10
+                        </button>
                       </div>
-
-                      <button
-                        onClick={() => deleteItem(book.id)}
-                        className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                        title="Delete book"
-                      >
-                        <Trash2 className="w-4 h-4" strokeWidth={1.75} />
-                      </button>
                     </div>
-
-                    {/* Progress Bar & Stats */}
-                    <div className="mt-4 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs font-mono">
-                        <span className="text-zinc-500">Progress</span>
-                        <span className="text-zinc-200">
-                          {pages} / {total} p ({progressPct}%)
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
-                        <div
-                          className="h-full bg-white transition-all duration-300"
-                          style={{ width: `${progressPct}%` }}
-                        />
-                      </div>
+                    <div className="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
+                      <div
+                        className="h-full bg-white transition-all duration-300"
+                        style={{ width: `${progressPct}%` }}
+                      />
                     </div>
                   </div>
-
-                  {/* Actions Bar */}
-                  <div className="pt-3 border-t border-white/[0.04] flex items-center justify-between gap-2">
-                    <select
-                      value={book.status}
-                      onChange={(e) => handleStatusChange(book.id, e.target.value)}
-                      className="bg-black/60 border border-white/10 rounded-md px-2 py-1 text-[11px] font-mono text-zinc-300 focus:outline-none cursor-pointer"
+                );
+              },
+            },
+            {
+              key: 'totalPages',
+              header: 'Total Volume',
+              width: '120px',
+              render: (b) => (
+                <span className="text-[11px] font-mono text-zinc-500">{b.totalPages} pages</span>
+              ),
+            },
+          ]}
+          renderCard={(b) => {
+            const pages = Number(b.progressPages) || 0;
+            const total = Math.max(1, Number(b.totalPages) || 300);
+            const progressPct = Math.min(100, Math.round((pages / total) * 100));
+            return (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
+                    {b.status}
+                  </span>
+                  <span className="text-[10px] font-mono text-zinc-500">{progressPct}%</span>
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-white">{b.title}</h3>
+                  <p className="text-xs text-zinc-400 font-mono mt-0.5">{b.author}</p>
+                </div>
+                <div className="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
+                  <div
+                    className="h-full bg-white transition-all duration-300"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+                <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between text-xs font-mono text-zinc-400">
+                  <span>{pages} / {total} p</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => handleUpdatePages(b.id, -10)}
+                      className="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 transition"
                     >
-                      {STATUSES.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-
-                    <div className="flex items-center gap-1 font-mono text-xs">
-                      <button
-                        onClick={() => handleUpdatePages(book.id, -10)}
-                        className="px-2 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 transition"
-                        title="Subtract 10 pages"
-                      >
-                        -10
-                      </button>
-                      <button
-                        onClick={() => handleUpdatePages(book.id, 10)}
-                        className="px-2 py-1 rounded bg-white/[0.08] hover:bg-white text-zinc-300 hover:text-black font-semibold transition"
-                        title="Add 10 pages"
-                      >
-                        +10
-                      </button>
-                    </div>
+                      -10
+                    </button>
+                    <button
+                      onClick={() => handleUpdatePages(b.id, 10)}
+                      className="px-2 py-0.5 rounded bg-white/[0.08] hover:bg-white text-zinc-300 hover:text-black font-semibold transition"
+                    >
+                      +10
+                    </button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              </div>
+            );
+          }}
+        />
       </div>
     </div>
   );

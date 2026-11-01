@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
+import { NotionTable } from '@/components/modules/NotionTable';
 
 interface SkillItem {
   id: string;
@@ -144,82 +145,122 @@ export default function SkillsPage() {
         </div>
       </form>
 
-      {/* Skills Grid */}
+      {/* Skills Multi-View Notion Database */}
       <div className="flex-1">
-        {loading && skills.length === 0 ? (
-          <div className="p-12 text-center text-xs font-mono text-zinc-500">
-            Loading skills...
-          </div>
-        ) : skills.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
-            <Award className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
-            <div className="text-sm font-semibold text-zinc-400">Zero skills planned</div>
-            <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Design your long-term career competency by logging credentials and capabilities.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {skills.map((sk) => (
-              <div
-                key={sk.id}
-                className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                          {sk.type}
-                        </span>
-                        {sk.targetDate && (
-                          <span className="text-[10px] font-mono text-zinc-500">{sk.targetDate}</span>
-                        )}
-                      </div>
-                      <h3 className="text-base font-semibold text-white mt-1.5">{sk.name}</h3>
+        <NotionTable<SkillItem>
+          title="Skills & Credentials Database"
+          items={skills}
+          groupByKey="type"
+          groups={['Certification', 'Skill', 'Language']}
+          onAddItem={() => {
+            const inputEl = document.querySelector('input[placeholder*="AWS Solutions"]') as HTMLInputElement;
+            if (inputEl) inputEl.focus();
+          }}
+          onDeleteItem={deleteItem}
+          emptyMessage="Zero skills planned. Type a credential above or click + New row."
+          columns={[
+            {
+              key: 'name',
+              header: 'Skill / Certification',
+              render: (sk) => (
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-white">{sk.name}</span>
+                </div>
+              ),
+            },
+            {
+              key: 'type',
+              header: 'Category',
+              width: '140px',
+              render: (sk) => (
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-300 border border-white/[0.08]">
+                  {sk.type}
+                </span>
+              ),
+            },
+            {
+              key: 'progressPct',
+              header: 'Mastery Progress',
+              width: '200px',
+              render: (sk) => (
+                <div className="space-y-1.5 w-full">
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="text-zinc-400">{sk.progressPct}%</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleStepProgress(sk.id, -10); }}
+                        className="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white"
+                      >
+                        -
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleStepProgress(sk.id, 10); }}
+                        className="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white"
+                      >
+                        +
+                      </button>
                     </div>
-
-                    <button
-                      onClick={() => deleteItem(sk.id)}
-                      className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                      title="Delete skill"
-                    >
-                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
-                    </button>
                   </div>
-
-                  <div className="mt-4 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="text-zinc-500">Mastery</span>
-                      <span className="text-zinc-200">{sk.progressPct}%</span>
-                    </div>
-                    <div className="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
-                      <div
-                        className="h-full bg-white transition-all duration-300"
-                        style={{ width: `${sk.progressPct}%` }}
-                      />
-                    </div>
+                  <div className="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
+                    <div
+                      className="h-full bg-white transition-all duration-300"
+                      style={{ width: `${sk.progressPct}%` }}
+                    />
                   </div>
                 </div>
-
-                <div className="pt-3 border-t border-white/[0.04] flex items-center justify-end gap-1.5 font-mono text-xs">
-                  <button
-                    onClick={() => handleStepProgress(sk.id, -10)}
-                    className="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 transition"
-                  >
-                    -10%
-                  </button>
-                  <button
-                    onClick={() => handleStepProgress(sk.id, 10)}
-                    className="px-2.5 py-1 rounded bg-white/[0.08] hover:bg-white text-zinc-300 hover:text-black font-semibold transition"
-                  >
-                    +10%
-                  </button>
+              ),
+            },
+            {
+              key: 'targetDate',
+              header: 'Target Date',
+              width: '130px',
+              render: (sk) => (
+                <span className="text-[11px] font-mono text-zinc-400">
+                  {sk.targetDate || 'Ongoing'}
+                </span>
+              ),
+            },
+          ]}
+          renderCard={(sk) => (
+            <div className="space-y-3">
+              <div className="flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
+                  {sk.type}
+                </span>
+                {sk.targetDate && (
+                  <span className="text-[10px] font-mono text-zinc-500">{sk.targetDate}</span>
+                )}
+              </div>
+              <h3 className="text-base font-semibold text-white">{sk.name}</h3>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-zinc-500">Mastery</span>
+                  <span className="text-zinc-200">{sk.progressPct}%</span>
+                </div>
+                <div className="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
+                  <div
+                    className="h-full bg-white transition-all duration-300"
+                    style={{ width: `${sk.progressPct}%` }}
+                  />
                 </div>
               </div>
-            ))}
-          </div>
-        )}
+              <div className="pt-2 border-t border-white/[0.04] flex items-center justify-end gap-1.5 font-mono text-xs">
+                <button
+                  onClick={() => handleStepProgress(sk.id, -10)}
+                  className="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 transition"
+                >
+                  -10%
+                </button>
+                <button
+                  onClick={() => handleStepProgress(sk.id, 10)}
+                  className="px-2 py-0.5 rounded bg-white/[0.08] hover:bg-white text-zinc-300 hover:text-black font-semibold transition"
+                >
+                  +10%
+                </button>
+              </div>
+            </div>
+          )}
+        />
       </div>
     </div>
   );

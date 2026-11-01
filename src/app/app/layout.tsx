@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { AppSidebar } from '@/components/shell/AppSidebar';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import { CurrencyProvider } from '@/context/CurrencyContext';
+import { ThemeProvider } from '@/context/ThemeContext';
 
 export default function WorkspaceLayout({
   children,
@@ -40,25 +41,27 @@ export default function WorkspaceLayout({
 
   return (
     <CurrencyProvider>
-      <div className="w-screen h-screen overflow-hidden flex bg-[#09090b] text-zinc-100">
-        {/* Full-Height Left Navigation Sidebar */}
-        <AppSidebar
-          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-          onExportBackup={handleExportBackup}
-        />
+      <ThemeProvider>
+        <div className="w-screen h-screen overflow-hidden flex bg-[#09090b] text-zinc-100">
+          {/* Full-Height Left Navigation Sidebar */}
+          <AppSidebar
+            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+            onExportBackup={handleExportBackup}
+          />
 
-        {/* Full-Width Main Workspace Surface (Edge-to-Edge, zero margin chaos) */}
-        <main className="flex-1 h-full overflow-y-auto overflow-x-hidden flex flex-col bg-[#0b0c10]">
-          {children}
-        </main>
+          {/* Full-Width Main Workspace Surface (Edge-to-Edge, zero margin chaos) */}
+          <main className="flex-1 h-full overflow-y-auto overflow-x-hidden flex flex-col bg-[#0b0c10]">
+            {children}
+          </main>
 
-        {/* Command Palette (Cmd+K) */}
-        <CommandPalette
-          isOpen={isCommandPaletteOpen}
-          onClose={() => setIsCommandPaletteOpen(false)}
-          onQuickCreate={handleQuickCreate}
-        />
-      </div>
+          {/* Command Palette (Cmd+K) */}
+          <CommandPalette
+            isOpen={isCommandPaletteOpen}
+            onClose={() => setIsCommandPaletteOpen(false)}
+            onQuickCreate={handleQuickCreate}
+          />
+        </div>
+      </ThemeProvider>
     </CurrencyProvider>
   );
 }
