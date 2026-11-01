@@ -257,7 +257,7 @@
 
   <!-- APPLICATION LOGIC -->
   <script>
-    const STORAGE_KEY = 'cadence_user_clean_v9';
+    const STORAGE_KEY = 'cadence_user_clean_v10';
     const CURRENCY_KEY = 'cadence_currency_pref';
 
     const CURRENCIES = {
@@ -484,9 +484,9 @@
         newBlock.url = url;
         newBlock.caption = '';
       } else if (type === 'table') {
-        newBlock.headers = ['Item', 'Category', 'Status', 'Notes'];
+        newBlock.headers = ['Name', 'Category', 'Status', 'Notes'];
         newBlock.rows = [
-          ['Sample Entry', 'Core', 'In Progress', 'Customizable table row']
+          ['', '', '', '']
         ];
       } else if (type === 'divider') {
         // Just divider line
@@ -1131,6 +1131,7 @@
               <div class="text-[10px] font-mono-tech text-zinc-500">${state.movies.length} logged</div>
             </div>
           </div>
+
           ${renderCustomBlocksSection('overview')}
         </div>
       `;
@@ -1163,8 +1164,7 @@
                   <div class="flex items-center gap-3">
                     <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="rounded bg-black/40 border-white/20 text-white cursor-pointer" />
                     <span class="text-xs font-medium ${t.completed ? 'line-through text-zinc-500' : 'text-white'}">${t.title}</span>
-                    ${renderCustomBlocksSection('todos')}
-        </div>
+</div>
                 </td>
                 <td class="py-3 px-4">
                   <button onclick="cycleTodoTag('${t.id}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech border ${tagBadge(currentTag)} hover:opacity-80 transition cursor-pointer">
@@ -1331,6 +1331,8 @@
               </div>
             </div>
           </div>
+        
+          ${renderCustomBlocksSection('todos')}
         </div>
       `;
     }
@@ -1421,8 +1423,7 @@
                   <div class="h-full bg-white transition-all" style="width: ${pct}%"></div>
                 </div>
                 <span class="text-[10px] font-mono-tech text-zinc-400 w-8 text-right">${pct}%</span>
-                ${renderCustomBlocksSection('habits')}
-        </div>
+</div>
             </td>
             ${state.habits.map(h => `
               <td class="py-2 px-2 text-center">
@@ -1511,6 +1512,8 @@
               </div>
             `}
           </div>
+        
+          ${renderCustomBlocksSection('habits')}
         </div>
       `;
     }
@@ -1598,11 +1601,12 @@
                       />
                     </div>
                   </div>
-                  ${renderCustomBlocksSection('groceries')}
-        </div>
+</div>
               `;
             }).join('')}
           </div>
+        
+          ${renderCustomBlocksSection('groceries')}
         </div>
       `;
     }
@@ -1735,8 +1739,7 @@
                         <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
                           <div class="h-full ${pct >= 90 ? 'bg-rose-400' : pct >= 50 ? 'bg-amber-400' : 'bg-emerald-400'} transition-all" style="width: ${pct}%"></div>
                         </div>
-                        ${renderCustomBlocksSection('budget')}
-        </div>
+</div>
                     `;
                   }).join('')}
                 </div>
@@ -1787,6 +1790,8 @@
               </div>
             </div>
           </div>
+        
+          ${renderCustomBlocksSection('budget')}
         </div>
       `;
     }
@@ -1880,8 +1885,7 @@
                   + Add Subject
                 </button>
               `}
-              ${renderCustomBlocksSection('study')}
-        </div>
+</div>
 
             ${mode === 'schedule' ? `
               <!-- Timetable Grid -->
@@ -2001,6 +2005,8 @@
               </div>
             `}
           </div>
+        
+          ${renderCustomBlocksSection('study')}
         </div>
       `;
     }
@@ -2209,6 +2215,7 @@
               </div>
             </div>
           </div>
+
           ${renderCustomBlocksSection('movies')}
         </div>
       `;
@@ -2316,6 +2323,7 @@
               `).join('')}
             </div>
           </div>
+
           ${renderCustomBlocksSection('skills')}
         </div>
       `;
@@ -2408,12 +2416,13 @@
                       <button onclick="stepBook('${b.id}', -25)" class="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-zinc-300">-25p</button>
                       <button onclick="stepBook('${b.id}', 25)" class="px-2.5 py-1 rounded bg-white text-black font-semibold hover:bg-zinc-200">+25p</button>
                     </div>
-                    ${renderCustomBlocksSection('books')}
-        </div>
+</div>
                 `;
               }).join('')}
             </div>
           </div>
+        
+          ${renderCustomBlocksSection('books')}
         </div>
       `;
     }
@@ -2517,6 +2526,7 @@
               `).join('')}
             </div>
           </div>
+
           ${renderCustomBlocksSection('gym')}
         </div>
       `;
@@ -2588,6 +2598,7 @@
               `).join('')}
             </div>
           </div>
+
           ${renderCustomBlocksSection('meals')}
         </div>
       `;
@@ -2642,6 +2653,7 @@
               `).join('')}
             </div>
           </div>
+
           ${renderCustomBlocksSection('wishlist')}
         </div>
       `;
@@ -2697,6 +2709,7 @@
               `).join('')}
             </div>
           </div>
+
           ${renderCustomBlocksSection('goals')}
         </div>
       `;
@@ -2753,6 +2766,7 @@
               `).join('')}
             </div>
           </div>
+
           ${renderCustomBlocksSection('plans')}
         </div>
       `;
@@ -2805,6 +2819,7 @@
               `).join('')}
             </div>
           </div>
+
           ${renderCustomBlocksSection('ideas')}
         </div>
       `;
@@ -2857,6 +2872,7 @@
               ${state.pomodoro.sessions || 0} completed sessions today
             </div>
           </div>
+
           ${renderCustomBlocksSection('pomodoro')}
         </div>
       `;
