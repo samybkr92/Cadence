@@ -6,10 +6,6 @@ import {
   Plus,
   Trash2,
   ShoppingCart,
-  Flame,
-  Activity,
-  Layers,
-  ArrowRight,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 
@@ -92,19 +88,17 @@ export default function MealsPage() {
           body: JSON.stringify({
             name: item,
             category: 'Produce',
-            quantity: '1 unit',
-            price: 0,
-            checked: false,
+            estimatedPrice: 0,
+            completed: false,
           }),
         });
       }
-      alert(`Pushed ${items.length} ingredients to Groceries.`);
+      alert(`Pushed ${items.length} items to Groceries.`);
     } catch (err) {
       console.error(err);
     }
   };
 
-  // Live macro calculation
   const totalCalories = meals.reduce((acc, m) => acc + (m.calories || 0), 0);
   const totalProtein = meals.reduce((acc, m) => acc + (m.protein || 0), 0);
   const totalCarbs = meals.reduce((acc, m) => acc + (m.carbs || 0), 0);
@@ -113,56 +107,49 @@ export default function MealsPage() {
   const filteredMeals = activeSlot === 'All' ? meals : meals.filter((m) => m.slot === activeSlot);
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
+    <div className="w-full min-h-full p-6 lg:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-800/70 pb-5">
         <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-              <Utensils className="w-5 h-5 text-white" strokeWidth={1.75} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                Meals & Daily Macros
-              </h1>
-              <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Precision Fuel Planner & Grocery Bridge
-              </p>
-            </div>
-          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+            Meals & Nutrition
+          </h1>
+          <p className="text-xs text-zinc-400 mt-1">
+            Plan daily meals, track macronutrients, and bridge ingredients to groceries
+          </p>
         </div>
 
-        {/* Live Macro Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">CALORIES</div>
-            <div className="text-sm font-mono font-bold text-white">{totalCalories} kcal</div>
+        {/* Live Macro Summary */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 text-left">
+            <div className="text-[11px] text-zinc-400">Calories</div>
+            <div className="text-xs font-mono font-medium text-zinc-100">{totalCalories} kcal</div>
           </div>
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">PROTEIN</div>
-            <div className="text-sm font-mono font-bold text-emerald-400">{totalProtein}g</div>
+          <div className="px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 text-left">
+            <div className="text-[11px] text-zinc-400">Protein</div>
+            <div className="text-xs font-mono font-medium text-emerald-400">{totalProtein}g</div>
           </div>
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">CARBS</div>
-            <div className="text-sm font-mono font-bold text-amber-400">{totalCarbs}g</div>
+          <div className="px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 text-left">
+            <div className="text-[11px] text-zinc-400">Carbs</div>
+            <div className="text-xs font-mono font-medium text-amber-400">{totalCarbs}g</div>
           </div>
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">FATS</div>
-            <div className="text-sm font-mono font-bold text-sky-400">{totalFats}g</div>
+          <div className="px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 text-left">
+            <div className="text-[11px] text-zinc-400">Fats</div>
+            <div className="text-xs font-mono font-medium text-sky-400">{totalFats}g</div>
           </div>
         </div>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] w-fit">
+      <div className="flex items-center gap-1.5 bg-zinc-900/60 p-1 rounded-lg border border-zinc-800/80 w-fit">
         {['All', ...SLOTS].map((slot) => (
           <button
             key={slot}
             onClick={() => setActiveSlot(slot)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider transition ${
+            className={`px-3 py-1 rounded-md text-xs font-medium transition ${
               activeSlot === slot
-                ? 'bg-white text-black font-semibold shadow-sm'
-                : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
+                ? 'bg-zinc-100 text-zinc-950 font-semibold shadow-sm'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             {slot}
@@ -173,15 +160,15 @@ export default function MealsPage() {
       {/* Add Meal Form */}
       <form
         onSubmit={handleAddMeal}
-        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3"
+        className="p-3.5 rounded-xl bg-zinc-900/40 border border-zinc-800/80 space-y-3 shadow-sm"
       >
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div className="sm:col-span-3">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Slot</label>
+            <label className="text-xs text-zinc-400 block mb-1">Meal Time</label>
             <select
               value={newSlot}
               onChange={(e) => setNewSlot(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+              className="w-full bg-zinc-800/60 border border-zinc-700/60 rounded-md px-3 py-1.5 text-xs text-zinc-200 focus:outline-none cursor-pointer"
             >
               {SLOTS.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -190,159 +177,125 @@ export default function MealsPage() {
           </div>
 
           <div className="sm:col-span-5">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Meal Title</label>
+            <label className="text-xs text-zinc-400 block mb-1">Meal Name</label>
             <input
               type="text"
               required
-              placeholder="e.g. Ribeye Steak & Roasted Sweet Potato"
+              placeholder="e.g. Grilled Chicken & Quinoa Bowl..."
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+              className="w-full bg-zinc-800/60 border border-zinc-700/60 rounded-md px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
             />
           </div>
 
           <div className="sm:col-span-4">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Ingredients (comma-separated)</label>
+            <label className="text-xs text-zinc-400 block mb-1">Ingredients (comma separated)</label>
             <input
               type="text"
-              placeholder="e.g. Ribeye 250g, Sweet Potato, Olive Oil"
+              placeholder="Chicken breast, Quinoa, Olive oil..."
               value={newIngredients}
               onChange={(e) => setNewIngredients(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+              className="w-full bg-zinc-800/60 border border-zinc-700/60 rounded-md px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
             />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.04]">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-mono">
-              <span className="text-zinc-500">Cals:</span>
-              <input
-                type="number"
-                value={newCalories}
-                onChange={(e) => setNewCalories(Number(e.target.value))}
-                className="w-16 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white"
-              />
-            </div>
-            <div className="flex items-center gap-1.5 text-xs font-mono">
-              <span className="text-zinc-500">P:</span>
-              <input
-                type="number"
-                value={newProtein}
-                onChange={(e) => setNewProtein(Number(e.target.value))}
-                className="w-14 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white"
-              />
-              <span className="text-zinc-600">g</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-xs font-mono">
-              <span className="text-zinc-500">C:</span>
-              <input
-                type="number"
-                value={newCarbs}
-                onChange={(e) => setNewCarbs(Number(e.target.value))}
-                className="w-14 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white"
-              />
-              <span className="text-zinc-600">g</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-xs font-mono">
-              <span className="text-zinc-500">F:</span>
-              <input
-                type="number"
-                value={newFats}
-                onChange={(e) => setNewFats(Number(e.target.value))}
-                className="w-14 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white"
-              />
-              <span className="text-zinc-600">g</span>
-            </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end pt-1">
+          <div>
+            <label className="text-xs text-zinc-400 block mb-1">Calories</label>
+            <input
+              type="number"
+              value={newCalories || ''}
+              onChange={(e) => setNewCalories(parseInt(e.target.value) || 0)}
+              className="w-full bg-zinc-800/60 border border-zinc-700/60 rounded-md px-3 py-1.5 text-xs text-zinc-100 font-mono focus:outline-none"
+            />
           </div>
-
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Add Meal</span>
-          </button>
+          <div>
+            <label className="text-xs text-zinc-400 block mb-1">Protein (g)</label>
+            <input
+              type="number"
+              value={newProtein || ''}
+              onChange={(e) => setNewProtein(parseInt(e.target.value) || 0)}
+              className="w-full bg-zinc-800/60 border border-zinc-700/60 rounded-md px-3 py-1.5 text-xs text-zinc-100 font-mono focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-zinc-400 block mb-1">Carbs (g)</label>
+            <input
+              type="number"
+              value={newCarbs || ''}
+              onChange={(e) => setNewCarbs(parseInt(e.target.value) || 0)}
+              className="w-full bg-zinc-800/60 border border-zinc-700/60 rounded-md px-3 py-1.5 text-xs text-zinc-100 font-mono focus:outline-none"
+            />
+          </div>
+          <div>
+            <button
+              type="submit"
+              className="w-full py-1.5 rounded-md bg-zinc-100 text-zinc-950 font-medium text-xs hover:bg-white transition flex items-center justify-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>Add Meal</span>
+            </button>
+          </div>
         </div>
       </form>
 
-      {/* Meals Grid */}
-      <div className="flex-1">
-        {loading && meals.length === 0 ? (
-          <div className="p-12 text-center text-xs font-mono text-zinc-500">
-            Loading meals...
-          </div>
-        ) : filteredMeals.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
-            <Utensils className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
-            <div className="text-sm font-semibold text-zinc-400">Zero meals logged</div>
-            <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Plan your nutrition schedule above to track macros and push groceries.
-            </p>
+      {/* Meals List */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        {filteredMeals.length === 0 ? (
+          <div className="col-span-full py-12 text-center text-zinc-400 text-xs rounded-xl border border-zinc-800/80 bg-zinc-900/20">
+            No meals logged for this slot yet. Add your meal above.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredMeals.map((meal) => (
-              <div
-                key={meal.id}
-                className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition space-y-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                      {meal.slot}
-                    </span>
-                    <h3 className="text-base font-semibold text-white mt-1.5">{meal.name}</h3>
-                  </div>
+          filteredMeals.map((meal) => (
+            <div
+              key={meal.id}
+              className="p-4 rounded-xl bg-zinc-900/40 border border-zinc-800/80 hover:border-zinc-700 transition space-y-3 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between pb-2 border-b border-zinc-800/60">
+                  <span className="text-xs font-medium text-zinc-300">{meal.slot}</span>
+                  <span className="text-xs font-mono font-medium text-zinc-100">{meal.calories} kcal</span>
+                </div>
+
+                <div className="pt-2">
+                  <h3 className="text-sm font-medium text-zinc-100">{meal.name}</h3>
+                  {meal.ingredients && (
+                    <p className="text-[11px] text-zinc-400 mt-1 line-clamp-2">
+                      {meal.ingredients}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-zinc-800/60">
+                <div className="grid grid-cols-3 text-center text-[11px] text-zinc-400 font-mono bg-zinc-900/60 py-1 rounded-md">
+                  <div>P: <span className="text-emerald-400 font-medium">{meal.protein}g</span></div>
+                  <div>C: <span className="text-amber-400 font-medium">{meal.carbs}g</span></div>
+                  <div>F: <span className="text-sky-400 font-medium">{meal.fats}g</span></div>
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  {meal.ingredients ? (
+                    <button
+                      onClick={() => handlePushToGroceries(meal)}
+                      className="text-[11px] text-zinc-400 hover:text-zinc-200 flex items-center gap-1 transition"
+                    >
+                      <ShoppingCart className="w-3 h-3" />
+                      <span>To Groceries</span>
+                    </button>
+                  ) : <div />}
 
                   <button
                     onClick={() => deleteItem(meal.id)}
-                    className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                    title="Delete meal"
+                    className="p-1 text-zinc-500 hover:text-red-400 transition"
                   >
-                    <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
-
-                {/* Macro Pills */}
-                <div className="grid grid-cols-4 gap-2 pt-2 border-t border-white/[0.04] text-center font-mono">
-                  <div className="p-2 rounded-lg bg-black/40">
-                    <div className="text-[9px] text-zinc-500 uppercase">Cals</div>
-                    <div className="text-xs font-semibold text-white">{meal.calories}</div>
-                  </div>
-                  <div className="p-2 rounded-lg bg-black/40">
-                    <div className="text-[9px] text-zinc-500 uppercase">Protein</div>
-                    <div className="text-xs font-semibold text-emerald-400">{meal.protein}g</div>
-                  </div>
-                  <div className="p-2 rounded-lg bg-black/40">
-                    <div className="text-[9px] text-zinc-500 uppercase">Carbs</div>
-                    <div className="text-xs font-semibold text-amber-400">{meal.carbs}g</div>
-                  </div>
-                  <div className="p-2 rounded-lg bg-black/40">
-                    <div className="text-[9px] text-zinc-500 uppercase">Fats</div>
-                    <div className="text-xs font-semibold text-sky-400">{meal.fats}g</div>
-                  </div>
-                </div>
-
-                {/* Ingredients & Push button */}
-                {meal.ingredients && (
-                  <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between gap-2">
-                    <span className="text-xs font-mono text-zinc-400 truncate max-w-[280px]">
-                      {meal.ingredients}
-                    </span>
-                    <button
-                      onClick={() => handlePushToGroceries(meal)}
-                      className="px-2.5 py-1 rounded-md text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 flex items-center gap-1 transition"
-                      title="Send ingredients to groceries checklist"
-                    >
-                      <ShoppingCart className="w-3 h-3" strokeWidth={1.5} />
-                      <span>Push to Groceries</span>
-                    </button>
-                  </div>
-                )}
               </div>
-            ))}
-          </div>
+            </div>
+          ))
         )}
       </div>
     </div>

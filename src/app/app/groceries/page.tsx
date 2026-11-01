@@ -8,10 +8,6 @@ import {
   Trash2,
   CheckSquare,
   Square,
-  CreditCard,
-  DollarSign,
-  Tag,
-  ArrowRight,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { NotionTable } from '@/components/modules/NotionTable';
@@ -72,38 +68,35 @@ export default function GroceriesPage() {
   const completedCount = items.filter((item) => item.completed).length;
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
+    <div className="w-full min-h-full p-6 lg:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-800/70 pb-5">
         <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-              <ShoppingCart className="w-5 h-5 text-white" strokeWidth={1.75} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                Groceries & Supplies
-              </h1>
-              <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Procurement Checklist & Expense Projection
-              </p>
-            </div>
-          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+            Groceries
+          </h1>
+          <p className="text-xs text-zinc-400 mt-1">
+            Shopping checklist and estimated basket budget ({currency.code})
+          </p>
         </div>
 
-        {/* Telemetry Summary Cards */}
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">ESTIMATED TOTAL</div>
-            <div className="text-sm font-mono font-bold text-white">{formatCurrency(totalCost)}</div>
+        {/* Summary Cards */}
+        <div className="grid grid-cols-3 gap-2">
+          <div className="px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 text-left">
+            <div className="text-[11px] text-zinc-400">Total Est.</div>
+            <div className="text-xs font-mono font-medium text-zinc-100">
+              {formatCurrency(totalCost)}
+            </div>
           </div>
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">PENDING</div>
-            <div className="text-sm font-mono font-bold text-amber-400">{formatCurrency(pendingCost)}</div>
+          <div className="px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 text-left">
+            <div className="text-[11px] text-zinc-400">Remaining</div>
+            <div className="text-xs font-mono font-medium text-amber-400">
+              {formatCurrency(pendingCost)}
+            </div>
           </div>
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">BOUGHT</div>
-            <div className="text-sm font-mono font-bold text-emerald-400">
+          <div className="px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 text-left">
+            <div className="text-[11px] text-zinc-400">Bought</div>
+            <div className="text-xs font-mono font-medium text-emerald-400">
               {completedCount} / {items.length}
             </div>
           </div>
@@ -113,84 +106,79 @@ export default function GroceriesPage() {
       {/* Add Item Form */}
       <form
         onSubmit={handleAddItem}
-        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3"
+        className="p-3.5 rounded-xl bg-zinc-900/40 border border-zinc-800/80 space-y-3 shadow-sm"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
           <div className="sm:col-span-6">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Item Name</label>
             <input
               type="text"
               required
-              placeholder="e.g. Greek Yogurt, Eggs, Organic Coffee..."
+              placeholder="Item name (e.g. Sourdough bread, Almond milk)..."
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+              className="w-full bg-zinc-800/60 border border-zinc-700/60 rounded-md px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
             />
           </div>
 
           <div className="sm:col-span-3">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">
-              Estimated Price ({currency.symbol})
-            </label>
-            <input
-              type="number"
-              step="any"
-              placeholder="0.00"
-              value={newPrice}
-              onChange={(e) => setNewPrice(Number(e.target.value))}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
-            />
-          </div>
-
-          <div className="sm:col-span-3">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Category</label>
             <select
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+              className="w-full bg-zinc-800/60 border border-zinc-700/60 rounded-md px-3 py-1.5 text-xs text-zinc-200 focus:outline-none cursor-pointer"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
           </div>
-        </div>
 
-        <div className="flex justify-end pt-2 border-t border-white/[0.04]">
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Add Item</span>
-          </button>
+          <div className="sm:col-span-2">
+            <input
+              type="number"
+              step="any"
+              placeholder="Est. Price"
+              value={newPrice || ''}
+              onChange={(e) => setNewPrice(parseFloat(e.target.value) || 0)}
+              className="w-full bg-zinc-800/60 border border-zinc-700/60 rounded-md px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-zinc-500 font-mono"
+            />
+          </div>
+
+          <div className="sm:col-span-1">
+            <button
+              type="submit"
+              className="w-full py-1.5 rounded-md bg-zinc-100 text-zinc-950 font-medium text-xs hover:bg-white transition flex items-center justify-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>Add</span>
+            </button>
+          </div>
         </div>
       </form>
 
-      {/* Multi-View Groceries Database */}
+      {/* Groceries Multi-View Database */}
       <div className="flex-1">
         <NotionTable<GroceryItem>
-          title="Grocery Supplies Database"
+          title="Groceries"
           items={items}
           groupByKey="category"
-          groups={['Produce', 'Protein', 'Dairy', 'Pantry', 'Beverages', 'Household']}
+          groups={['Produce', 'Protein', 'Dairy', 'Pantry', 'Household', 'Snacks']}
           onAddItem={() => {
-            const el = document.querySelector('input[placeholder*="Greek Yogurt"]') as HTMLInputElement;
-            if (el) el.focus();
+            const inputEl = document.querySelector('input[placeholder*="Sourdough bread"]') as HTMLInputElement;
+            if (inputEl) inputEl.focus();
           }}
           onDeleteItem={deleteItem}
-          emptyMessage="Zero groceries logged. Type an item above or click + New row."
+          emptyMessage="No groceries on your list yet. Add items above."
           columns={[
             {
               key: 'completed',
               header: 'Bought',
-              width: '70px',
-              render: (g) => (
+              width: '60px',
+              render: (item) => (
                 <button
-                  onClick={() => handleToggleItem(g.id, g.completed)}
-                  className="p-1 rounded text-zinc-400 hover:text-white transition"
+                  onClick={() => handleToggleItem(item.id, item.completed)}
+                  className="p-1 rounded text-zinc-400 hover:text-zinc-200 transition"
                 >
-                  {g.completed ? (
+                  {item.completed ? (
                     <CheckSquare className="w-4 h-4 text-emerald-400" strokeWidth={2} />
                   ) : (
                     <Square className="w-4 h-4 text-zinc-600" strokeWidth={2} />
@@ -201,63 +189,61 @@ export default function GroceriesPage() {
             {
               key: 'name',
               header: 'Item',
-              render: (g) => (
+              render: (item) => (
                 <span
-                  className={`font-medium ${
-                    g.completed ? 'line-through text-zinc-500' : 'text-white'
+                  className={`text-xs ${
+                    item.completed ? 'line-through text-zinc-500' : 'text-zinc-200 font-medium'
                   }`}
                 >
-                  {g.name}
+                  {item.name}
                 </span>
               ),
             },
             {
               key: 'category',
-              header: 'Aisle / Category',
-              width: '140px',
-              render: (g) => (
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                  {g.category}
+              header: 'Aisle',
+              width: '130px',
+              render: (item) => (
+                <span className="text-xs text-zinc-400 bg-zinc-800/60 px-2 py-0.5 rounded">
+                  {item.category}
                 </span>
               ),
             },
             {
               key: 'estimatedPrice',
-              header: 'Est. Price',
-              width: '130px',
-              render: (g) => (
-                <span className="font-mono text-xs font-semibold text-zinc-200">
-                  {formatCurrency(Number(g.estimatedPrice) || 0)}
+              header: 'Price',
+              width: '120px',
+              render: (item) => (
+                <span className="text-xs font-mono text-zinc-300">
+                  {formatCurrency(item.estimatedPrice)}
                 </span>
               ),
             },
           ]}
-          renderCard={(g) => (
-            <div className="space-y-2">
-              <div className="flex items-start gap-2">
+          renderCard={(item) => (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
                 <button
-                  onClick={() => handleToggleItem(g.id, g.completed)}
-                  className="mt-0.5 text-zinc-400 hover:text-white"
+                  onClick={() => handleToggleItem(item.id, item.completed)}
+                  className="text-zinc-500 hover:text-zinc-300"
                 >
-                  {g.completed ? (
-                    <CheckSquare className="w-4 h-4 text-emerald-400" />
+                  {item.completed ? (
+                    <CheckSquare className="w-3.5 h-3.5 text-emerald-400" />
                   ) : (
-                    <Square className="w-4 h-4 text-zinc-600" />
+                    <Square className="w-3.5 h-3.5" />
                   )}
                 </button>
                 <span
-                  className={`text-sm font-medium ${
-                    g.completed ? 'line-through text-zinc-500' : 'text-white'
+                  className={`text-xs ${
+                    item.completed ? 'line-through text-zinc-500' : 'text-zinc-100 font-medium'
                   }`}
                 >
-                  {g.name}
+                  {item.name}
                 </span>
               </div>
-              <div className="flex items-center justify-between pt-1 font-mono text-xs">
-                <span className="text-[10px] text-zinc-500 uppercase">{g.category}</span>
-                <span className="font-bold text-zinc-200">
-                  {formatCurrency(Number(g.estimatedPrice) || 0)}
-                </span>
+              <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-1">
+                <span>{item.category}</span>
+                <span className="font-mono">{formatCurrency(item.estimatedPrice)}</span>
               </div>
             </div>
           )}

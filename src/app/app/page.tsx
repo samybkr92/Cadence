@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   LayoutDashboard,
@@ -21,18 +21,12 @@ import {
   Play,
   Pause,
   RotateCcw,
-  Volume2,
-  VolumeX,
   ArrowRight,
-  TrendingUp,
   Clock,
-  Flame,
-  Calendar,
 } from 'lucide-react';
 import { TelemetryCharts } from '@/components/modules/TelemetryCharts';
 
 export default function WorkspaceOverview() {
-  // Telemetry counts
   const [counts, setCounts] = useState({
     todos: 0,
     habits: 0,
@@ -50,15 +44,10 @@ export default function WorkspaceOverview() {
     ideas: 0,
   });
 
-  // Focus Pomodoro Timer State
+  // Focus Timer State
   const [timerSeconds, setTimerSeconds] = useState<number>(25 * 60);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
   const [pomodorosDone, setPomodorosDone] = useState<number>(0);
-
-  // Audio state
-  const [isPlayingLofi, setIsPlayingLofi] = useState<boolean>(false);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const lofiOscRef = useRef<OscillatorNode | null>(null);
 
   // Fetch telemetry counts from APIs
   useEffect(() => {
@@ -112,8 +101,8 @@ export default function WorkspaceOverview() {
           plans: Array.isArray(resPlans) ? resPlans.length : 0,
           ideas: Array.isArray(resIdeas) ? resIdeas.length : 0,
         });
-      } catch (e) {
-        console.error('Error fetching dashboard counts', e);
+      } catch (err) {
+        // Fallback to local counts if offline
       }
     };
 
@@ -123,67 +112,18 @@ export default function WorkspaceOverview() {
   // Timer Tick
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
-    if (timerRunning) {
+    if (timerRunning && timerSeconds > 0) {
       interval = setInterval(() => {
-        setTimerSeconds((prev) => {
-          if (prev <= 1) {
-            setTimerRunning(false);
-            playSineChime(528);
-            setPomodorosDone((c) => c + 1);
-            return 0;
-          }
-          return prev - 1;
-        });
+        setTimerSeconds((prev) => prev - 1);
       }, 1000);
+    } else if (timerSeconds === 0 && timerRunning) {
+      setTimerRunning(false);
+      setPomodorosDone((prev) => prev + 1);
     }
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [timerRunning]);
-
-  const playSineChime = (freq = 528) => {
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      gain.gain.setValueAtTime(0.3, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.8);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 1.8);
-    } catch (e) {}
-  };
-
-  const toggleLofiSound = () => {
-    if (isPlayingLofi) {
-      try {
-        lofiOscRef.current?.stop();
-        lofiOscRef.current?.disconnect();
-        audioCtxRef.current?.close();
-      } catch (e) {}
-      setIsPlayingLofi(false);
-    } else {
-      try {
-        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-        const ctx = new AudioCtx();
-        audioCtxRef.current = ctx;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(174, ctx.currentTime);
-        gain.gain.setValueAtTime(0.04, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        lofiOscRef.current = osc;
-        setIsPlayingLofi(true);
-      } catch (e) {}
-    }
-  };
+  }, [timerRunning, timerSeconds]);
 
   const setTimerPreset = (minutes: number) => {
     setTimerRunning(false);
@@ -198,116 +138,116 @@ export default function WorkspaceOverview() {
 
   const MODULE_CARDS = [
     {
-      title: 'To-Do List',
+      title: 'Tasks',
       count: counts.todos,
-      unit: 'Tasks',
+      unit: 'tasks',
       href: '/app/todos',
       icon: CheckSquare,
-      desc: 'Active task queue & daily priority execution',
+      desc: 'Keep track of daily priorities and deadlines',
     },
     {
       title: 'Daily Habits',
       count: counts.habits,
-      unit: 'Rituals',
+      unit: 'habits',
       href: '/app/habits',
       icon: CalendarCheck,
-      desc: '7-day habit streaks and discipline consistency',
+      desc: 'Build consistency and track 7-day streaks',
     },
     {
-      title: 'Sport & Gym',
+      title: 'Workout & Gym',
       count: counts.exercises,
-      unit: 'Exercises',
+      unit: 'exercises',
       href: '/app/gym',
       icon: Dumbbell,
-      desc: 'Push/Pull/Legs splits & 30-day matrix',
+      desc: 'Workout routine, sets, reps, and split',
     },
     {
-      title: 'Meal Planner',
+      title: 'Meals & Nutrition',
       count: counts.meals,
-      unit: 'Meals',
+      unit: 'meals',
       href: '/app/meals',
       icon: Utensils,
-      desc: 'Daily calorie, protein & macro targets',
+      desc: 'Daily nutrition, meal prep, and calories',
     },
     {
       title: 'Groceries',
       count: counts.groceries,
-      unit: 'Items',
+      unit: 'items',
       href: '/app/groceries',
       icon: ShoppingCart,
-      desc: 'Pantry shopping basket & budget checkout',
+      desc: 'Shopping basket and grocery list',
     },
     {
       title: 'Study Tracker',
       count: counts.studies,
-      unit: 'Subjects',
+      unit: 'subjects',
       href: '/app/study',
       icon: GraduationCap,
-      desc: 'Academic syllabi & deep-work focus blocks',
+      desc: 'Study sessions and academic syllabus',
     },
     {
-      title: 'Skills Roadmap',
+      title: 'Skills & Roadmaps',
       count: counts.skills,
-      unit: 'Skills',
+      unit: 'roadmaps',
       href: '/app/skills',
       icon: Cpu,
-      desc: 'Technical competency & milestone mastery',
+      desc: 'Skills to learn and upcoming certifications',
     },
     {
       title: 'Books Library',
       count: counts.books,
-      unit: 'Books',
+      unit: 'books',
       href: '/app/books',
       icon: BookOpen,
-      desc: 'Reading backlog, pages read & key ratings',
+      desc: 'Books you are reading, queued, and finished',
     },
     {
-      title: 'Budget & Capital',
+      title: 'Budget & Expenses',
       count: counts.transactions,
-      unit: 'Entries',
+      unit: 'records',
       href: '/app/budget',
       icon: Wallet,
-      desc: 'Inflow, outflow & net capital telemetry',
+      desc: 'Income, spending categories, and savings',
     },
     {
-      title: 'List of Wishes',
+      title: 'Wishlist',
       count: counts.wishes,
-      unit: 'Wishes',
+      unit: 'wishes',
       href: '/app/wishlist',
       icon: Sparkles,
-      desc: 'Target acquisitions & milestone incentives',
+      desc: 'Items and purchases you are saving for',
     },
     {
       title: 'Monthly Goals',
       count: counts.goals,
-      unit: 'Goals',
+      unit: 'goals',
       href: '/app/goals',
       icon: Target,
-      desc: 'Monthly focus targets & outcome progress',
+      desc: 'Key milestones to achieve this month',
     },
     {
       title: 'Future Plans',
       count: counts.plans,
-      unit: 'Plans',
+      unit: 'plans',
       href: '/app/plans',
       icon: Compass,
-      desc: 'Multi-year strategic vision & horizons',
+      desc: 'Long-term vision and career horizons',
     },
     {
       title: 'Ideas & Notes',
       count: counts.ideas,
-      unit: 'Ideas',
+      unit: 'notes',
       href: '/app/ideas',
       icon: Lightbulb,
-      desc: 'Fleeting concepts & second-brain archives',
+      desc: 'Capture thoughts, drafts, and inspirations',
     },
     {
-      title: 'Movies & Media',
+      title: 'Movies & Watchlist',
       count: counts.movies,
-      unit: 'Titles',
+      unit: 'titles',
       href: '/app/movies',
       icon: Film,
-      desc: 'Cinema watchlist, documentaries & ratings',
+      desc: 'Movies, documentaries, and TV shows',
     },
   ];
 
@@ -319,136 +259,97 @@ export default function WorkspaceOverview() {
   });
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
+    <div className="w-full min-h-full p-6 lg:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-800/70 pb-5">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[11px] font-mono tracking-widest uppercase text-zinc-400">
-              Personal Operating System
-            </span>
-          </div>
-          <h1 className="text-3xl font-display-modern font-bold tracking-tight text-white">
-            CADENCE WORKSPACE
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+            Overview
           </h1>
-          <p className="text-xs font-mono text-zinc-400 mt-0.5">
-            {currentDateStr}
+          <p className="text-xs text-zinc-400 mt-1">
+            {currentDateStr} · Your personal dashboard
           </p>
         </div>
 
-        {/* Focus Audio & Pomodoro Mini Dock */}
-        <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center gap-4">
-          <div className="text-center font-mono">
-            <div className="text-xl font-bold tracking-wider text-white">
+        {/* Focus Timer Dock */}
+        <div className="px-3.5 py-2 rounded-xl bg-zinc-900/60 border border-zinc-800/80 flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-zinc-400" />
+            <div className="font-mono text-lg font-semibold tracking-tight text-zinc-100">
               {formatTimer(timerSeconds)}
             </div>
-            <div className="text-[9px] uppercase tracking-widest text-zinc-500">
-              {pomodorosDone} Sessions Done
-            </div>
+            <span className="text-[11px] text-zinc-400">
+              ({pomodorosDone} done)
+            </span>
           </div>
 
-          <div className="flex items-center gap-1.5 border-l border-white/[0.08] pl-3">
+          <div className="flex items-center gap-1.5 border-l border-zinc-800 pl-3">
             <button
               onClick={() => setTimerRunning(!timerRunning)}
-              className="p-2 rounded-lg bg-white text-black hover:bg-zinc-200 transition"
-              title={timerRunning ? 'Pause' : 'Start'}
+              className="px-2.5 py-1 rounded-md bg-zinc-100 text-zinc-950 font-medium text-xs hover:bg-white transition flex items-center gap-1"
             >
               {timerRunning ? (
-                <Pause className="w-3.5 h-3.5 fill-current" />
+                <>
+                  <Pause className="w-3 h-3 fill-current" />
+                  <span>Pause</span>
+                </>
               ) : (
-                <Play className="w-3.5 h-3.5 fill-current" />
+                <>
+                  <Play className="w-3 h-3 fill-current" />
+                  <span>Focus</span>
+                </>
               )}
             </button>
 
             <button
               onClick={() => setTimerPreset(25)}
-              className="p-2 rounded-lg bg-white/[0.06] text-zinc-300 hover:text-white transition"
+              className="p-1 rounded-md text-zinc-400 hover:text-zinc-200 transition"
               title="Reset 25m"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              onClick={toggleLofiSound}
-              className={`p-2 rounded-lg transition ${
-                isPlayingLofi
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                  : 'bg-white/[0.06] text-zinc-300 hover:text-white'
-              }`}
-              title="Toggle 174Hz Ambient Drone"
-            >
-              {isPlayingLofi ? (
-                <Volume2 className="w-3.5 h-3.5" />
-              ) : (
-                <VolumeX className="w-3.5 h-3.5" />
-              )}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Live Telemetry & Productivity Graphs */}
+      {/* Activity Charts */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-mono uppercase tracking-widest text-zinc-400 font-semibold">
-            Telemetry & Visual Analytics
-          </h2>
-          <span className="text-xs font-mono text-zinc-500">
-            Real-time Telemetry
-          </span>
-        </div>
-        <TelemetryCharts
-          weeklyData={[
-            { day: 'Mon', tasks: Math.max(1, counts.todos), habits: Math.max(1, counts.habits) },
-            { day: 'Tue', tasks: Math.max(2, counts.todos + 1), habits: Math.max(2, counts.habits) },
-            { day: 'Wed', tasks: Math.max(3, counts.todos + 2), habits: Math.max(2, counts.habits + 1) },
-            { day: 'Thu', tasks: Math.max(2, counts.todos + 1), habits: Math.max(3, counts.habits + 2) },
-            { day: 'Fri', tasks: Math.max(4, counts.todos + 3), habits: Math.max(4, counts.habits + 2) },
-            { day: 'Sat', tasks: Math.max(3, counts.todos + 2), habits: Math.max(3, counts.habits + 1) },
-            { day: 'Sun', tasks: Math.max( counts.todos, 1), habits: Math.max(counts.habits, 1) },
-          ]}
-        />
+        <h2 className="text-xs font-medium text-zinc-400">
+          Activity & Consistency
+        </h2>
+        <TelemetryCharts />
       </div>
 
-      {/* 14 Dedicated Module Directory Grid */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-mono uppercase tracking-widest text-zinc-400 font-semibold">
-            Dedicated Feature Modules
-          </h2>
-          <span className="text-xs font-mono text-zinc-600">
-            14 Pages Configured
-          </span>
-        </div>
+      {/* Workspace Modules Grid */}
+      <div className="space-y-3 pt-2">
+        <h2 className="text-xs font-medium text-zinc-400">
+          Workspace Modules
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {MODULE_CARDS.map((card) => {
             const Icon = card.icon;
             return (
               <Link
-                key={card.href}
+                key={card.title}
                 href={card.href}
-                className="group p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 hover:bg-white/[0.04] transition-all flex flex-col justify-between space-y-4"
+                className="p-4 rounded-xl bg-zinc-900/30 border border-zinc-800/70 hover:border-zinc-700/80 hover:bg-zinc-900/60 transition group flex flex-col justify-between space-y-3"
               >
                 <div className="flex items-start justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-zinc-300 group-hover:text-white group-hover:bg-white/10 transition">
-                    <Icon className="w-5 h-5" strokeWidth={1.75} />
+                  <div className="w-8 h-8 rounded-lg bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center text-zinc-300 group-hover:text-zinc-100 transition">
+                    <Icon className="w-4 h-4" strokeWidth={1.75} />
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-lg bg-black/40 border border-white/[0.06] text-xs font-mono font-semibold text-white">
-                      {card.count} {card.unit}
-                    </span>
-                    <ArrowRight className="w-4 h-4 text-zinc-600 group-hover:text-white group-hover:translate-x-1 transition-all" />
-                  </div>
+                  <span className="text-xs font-mono text-zinc-400 font-medium bg-zinc-800/60 px-2 py-0.5 rounded-full">
+                    {card.count} {card.unit}
+                  </span>
                 </div>
 
                 <div>
-                  <h3 className="text-base font-semibold text-white tracking-wide">
-                    {card.title}
+                  <h3 className="text-sm font-medium text-zinc-100 group-hover:text-white transition flex items-center gap-1.5">
+                    <span>{card.title}</span>
+                    <ArrowRight className="w-3 h-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition" />
                   </h3>
-                  <p className="text-xs text-zinc-400 font-mono mt-1 leading-relaxed">
+                  <p className="text-xs text-zinc-400 mt-1 line-clamp-1">
                     {card.desc}
                   </p>
                 </div>

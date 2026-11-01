@@ -62,11 +62,11 @@
           </svg>
         </div>
 
-        <h1 class="text-6xl sm:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white">
+        <h1 class="text-6xl sm:text-7xl font-bold tracking-tight mb-3 text-white">
           CADENCE
         </h1>
-        <p class="text-xs sm:text-sm font-mono-tech tracking-widest uppercase mb-10 max-w-md text-zinc-400">
-          Minimalist Personal Operating System &amp; Life Planner
+        <p class="text-xs sm:text-sm text-zinc-400 mb-8 max-w-md font-normal">
+          A focused workspace for your tasks, habits, and goals
         </p>
 
         <button
@@ -103,14 +103,14 @@
             </svg>
           </div>
           <div>
-            <div class="font-display-modern font-bold text-sm tracking-wider text-white">CADENCE</div>
-            <div class="font-mono-tech text-[9px] uppercase tracking-widest text-zinc-500">Personal OS</div>
+            <div class="font-semibold text-sm tracking-tight text-white">Cadence</div>
+            <div class="text-[10px] text-zinc-400">Workspace</div>
           </div>
         </div>
       </div>
 
       <!-- Currency Switcher Bar -->
-      <div class="px-4 py-2.5 border-b border-white/[0.06] bg-black/40 flex items-center justify-between">
+      <div class="px-4 py-2 border-b border-white/[0.06] bg-black/40 flex items-center justify-between">
         <span class="text-[10px] font-mono-tech text-zinc-400 uppercase tracking-wider">Currency</span>
         <select id="currency-select" onchange="changeCurrency(this.value)" class="bg-white/[0.06] border border-white/10 text-white rounded px-2 py-1 text-xs font-mono-tech focus:outline-none cursor-pointer">
           <option value="USD">USD ($)</option>
@@ -122,6 +122,19 @@
           <option value="SAR">SAR (SAR)</option>
           <option value="AED">AED (AED)</option>
         </select>
+      </div>
+
+      <!-- Accent Theme Bar -->
+      <div class="px-4 py-2 border-b border-white/[0.06] bg-black/30 flex items-center justify-between">
+        <span class="text-[10px] font-mono-tech text-zinc-400 uppercase tracking-wider">Accent</span>
+        <div class="flex items-center gap-1.5">
+          <button onclick="setThemeAccent('#ffffff')" title="Monochrome" class="w-3.5 h-3.5 rounded-full bg-white transition hover:scale-125"></button>
+          <button onclick="setThemeAccent('#ff4522')" title="Cyber Tangerine" class="w-3.5 h-3.5 rounded-full bg-[#ff4522] transition hover:scale-125"></button>
+          <button onclick="setThemeAccent('#10b981')" title="Matrix Emerald" class="w-3.5 h-3.5 rounded-full bg-[#10b981] transition hover:scale-125"></button>
+          <button onclick="setThemeAccent('#06b6d4')" title="Tokyo Cyan" class="w-3.5 h-3.5 rounded-full bg-[#06b6d4] transition hover:scale-125"></button>
+          <button onclick="setThemeAccent('#8b5cf6')" title="Synth Violet" class="w-3.5 h-3.5 rounded-full bg-[#8b5cf6] transition hover:scale-125"></button>
+          <button onclick="setThemeAccent('#f59e0b')" title="Solar Amber" class="w-3.5 h-3.5 rounded-full bg-[#f59e0b] transition hover:scale-125"></button>
+        </div>
       </div>
 
       <!-- Navigation Sections -->
@@ -1640,8 +1653,8 @@
         <div class="max-w-7xl mx-auto space-y-8">
           <div class="border-b border-white/[0.08] pb-6 flex items-center justify-between">
             <div>
-              <h1 class="text-2xl font-display-modern font-bold text-white tracking-tight">Ideas Vault</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mt-1">Sparks, Blueprints &amp; Epiphanies</p>
+              <h1 class="text-2xl font-semibold text-white tracking-tight">Ideas &amp; Notes</h1>
+              <p class="text-xs text-zinc-400 mt-1">Capture thoughts, notes, and inspirations</p>
             </div>
             <div class="text-xs font-mono-tech px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300">${state.ideas.length} ideas</div>
           </div>

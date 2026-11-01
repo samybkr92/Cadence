@@ -1,17 +1,17 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Syne:wght@700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --glass-bg: rgba(16, 17, 20, 0.76);
-  --glass-card: rgba(20, 21, 25, 0.84);
-  --glass-card-hover: rgba(28, 30, 36, 0.92);
-  --glass-border: rgba(255, 255, 255, 0.11);
-  --text-main: #f4f4f6;
-  --text-dim: #9ca3af;
+  --text-main: #f4f4f5;
+  --text-dim: #a1a1aa;
   --accent: #ffffff;
+  --accent-color: #ffffff;
+  --accent-glow: rgba(255, 255, 255, 0.2);
+  --accent-badge-bg: rgba(255, 255, 255, 0.1);
+  --accent-border-hover: rgba(255, 255, 255, 0.3);
 }
 
 * {
@@ -20,67 +20,41 @@
 
 body {
   margin: 0;
-  background-color: #070709;
+  background-color: #09090b;
   color: var(--text-main);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* Linear / Notion style clean typography */
 .font-display-modern {
-  font-family: 'Syne', 'Inter', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .font-mono-tech {
   font-family: 'JetBrains Mono', monospace;
 }
 
-.font-dot {
-  font-family: 'Silkscreen', 'JetBrains Mono', monospace;
+/* Subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
-/* Outer App Shell (Black Rounded Bezel + Frosted Glass) */
-.cadence-shell {
-  border: 8px solid #050507;
-  border-radius: 30px;
-  background: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 35px 80px -15px rgba(0, 0, 0, 0.85);
-}
-
-.cadence-card {
-  background: var(--glass-card);
-  border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cadence-card:hover {
-  background: var(--glass-card-hover);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.gym-pill {
-  width: 24px;
-  height: 12px;
-  border-radius: 9999px;
-  transition: all 0.15s ease;
-  cursor: pointer;
-}
-.gym-pill.done { background-color: #ffffff; }
-.gym-pill.rest { background-color: transparent; border: 1px dashed rgba(255,255,255,0.25); }
-.gym-pill.missed { background-color: #27272a; border: 1px solid rgba(255,255,255,0.05); }
-.gym-pill.today { background-color: transparent; border: 2px solid #3b82f6; }
-
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.35); }
-
-/* Force proper input interaction across WebKit / Safari */
+/* Interactive elements */
 input, textarea, select {
   -webkit-user-select: text !important;
   user-select: text !important;
@@ -91,4 +65,3 @@ button {
   cursor: pointer !important;
   pointer-events: auto !important;
 }
-
