@@ -1,116 +1,65 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
-  Cpu,
+  Award,
   Plus,
   Trash2,
+  CheckCircle2,
   TrendingUp,
-  Target,
-  Award,
+  Layers,
   Sparkles,
 } from 'lucide-react';
+import { useCadenceModule } from '@/lib/useCadenceModule';
 
 interface SkillItem {
   id: string;
   name: string;
-  level: string;
-  progress: number;
-  targetMilestone: string;
-  notes: string;
+  type: string; // 'Certification' | 'Skill'
+  targetDate?: string | null;
+  progressPct: number;
+  milestonesJson?: string;
+  createdAt?: string;
 }
 
-const LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Mastered'] as const;
+function normalizeSkill(raw: any): SkillItem {
+  return {
+    id: raw.id || `skl_${Date.now()}`,
+    name: raw.name || 'Untitled Skill',
+    type: raw.type || raw.level || 'Certification',
+    targetDate: raw.targetDate || raw.targetMilestone || null,
+    progressPct: Math.min(100, Math.max(0, Number(raw.progressPct ?? raw.progress) || 0)),
+    milestonesJson: raw.milestonesJson || '[]',
+    createdAt: raw.createdAt,
+  };
+}
 
 export default function SkillsPage() {
-  const [skills, setSkills] = useState<SkillItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const { items: skills, loading, addItem, deleteItem, updateItem } = useCadenceModule<SkillItem>('skills', normalizeSkill);
   const [newName, setNewName] = useState<string>('');
-  const [newLevel, setNewLevel] = useState<string>('Beginner');
-  const [newMilestone, setNewMilestone] = useState<string>('');
-
-  const fetchSkills = async () => {
-    try {
-      const res = await fetch('/api/modules/skills');
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        const mapped = data.map((s: any) => ({
-          ...s,
-          name: s.name,
-          level: s.type || s.level || 'Beginner',
-          targetMilestone: s.targetDate || s.targetMilestone || '',
-          progress: Number(s.progressPct ?? s.progress ?? 25),
-        }));
-        setSkills(mapped);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchSkills();
-  }, []);
+  const [newType, setNewType] = useState<string>('Certification');
+  const [newTargetDate, setNewTargetDate] = useState<string>('');
 
   const handleAddSkill = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!newName.trim()) return;
 
-    try {
-      const res = await fetch('/api/modules/skills', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: newName.trim(),
-          level: newLevel,
-          targetMilestone: newMilestone.trim() || 'First production project',
-          progress: newLevel === 'Beginner' ? 25 : newLevel === 'Intermediate' ? 50 : 75,
-        }),
-      });
-      const created = await res.json();
-      if (created?.id) {
-        setSkills((prev) => [...prev, created]);
-        setNewName('');
-        setNewMilestone('');
-      }
-    } catch (err) {
-      console.error(err);
-    }
+    await addItem({
+      name: newName.trim(),
+      type: newType,
+      targetDate: newTargetDate.trim() || null,
+      progressPct: 0,
+    });
+
+    setNewName('');
+    setNewTargetDate('');
   };
 
-  const handleLevelChange = async (id: string, nextLevel: string) => {
-    const progressMap: Record<string, number> = {
-      Beginner: 25,
-      Intermediate: 50,
-      Advanced: 75,
-      Mastered: 100,
-    };
-    const newProgress = progressMap[nextLevel] || 50;
-
-    setSkills((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, level: nextLevel, progress: newProgress } : s))
-    );
-
-    try {
-      await fetch('/api/modules/skills', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, level: nextLevel, progress: newProgress }),
-      });
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleDeleteSkill = async (id: string) => {
-    try {
-      setSkills((prev) => prev.filter((s) => s.id !== id));
-      await fetch(`/api/modules/skills?id=${id}`, { method: 'DELETE' });
-    } catch (err) {
-      console.error(err);
-    }
+  const handleStepProgress = async (id: string, delta: number) => {
+    const sk = skills.find((item) => item.id === id);
+    if (!sk) return;
+    const newPct = Math.min(100, Math.max(0, sk.progressPct + delta));
+    await updateItem(id, { progressPct: newPct });
   };
 
   return (
@@ -120,158 +69,151 @@ export default function SkillsPage() {
         <div>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-              <Cpu className="w-5 h-5 text-white" strokeWidth={1.75} />
+              <Award className="w-5 h-5 text-white" strokeWidth={1.75} />
             </div>
             <div>
               <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                Skills Roadmap
+                Skills & Certifications
               </h1>
               <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Technical Competence & Mastery Matrix
+                Future Technical Mastery & Credentials
               </p>
             </div>
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-mono">
-            <span className="text-zinc-500">TOTAL SKILLS:</span>{' '}
-            <span className="text-white font-semibold">{skills.length}</span>
-          </div>
-          <div className="px-3.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-mono">
-            <span className="text-zinc-500">MASTERED:</span>{' '}
-            <span className="text-emerald-400 font-semibold">
-              {skills.filter((s) => s.level === 'Mastered').length}
-            </span>
-          </div>
+        <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
+          <div className="text-[10px] font-mono text-zinc-500 uppercase">ACTIVE ROADMAPS</div>
+          <div className="text-sm font-mono font-bold text-white">{skills.length} tracked</div>
         </div>
       </div>
 
-      {/* Quick Add Bar */}
+      {/* Add Skill Bar */}
       <form
         onSubmit={handleAddSkill}
-        className="flex flex-col sm:flex-row items-stretch gap-2.5 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]"
+        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3"
       >
-        <input
-          type="text"
-          placeholder="Add skill or craft... (e.g. Next.js 15, Rust, Distributed Systems)"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none"
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div className="sm:col-span-6">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">
+              Skill / Certification Title
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. AWS Solutions Architect, Rust Systems, Machine Learning..."
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+            />
+          </div>
 
-        <div className="flex items-center gap-2">
-          <select
-            value={newLevel}
-            onChange={(e) => setNewLevel(e.target.value)}
-            className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none"
-          >
-            {LEVELS.map((lvl) => (
-              <option key={lvl} value={lvl}>{lvl}</option>
-            ))}
-          </select>
+          <div className="sm:col-span-3">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Type</label>
+            <select
+              value={newType}
+              onChange={(e) => setNewType(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+            >
+              <option value="Certification">Certification</option>
+              <option value="Skill">Technical Skill</option>
+              <option value="Language">Language</option>
+            </select>
+          </div>
 
-          <input
-            type="text"
-            placeholder="Target milestone (e.g. Build Production SaaS)"
-            value={newMilestone}
-            onChange={(e) => setNewMilestone(e.target.value)}
-            className="w-48 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none"
-          />
+          <div className="sm:col-span-3">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Target Date</label>
+            <input
+              type="text"
+              placeholder="e.g. Q1 2027"
+              value={newTargetDate}
+              onChange={(e) => setNewTargetDate(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+            />
+          </div>
+        </div>
 
+        <div className="flex justify-end pt-2 border-t border-white/[0.04]">
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition shrink-0"
+            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Add Skill</span>
+            <span>Add Roadmap</span>
           </button>
         </div>
       </form>
 
       {/* Skills Grid */}
       <div className="flex-1">
-        {loading ? (
+        {loading && skills.length === 0 ? (
           <div className="p-12 text-center text-xs font-mono text-zinc-500">
             Loading skills...
           </div>
         ) : skills.length === 0 ? (
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
-            <Cpu className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
-            <div className="text-sm font-semibold text-zinc-400">Zero skills tracked</div>
+            <Award className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
+            <div className="text-sm font-semibold text-zinc-400">Zero skills planned</div>
             <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Register high-leverage skills above to structure your mastery roadmap.
+              Design your long-term career competency by logging credentials and capabilities.
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {skills.map((skill) => (
+            {skills.map((sk) => (
               <div
-                key={skill.id}
-                className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition space-y-4"
+                key={sk.id}
+                className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-base font-semibold text-white">{skill.name}</h3>
-                    {skill.targetMilestone && (
-                      <div className="text-[11px] font-mono text-zinc-400 flex items-center gap-1.5 mt-1">
-                        <Target className="w-3 h-3 text-zinc-500" />
-                        <span>Milestone: {skill.targetMilestone}</span>
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
+                          {sk.type}
+                        </span>
+                        {sk.targetDate && (
+                          <span className="text-[10px] font-mono text-zinc-500">{sk.targetDate}</span>
+                        )}
                       </div>
-                    )}
+                      <h3 className="text-base font-semibold text-white mt-1.5">{sk.name}</h3>
+                    </div>
+
+                    <button
+                      onClick={() => deleteItem(sk.id)}
+                      className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
+                      title="Delete skill"
+                    >
+                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                    </button>
                   </div>
 
-                  <button
-                    onClick={() => handleDeleteSkill(skill.id)}
-                    className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                    title="Delete skill"
-                  >
-                    <Trash2 className="w-4 h-4" strokeWidth={1.75} />
-                  </button>
+                  <div className="mt-4 space-y-1.5">
+                    <div className="flex items-center justify-between text-xs font-mono">
+                      <span className="text-zinc-500">Mastery</span>
+                      <span className="text-zinc-200">{sk.progressPct}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
+                      <div
+                        className="h-full bg-white transition-all duration-300"
+                        style={{ width: `${sk.progressPct}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                {/* Level Selection Pills */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-zinc-500 uppercase">Tier</span>
-                    <span
-                      className={`font-semibold ${
-                        skill.level === 'Mastered'
-                          ? 'text-emerald-400'
-                          : skill.level === 'Advanced'
-                          ? 'text-sky-400'
-                          : skill.level === 'Intermediate'
-                          ? 'text-amber-400'
-                          : 'text-zinc-400'
-                      }`}
-                    >
-                      {skill.level}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-black/40 border border-white/[0.04]">
-                    {LEVELS.map((lvl) => (
-                      <button
-                        key={lvl}
-                        onClick={() => handleLevelChange(skill.id, lvl)}
-                        className={`py-1 rounded-lg text-[10px] font-mono uppercase transition ${
-                          skill.level === lvl
-                            ? 'bg-white text-black font-semibold'
-                            : 'text-zinc-500 hover:text-zinc-300'
-                        }`}
-                      >
-                        {lvl.slice(0, 3)}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden mt-2">
-                    <div
-                      className="h-full bg-white rounded-full transition-all duration-300"
-                      style={{ width: `${skill.progress}%` }}
-                    />
-                  </div>
+                <div className="pt-3 border-t border-white/[0.04] flex items-center justify-end gap-1.5 font-mono text-xs">
+                  <button
+                    onClick={() => handleStepProgress(sk.id, -10)}
+                    className="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 transition"
+                  >
+                    -10%
+                  </button>
+                  <button
+                    onClick={() => handleStepProgress(sk.id, 10)}
+                    className="px-2.5 py-1 rounded bg-white/[0.08] hover:bg-white text-zinc-300 hover:text-black font-semibold transition"
+                  >
+                    +10%
+                  </button>
                 </div>
               </div>
             ))}
@@ -281,4 +223,3 @@ export default function SkillsPage() {
     </div>
   );
 }
-

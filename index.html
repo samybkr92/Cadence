@@ -498,13 +498,44 @@
     let pomoIntervalId = null;
 
     function loadState() {
+      const def = getCleanDefaultState();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          return Object.assign(getCleanDefaultState(), JSON.parse(raw));
+          const parsed = JSON.parse(raw) || {};
+          return {
+            ...def,
+            ...parsed,
+            ui: { ...def.ui, ...(parsed.ui || {}) },
+            pomodoro: { ...def.pomodoro, ...(parsed.pomodoro || {}) },
+            gym: {
+              ...def.gym,
+              ...(parsed.gym || {}),
+              exercises: Array.isArray(parsed.gym?.exercises) ? parsed.gym.exercises : [],
+              pills30: Array.isArray(parsed.gym?.pills30) ? parsed.gym.pills30 : def.gym.pills30
+            },
+            money: {
+              ...def.money,
+              ...(parsed.money || {}),
+              transactions: Array.isArray(parsed.money?.transactions) ? parsed.money.transactions : []
+            },
+            goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+            todos: Array.isArray(parsed.todos) ? parsed.todos : [],
+            habits: Array.isArray(parsed.habits) ? parsed.habits : [],
+            meals: Array.isArray(parsed.meals) ? parsed.meals : [],
+            groceries: Array.isArray(parsed.groceries) ? parsed.groceries : [],
+            studies: Array.isArray(parsed.studies) ? parsed.studies : [],
+            books: Array.isArray(parsed.books) ? parsed.books : [],
+            skills: Array.isArray(parsed.skills) ? parsed.skills : [],
+            wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : [],
+            movies: Array.isArray(parsed.movies) ? parsed.movies : [],
+            ideas: Array.isArray(parsed.ideas) ? parsed.ideas : [],
+            futureplans: Array.isArray(parsed.futureplans) ? parsed.futureplans : [],
+            achievements: Array.isArray(parsed.achievements) ? parsed.achievements : []
+          };
         }
       } catch (e) {}
-      return getCleanDefaultState();
+      return def;
     }
 
     function saveState() {
@@ -904,27 +935,27 @@
 
       // Calculate total user-created items & completion score
       const totalItems =
-        state.goals.length +
-        state.todos.length +
-        state.habits.length +
-        state.gym.exercises.length +
-        state.meals.length +
-        state.groceries.length +
-        state.studies.length +
-        state.books.length +
-        state.skills.length +
-        state.money.transactions.length +
-        state.wishlist.length +
-        state.movies.length +
-        state.ideas.length +
-        state.futureplans.length +
-        state.achievements.length;
+        (state.goals?.length || 0) +
+        (state.todos?.length || 0) +
+        (state.habits?.length || 0) +
+        (state.gym?.exercises?.length || 0) +
+        (state.meals?.length || 0) +
+        (state.groceries?.length || 0) +
+        (state.studies?.length || 0) +
+        (state.books?.length || 0) +
+        (state.skills?.length || 0) +
+        (state.money?.transactions?.length || 0) +
+        (state.wishlist?.length || 0) +
+        (state.movies?.length || 0) +
+        (state.ideas?.length || 0) +
+        (state.futureplans?.length || 0) +
+        (state.achievements?.length || 0);
 
       const doneItems =
-        state.todos.filter(t => t.done).length +
-        state.groceries.filter(g => g.checked).length +
-        state.achievements.length +
-        state.pomodoro.sessions;
+        (state.todos || []).filter(t => t.done).length +
+        (state.groceries || []).filter(g => g.checked).length +
+        (state.achievements?.length || 0) +
+        (state.pomodoro?.sessions || 0);
 
       const scorePct = totalItems > 0 ? Math.min(100, Math.round(((doneItems + totalItems * 0.4) / Math.max(1, totalItems)) * 100)) : 0;
 
@@ -1011,7 +1042,7 @@
             <div class="space-y-2 max-h-60 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex flex-wrap gap-2">
-            <input id="in-todo-title" type="text" placeholder="Add your task..." class="cadence-input flex-1 min-w-[120px]" />
+            <input id="in-todo-title" type="text" placeholder="Add your task..." onkeydown="if(event.key==='Enter') addUserTodo()" class="cadence-input flex-1 min-w-[120px]" />
             <select id="in-todo-day" class="cadence-input">
               <option value="Mon">Mon</option><option value="Tue">Tue</option><option value="Wed">Wed</option>
               <option value="Thu">Thu</option><option value="Fri">Fri</option><option value="Sat">Sat</option><option value="Sun">Sun</option>
@@ -1028,6 +1059,7 @@
     function addUserTodo() {
       const title = document.getElementById('in-todo-title')?.value.trim();
       if (!title) return;
+      if (!Array.isArray(state.todos)) state.todos = [];
       state.todos.unshift({
         id: 'td_' + Date.now(),
         title,
@@ -1035,7 +1067,9 @@
         priority: document.getElementById('in-todo-prio')?.value || 'High',
         done: false
       });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Task added');
     }
     function toggleUserTodo(id) {
       const t = state.todos.find(x => x.id === id);
@@ -1344,11 +1378,11 @@
                 <option value="Breakfast">Breakfast</option><option value="Lunch">Lunch</option>
                 <option value="Dinner">Dinner</option><option value="Snack">Snack</option>
               </select>
-              <input id="in-meal-name" type="text" placeholder="Meal name..." class="cadence-input flex-1 min-w-[90px]" />
+              <input id="in-meal-name" type="text" placeholder="Meal name..." onkeydown="if(event.key==='Enter') addUserMeal()" class="cadence-input flex-1 min-w-[90px]" />
             </div>
             <div class="flex gap-2">
-              <input id="in-meal-kcal" type="number" placeholder="Calories" class="cadence-input w-1/2" />
-              <input id="in-meal-pro" type="number" placeholder="Protein (g)" class="cadence-input w-1/2" />
+              <input id="in-meal-kcal" type="number" placeholder="Calories" onkeydown="if(event.key==='Enter') addUserMeal()" class="cadence-input w-1/2" />
+              <input id="in-meal-pro" type="number" placeholder="Protein (g)" onkeydown="if(event.key==='Enter') addUserMeal()" class="cadence-input w-1/2" />
               <button onclick="addUserMeal()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
             </div>
           </div>
@@ -1359,6 +1393,7 @@
     function addUserMeal() {
       const name = document.getElementById('in-meal-name')?.value.trim();
       if (!name) return;
+      if (!Array.isArray(state.meals)) state.meals = [];
       state.meals.push({
         id: 'ml_' + Date.now(),
         slot: document.getElementById('in-meal-slot')?.value || 'Meal',
@@ -1366,7 +1401,9 @@
         kcal: Number(document.getElementById('in-meal-kcal')?.value) || 0,
         protein: Number(document.getElementById('in-meal-pro')?.value) || 0
       });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Meal added');
     }
     function deleteUserMeal(id) {
       state.meals = state.meals.filter(x => x.id !== id);
@@ -1406,8 +1443,8 @@
             <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex gap-2">
-            <input id="in-groc-name" type="text" placeholder="Add grocery item..." class="cadence-input flex-1 min-w-[90px]" />
-            <input id="in-groc-price" type="number" placeholder="$" class="cadence-input w-16" />
+            <input id="in-groc-name" type="text" placeholder="Add grocery item..." onkeydown="if(event.key==='Enter') addUserGrocery()" class="cadence-input flex-1 min-w-[90px]" />
+            <input id="in-groc-price" type="number" placeholder="$" onkeydown="if(event.key==='Enter') addUserGrocery()" class="cadence-input w-16" />
             <button onclick="addUserGrocery()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
           </div>
         </section>
@@ -1417,13 +1454,16 @@
     function addUserGrocery() {
       const name = document.getElementById('in-groc-name')?.value.trim();
       if (!name) return;
+      if (!Array.isArray(state.groceries)) state.groceries = [];
       state.groceries.push({
         id: 'gr_' + Date.now(),
         name,
         price: Number(document.getElementById('in-groc-price')?.value) || 0,
         checked: false
       });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Grocery added');
     }
     function toggleUserGrocery(id) {
       const g = state.groceries.find(x => x.id === id);
@@ -1472,8 +1512,8 @@
             <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex gap-2">
-            <input id="in-study-subj" type="text" placeholder="Subject name..." class="cadence-input flex-1" />
-            <input id="in-study-hrs" type="number" placeholder="Target hrs" class="cadence-input w-24" />
+            <input id="in-study-subj" type="text" placeholder="Subject name..." onkeydown="if(event.key==='Enter') addUserStudy()" class="cadence-input flex-1" />
+            <input id="in-study-hrs" type="number" placeholder="Target hrs" onkeydown="if(event.key==='Enter') addUserStudy()" class="cadence-input w-24" />
             <button onclick="addUserStudy()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
           </div>
         </section>
@@ -1483,13 +1523,16 @@
     function addUserStudy() {
       const subject = document.getElementById('in-study-subj')?.value.trim();
       if (!subject) return;
+      if (!Array.isArray(state.studies)) state.studies = [];
       state.studies.push({
         id: 'st_' + Date.now(),
         subject,
         hours: 0,
         target: Math.max(1, Number(document.getElementById('in-study-hrs')?.value) || 20)
       });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Subject added');
     }
     function stepUserStudy(id) {
       const s = state.studies.find(x => x.id === id);
@@ -1538,8 +1581,8 @@
             <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex gap-2">
-            <input id="in-skill-name" type="text" placeholder="Skill or Certification..." class="cadence-input flex-1" />
-            <input id="in-skill-date" type="text" placeholder="Target date" class="cadence-input w-24" />
+            <input id="in-skill-name" type="text" placeholder="Skill or Certification..." onkeydown="if(event.key==='Enter') addUserSkill()" class="cadence-input flex-1" />
+            <input id="in-skill-date" type="text" placeholder="Target date" onkeydown="if(event.key==='Enter') addUserSkill()" class="cadence-input w-24" />
             <button onclick="addUserSkill()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
           </div>
         </section>
@@ -1549,13 +1592,16 @@
     function addUserSkill() {
       const name = document.getElementById('in-skill-name')?.value.trim();
       if (!name) return;
+      if (!Array.isArray(state.skills)) state.skills = [];
       state.skills.push({
         id: 'sk_' + Date.now(),
         name,
         targetDate: document.getElementById('in-skill-date')?.value.trim() || 'Future',
         progress: 0
       });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Skill added');
     }
     function stepUserSkill(id) {
       const sk = state.skills.find(x => x.id === id);
@@ -1604,8 +1650,8 @@
             <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex gap-2">
-            <input id="in-book-title" type="text" placeholder="Book title..." class="cadence-input flex-1" />
-            <input id="in-book-pages" type="number" placeholder="Pages" class="cadence-input w-20" />
+            <input id="in-book-title" type="text" placeholder="Book title..." onkeydown="if(event.key==='Enter') addUserBook()" class="cadence-input flex-1" />
+            <input id="in-book-pages" type="number" placeholder="Pages" onkeydown="if(event.key==='Enter') addUserBook()" class="cadence-input w-20" />
             <button onclick="addUserBook()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
           </div>
         </section>
@@ -1615,13 +1661,16 @@
     function addUserBook() {
       const title = document.getElementById('in-book-title')?.value.trim();
       if (!title) return;
+      if (!Array.isArray(state.books)) state.books = [];
       state.books.push({
         id: 'bk_' + Date.now(),
         title,
         page: 0,
         total: Math.max(1, Number(document.getElementById('in-book-pages')?.value) || 250)
       });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Book added');
     }
     function stepUserBook(id) {
       const b = state.books.find(x => x.id === id);
@@ -1675,8 +1724,8 @@
             <div class="space-y-2 max-h-48 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex flex-wrap gap-2">
-            <input id="in-tx-title" type="text" placeholder="Income or expense title..." class="cadence-input flex-1 min-w-[120px]" />
-            <input id="in-tx-amt" type="number" placeholder="$" class="cadence-input w-24" />
+            <input id="in-tx-title" type="text" placeholder="Income or expense title..." onkeydown="if(event.key==='Enter') addUserTx()" class="cadence-input flex-1 min-w-[120px]" />
+            <input id="in-tx-amt" type="number" placeholder="$" onkeydown="if(event.key==='Enter') addUserTx()" class="cadence-input w-24" />
             <select id="in-tx-type" class="cadence-input">
               <option value="expense">Expense (-)</option>
               <option value="income">Income (+)</option>
@@ -1690,13 +1739,17 @@
     function addUserTx() {
       const title = document.getElementById('in-tx-title')?.value.trim();
       if (!title) return;
+      if (!state.money) state.money = { transactions: [] };
+      if (!Array.isArray(state.money.transactions)) state.money.transactions = [];
       state.money.transactions.unshift({
         id: 'tx_' + Date.now(),
         title,
         amount: Math.max(0, Number(document.getElementById('in-tx-amt')?.value) || 0),
         type: document.getElementById('in-tx-type')?.value || 'expense'
       });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Transaction added');
     }
     function deleteUserTx(id) {
       state.money.transactions = state.money.transactions.filter(x => x.id !== id);
@@ -1741,8 +1794,8 @@
             <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex gap-2">
-            <input id="in-wish-name" type="text" placeholder="Item name..." class="cadence-input flex-1" />
-            <input id="in-wish-price" type="number" placeholder="Price ($)" class="cadence-input w-24" />
+            <input id="in-wish-name" type="text" placeholder="Item name..." onkeydown="if(event.key==='Enter') addUserWish()" class="cadence-input flex-1" />
+            <input id="in-wish-price" type="number" placeholder="Price ($)" onkeydown="if(event.key==='Enter') addUserWish()" class="cadence-input w-24" />
             <button onclick="addUserWish()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
           </div>
         </section>
@@ -1752,13 +1805,16 @@
     function addUserWish() {
       const name = document.getElementById('in-wish-name')?.value.trim();
       if (!name) return;
+      if (!Array.isArray(state.wishlist)) state.wishlist = [];
       state.wishlist.push({
         id: 'wl_' + Date.now(),
         name,
         saved: 0,
         price: Math.max(1, Number(document.getElementById('in-wish-price')?.value) || 100)
       });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Wish added');
     }
     function stepUserWish(id) {
       const w = state.wishlist.find(x => x.id === id);
@@ -1807,8 +1863,8 @@
             <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex gap-2">
-            <input id="in-goal-title" type="text" placeholder="Monthly goal..." class="cadence-input flex-1" />
-            <input id="in-goal-target" type="number" placeholder="Target" class="cadence-input w-20" />
+            <input id="in-goal-title" type="text" placeholder="Monthly goal..." onkeydown="if(event.key==='Enter') addUserGoal()" class="cadence-input flex-1" />
+            <input id="in-goal-target" type="number" placeholder="Target" onkeydown="if(event.key==='Enter') addUserGoal()" class="cadence-input w-20" />
             <button onclick="addUserGoal()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
           </div>
         </section>
@@ -1818,13 +1874,16 @@
     function addUserGoal() {
       const title = document.getElementById('in-goal-title')?.value.trim();
       if (!title) return;
+      if (!Array.isArray(state.goals)) state.goals = [];
       state.goals.push({
         id: 'gl_' + Date.now(),
         title,
         current: 0,
         target: Math.max(1, Number(document.getElementById('in-goal-target')?.value) || 10)
       });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Goal added');
     }
     function stepUserGoal(id) {
       const g = state.goals.find(x => x.id === id);
@@ -1873,7 +1932,7 @@
             <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex gap-2">
-            <input id="in-fp-title" type="text" placeholder="Future plan..." class="cadence-input flex-1" />
+            <input id="in-fp-title" type="text" placeholder="Future plan..." onkeydown="if(event.key==='Enter') addUserFuturePlan()" class="cadence-input flex-1" />
             <select id="in-fp-horizon" class="cadence-input">
               <option value="6 Months">6 Months</option>
               <option value="1 Year">1 Year</option>
@@ -1888,13 +1947,16 @@
     function addUserFuturePlan() {
       const title = document.getElementById('in-fp-title')?.value.trim();
       if (!title) return;
+      if (!Array.isArray(state.futureplans)) state.futureplans = [];
       state.futureplans.push({
         id: 'fp_' + Date.now(),
         title,
         horizon: document.getElementById('in-fp-horizon')?.value || '6 Months',
         progress: 0
       });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Plan added');
     }
     function stepUserFuturePlan(id) {
       const fp = state.futureplans.find(x => x.id === id);
@@ -1931,7 +1993,7 @@
             <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex gap-2">
-            <input id="in-idea-title" type="text" placeholder="Write down an idea..." class="cadence-input flex-1" />
+            <input id="in-idea-title" type="text" placeholder="Write down an idea..." onkeydown="if(event.key==='Enter') addUserIdea()" class="cadence-input flex-1" />
             <button onclick="addUserIdea()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
           </div>
         </section>
@@ -1941,8 +2003,11 @@
     function addUserIdea() {
       const title = document.getElementById('in-idea-title')?.value.trim();
       if (!title) return;
+      if (!Array.isArray(state.ideas)) state.ideas = [];
       state.ideas.unshift({ id: 'id_' + Date.now(), title });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Idea added');
     }
     function deleteUserIdea(id) {
       state.ideas = state.ideas.filter(x => x.id !== id);
@@ -1978,7 +2043,7 @@
             <div class="space-y-2 max-h-52 overflow-y-auto pr-1">${rows}</div>
           </div>
           <div class="pt-3 border-t border-white/10 flex gap-2">
-            <input id="in-movie-title" type="text" placeholder="Movie or series title..." class="cadence-input flex-1" />
+            <input id="in-movie-title" type="text" placeholder="Movie or series title..." onkeydown="if(event.key==='Enter') addUserMovie()" class="cadence-input flex-1" />
             <button onclick="addUserMovie()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black">Add</button>
           </div>
         </section>
@@ -1988,8 +2053,11 @@
     function addUserMovie() {
       const title = document.getElementById('in-movie-title')?.value.trim();
       if (!title) return;
+      if (!Array.isArray(state.movies)) state.movies = [];
       state.movies.unshift({ id: 'mv_' + Date.now(), title, status: 'Watchlist' });
-      saveState(); renderWorkspace();
+      saveState();
+      renderWorkspace();
+      showToast('Movie added');
     }
     function cycleUserMovie(id) {
       const m = state.movies.find(x => x.id === id);

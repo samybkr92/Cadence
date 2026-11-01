@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   CheckSquare,
   Square,
@@ -13,6 +13,7 @@ import {
   Search,
   Filter,
 } from 'lucide-react';
+import { useCadenceModule } from '@/lib/useCadenceModule';
 
 interface TodoItem {
   id: string;
@@ -25,13 +26,32 @@ interface TodoItem {
   priority: string;
   completed: boolean;
   pomodorosLogged: number;
-  notes: string;
-  createdAt: string;
+  notes?: string;
+  createdAt?: string;
+}
+
+const BUCKETS = ['All', 'Today', 'Tomorrow', 'Next 7 Days', 'Someday'] as const;
+const PRIORITIES = ['High', 'Medium', 'Low'] as const;
+
+function normalizeTodo(raw: any): TodoItem {
+  return {
+    id: raw.id || `todo_${Date.now()}`,
+    title: raw.title || '',
+    dueDate: raw.dueDate || null,
+    dayOfWeek: raw.dayOfWeek || 'Mon',
+    bucket: raw.bucket || 'Today',
+    calendarDay: Number(raw.calendarDay) || new Date().getDate(),
+    category: raw.category || 'General',
+    priority: raw.priority || 'Medium',
+    completed: Boolean(raw.completed ?? raw.done),
+    pomodorosLogged: Number(raw.pomodorosLogged) || 0,
+    notes: raw.notes || '',
+    createdAt: raw.createdAt,
+  };
 }
 
 export default function TodosPage() {
-  const [todos, setTodos] = useState<TodoItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const { items: todos, loading, addItem, deleteItem, updateItem } = useCadenceModule<TodoItem>('todos', normalizeTodo);
   const [activeTab, setActiveTab] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -41,87 +61,33 @@ export default function TodosPage() {
   const [newBucket, setNewBucket] = useState<string>('Today');
   const [newCategory, setNewCategory] = useState<string>('Work');
 
-  const fetchTodos = async () => {
-    try {
-      const res = await fetch('/api/modules/todos');
-      const data = await res.json();
-      if (Array.isArray(data)) setTodos(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchTodos();
-  }, []);
-
   const handleAddTodo = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!newTitle.trim()) return;
 
-    try {
-      const res = await fetch('/api/modules/todos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: newTitle.trim(),
-          priority: newPriority,
-          bucket: newBucket,
-          category: newCategory,
-          dayOfWeek: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()],
-        }),
-      });
-      const created = await res.json();
-      if (created?.id) {
-        setTodos((prev) => [created, ...prev]);
-        setNewTitle('');
-      }
-    } catch (err) {
-      console.error(err);
-    }
+    await addItem({
+      title: newTitle.trim(),
+      priority: newPriority,
+      bucket: newBucket,
+      category: newCategory,
+      completed: false,
+      dayOfWeek: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()],
+    });
+
+    setNewTitle('');
   };
 
   const handleToggleTodo = async (id: string, currentCompleted: boolean) => {
-    try {
-      setTodos((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, completed: !currentCompleted } : t))
-      );
-      await fetch('/api/modules/todos', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, completed: !currentCompleted }),
-      });
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleDeleteTodo = async (id: string) => {
-    try {
-      setTodos((prev) => prev.filter((t) => t.id !== id));
-      await fetch(`/api/modules/todos?id=${id}`, { method: 'DELETE' });
-    } catch (err) {
-      console.error(err);
-    }
+    await updateItem(id, { completed: !currentCompleted });
   };
 
   const filteredTodos = todos.filter((todo) => {
-    if (activeTab === 'Today' && todo.bucket !== 'Today') return false;
-    if (activeTab === 'Tomorrow' && todo.bucket !== 'Tomorrow') return false;
-    if (activeTab === 'Upcoming' && todo.bucket !== 'Next 7 days') return false;
-    if (activeTab === 'Completed' && !todo.completed) return false;
-    if (activeTab === 'Pending' && todo.completed) return false;
-    if (searchQuery && !todo.title.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
-    }
-    return true;
+    const matchesBucket = activeTab === 'All' ? true : todo.bucket === activeTab;
+    const matchesSearch = todo.title.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesBucket && matchesSearch;
   });
 
-  const totalCount = todos.length;
   const completedCount = todos.filter((t) => t.completed).length;
-  const pendingCount = totalCount - completedCount;
 
   return (
     <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8 select-none">
@@ -134,110 +100,97 @@ export default function TodosPage() {
             </div>
             <div>
               <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                To-Do Operations
+                Weekly To-Do List
               </h1>
               <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Disciplined Task Queue & Execution Engine
+                Actionable Tasks & Time-Blocked Operations
               </p>
             </div>
           </div>
         </div>
 
-        {/* Stats Pill Badges */}
+        {/* Quick Stats */}
         <div className="flex items-center gap-3">
-          <div className="px-3.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-mono">
-            <span className="text-zinc-500">PENDING:</span>{' '}
-            <span className="text-white font-semibold">{pendingCount}</span>
-          </div>
-          <div className="px-3.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-mono">
-            <span className="text-zinc-500">DONE:</span>{' '}
-            <span className="text-emerald-400 font-semibold">{completedCount}</span>
-          </div>
-          <div className="px-3.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-mono">
-            <span className="text-zinc-500">TOTAL:</span>{' '}
-            <span className="text-white font-semibold">{totalCount}</span>
+          <div className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-2 text-xs font-mono">
+            <span className="text-zinc-500">Completed:</span>
+            <span className="text-emerald-400 font-bold">{completedCount}</span>
+            <span className="text-zinc-600">/</span>
+            <span className="text-zinc-400">{todos.length}</span>
           </div>
         </div>
       </div>
 
-      {/* Filter Tabs & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Bucket Tabs */}
         <div className="flex items-center gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] overflow-x-auto">
-          {['All', 'Today', 'Tomorrow', 'Upcoming', 'Pending', 'Completed'].map((tab) => (
+          {BUCKETS.map((bucket) => (
             <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
+              key={bucket}
+              onClick={() => setActiveTab(bucket)}
               className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider transition ${
-                activeTab === tab
+                activeTab === bucket
                   ? 'bg-white text-black font-semibold shadow-sm'
                   : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
               }`}
             >
-              {tab}
+              {bucket}
             </button>
           ))}
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" strokeWidth={1.75} />
+        {/* Search */}
+        <div className="relative min-w-[220px]">
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search tasks..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
+            className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
           />
         </div>
       </div>
 
-      {/* Quick Add Bar */}
+      {/* Add Task Input Bar */}
       <form
         onSubmit={handleAddTodo}
-        className="flex flex-col sm:flex-row items-stretch gap-2.5 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]"
+        className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap items-center gap-3"
       >
         <input
           type="text"
-          placeholder="Add a new task title... (Press Enter)"
+          placeholder="Add a new task... (Press Enter to save)"
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
-          className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none"
+          className="flex-1 min-w-[200px] bg-transparent text-sm text-white placeholder-zinc-500 focus:outline-none px-2"
         />
 
         <div className="flex items-center gap-2">
-          <select
-            value={newBucket}
-            onChange={(e) => setNewBucket(e.target.value)}
-            className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none"
-          >
-            <option value="Today">Today</option>
-            <option value="Tomorrow">Tomorrow</option>
-            <option value="Next 7 days">Next 7 days</option>
-          </select>
-
+          {/* Priority Picker */}
           <select
             value={newPriority}
             onChange={(e) => setNewPriority(e.target.value)}
-            className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none"
+            className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-300 focus:outline-none"
           >
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
+            {PRIORITIES.map((p) => (
+              <option key={p} value={p}>{p} Prio</option>
+            ))}
           </select>
 
+          {/* Bucket Picker */}
           <select
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value)}
-            className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none"
+            value={newBucket}
+            onChange={(e) => setNewBucket(e.target.value)}
+            className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-300 focus:outline-none"
           >
-            <option value="Work">Work</option>
-            <option value="Personal">Personal</option>
-            <option value="Studies">Studies</option>
-            <option value="Health">Health</option>
+            {BUCKETS.filter((b) => b !== 'All').map((b) => (
+              <option key={b} value={b}>{b}</option>
+            ))}
           </select>
 
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition shrink-0"
+            className="px-4 py-1.5 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2} />
             <span>Add</span>
@@ -245,45 +198,47 @@ export default function TodosPage() {
         </div>
       </form>
 
-      {/* Task List Table */}
-      <div className="flex-1 rounded-2xl border border-white/[0.08] bg-white/[0.02] overflow-hidden">
-        {loading ? (
+      {/* Task List */}
+      <div className="flex-1">
+        {loading && todos.length === 0 ? (
           <div className="p-12 text-center text-xs font-mono text-zinc-500">
             Loading tasks...
           </div>
         ) : filteredTodos.length === 0 ? (
-          <div className="p-16 flex flex-col items-center justify-center text-center space-y-3">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
             <CheckSquare className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
-            <div className="text-sm font-semibold text-zinc-400">Zero tasks in this view</div>
+            <div className="text-sm font-semibold text-zinc-400">Zero tasks found</div>
             <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Enter your first task in the bar above to initialize your execution queue.
+              Your weekly task list is clear. Add items using the input bar above.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.06]">
+          <div className="space-y-2">
             {filteredTodos.map((todo) => (
               <div
                 key={todo.id}
-                className="group flex items-center justify-between p-4 hover:bg-white/[0.03] transition-all"
+                className={`p-3.5 rounded-xl border transition flex items-center justify-between gap-3 ${
+                  todo.completed
+                    ? 'bg-white/[0.01] border-white/[0.04] opacity-50'
+                    : 'bg-white/[0.02] border-white/[0.08] hover:border-white/20'
+                }`}
               >
-                <div className="flex items-center gap-3.5 flex-1 min-w-0 mr-4">
+                <div className="flex items-center gap-3 min-w-0">
                   <button
                     onClick={() => handleToggleTodo(todo.id, todo.completed)}
-                    className="text-zinc-500 hover:text-white transition shrink-0"
+                    className="text-zinc-400 hover:text-white transition shrink-0"
                   >
                     {todo.completed ? (
-                      <CheckSquare className="w-5 h-5 text-white" strokeWidth={2} />
+                      <CheckSquare className="w-4 h-4 text-emerald-400" strokeWidth={2} />
                     ) : (
-                      <Square className="w-5 h-5 text-zinc-600" strokeWidth={1.75} />
+                      <Square className="w-4 h-4 text-zinc-500" strokeWidth={2} />
                     )}
                   </button>
 
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0">
                     <span
-                      className={`text-sm tracking-wide ${
-                        todo.completed
-                          ? 'line-through text-zinc-500 font-normal'
-                          : 'text-zinc-100 font-medium'
+                      className={`text-sm font-medium ${
+                        todo.completed ? 'line-through text-zinc-500' : 'text-white'
                       }`}
                     >
                       {todo.title}
@@ -293,7 +248,7 @@ export default function TodosPage() {
 
                 <div className="flex items-center gap-2.5 shrink-0">
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider ${
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
                       todo.priority === 'High'
                         ? 'bg-red-500/10 text-red-400 border border-red-500/20'
                         : todo.priority === 'Medium'
@@ -304,20 +259,16 @@ export default function TodosPage() {
                     {todo.priority}
                   </span>
 
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
+                  <span className="text-[11px] font-mono text-zinc-500">
                     {todo.bucket}
                   </span>
 
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                    {todo.category}
-                  </span>
-
                   <button
-                    onClick={() => handleDeleteTodo(todo.id)}
-                    className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
+                    onClick={() => deleteItem(todo.id)}
+                    className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
                     title="Delete task"
                   >
-                    <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
                 </div>
               </div>
@@ -328,4 +279,3 @@ export default function TodosPage() {
     </div>
   );
 }
-

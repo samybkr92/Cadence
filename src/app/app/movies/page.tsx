@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Film,
   Plus,
@@ -10,6 +10,7 @@ import {
   Tv,
   Eye,
 } from 'lucide-react';
+import { useCadenceModule } from '@/lib/useCadenceModule';
 
 interface MovieItem {
   id: string;
@@ -19,15 +20,29 @@ interface MovieItem {
   type: string; // 'Movie' | 'Series' | 'Doc'
   status: string; // 'Watchlist' | 'Watching' | 'Watched'
   rating: number;
-  notes: string;
+  notes?: string;
+  createdAt?: string;
 }
 
 const TYPES = ['Movie', 'Series', 'Doc'] as const;
 const STATUSES = ['Watchlist', 'Watching', 'Watched'] as const;
 
+function normalizeMovie(raw: any): MovieItem {
+  return {
+    id: raw.id || `mov_${Date.now()}`,
+    title: raw.title || '',
+    director: raw.director || 'Unknown',
+    year: Number(raw.year) || new Date().getFullYear(),
+    type: raw.type || raw.genre || 'Movie',
+    status: raw.status || 'Watchlist',
+    rating: Number(raw.rating) || 0,
+    notes: raw.notes || '',
+    createdAt: raw.createdAt,
+  };
+}
+
 export default function MoviesPage() {
-  const [movies, setMovies] = useState<MovieItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const { items: movies, loading, addItem, deleteItem, updateItem } = useCadenceModule<MovieItem>('movies', normalizeMovie);
   const [activeTab, setActiveTab] = useState<string>('All');
 
   // Input states
@@ -37,83 +52,29 @@ export default function MoviesPage() {
   const [newYear, setNewYear] = useState<number>(new Date().getFullYear());
   const [newStatus, setNewStatus] = useState<string>('Watchlist');
 
-  const fetchMovies = async () => {
-    try {
-      const res = await fetch('/api/modules/movies');
-      const data = await res.json();
-      if (Array.isArray(data)) setMovies(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchMovies();
-  }, []);
-
   const handleAddMovie = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!newTitle.trim()) return;
 
-    try {
-      const res = await fetch('/api/modules/movies', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: newTitle.trim(),
-          director: newDirector.trim() || 'Unknown',
-          year: Number(newYear) || new Date().getFullYear(),
-          type: newType,
-          status: newStatus,
-          rating: 0,
-        }),
-      });
-      const created = await res.json();
-      if (created?.id) {
-        setMovies((prev) => [...prev, created]);
-        setNewTitle('');
-        setNewDirector('');
-      }
-    } catch (err) {
-      console.error(err);
-    }
+    await addItem({
+      title: newTitle.trim(),
+      director: newDirector.trim() || 'Unknown',
+      year: Number(newYear) || new Date().getFullYear(),
+      type: newType,
+      status: newStatus,
+      rating: 0,
+    });
+
+    setNewTitle('');
+    setNewDirector('');
   };
 
   const handleStatusChange = async (id: string, status: string) => {
-    setMovies((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
-    try {
-      await fetch('/api/modules/movies', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, status }),
-      });
-    } catch (err) {
-      console.error(err);
-    }
+    await updateItem(id, { status });
   };
 
   const handleSetRating = async (id: string, rating: number) => {
-    setMovies((prev) => prev.map((m) => (m.id === id ? { ...m, rating } : m)));
-    try {
-      await fetch('/api/modules/movies', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, rating }),
-      });
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleDeleteMovie = async (id: string) => {
-    try {
-      setMovies((prev) => prev.filter((m) => m.id !== id));
-      await fetch(`/api/modules/movies?id=${id}`, { method: 'DELETE' });
-    } catch (err) {
-      console.error(err);
-    }
+    await updateItem(id, { rating });
   };
 
   const filteredMovies =
@@ -130,92 +91,103 @@ export default function MoviesPage() {
             </div>
             <div>
               <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                Cinema & Media Watchlist
+                Movies & Cinema
               </h1>
               <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Curated Filmography & Documentary Archive
+                Curated Film, Series & Documentary Watchlist
               </p>
             </div>
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-mono">
-            <span className="text-zinc-500">TITLES:</span>{' '}
-            <span className="text-white font-semibold">{movies.length}</span>
-          </div>
-          <div className="px-3.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-mono">
-            <span className="text-zinc-500">WATCHED:</span>{' '}
-            <span className="text-emerald-400 font-semibold">
+        <div className="flex items-center gap-2">
+          <div className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-2 text-xs font-mono">
+            <span className="text-zinc-500">Watched:</span>
+            <span className="text-emerald-400 font-bold">
               {movies.filter((m) => m.status === 'Watched').length}
             </span>
+            <span className="text-zinc-600">/</span>
+            <span className="text-zinc-400">{movies.length}</span>
           </div>
         </div>
       </div>
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] w-fit">
-        {['All', ...STATUSES].map((status) => (
+        {['All', ...STATUSES].map((tab) => (
           <button
-            key={status}
-            onClick={() => setActiveTab(status)}
+            key={tab}
+            onClick={() => setActiveTab(tab)}
             className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider transition ${
-              activeTab === status
+              activeTab === tab
                 ? 'bg-white text-black font-semibold shadow-sm'
                 : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
             }`}
           >
-            {status}
+            {tab}
           </button>
         ))}
       </div>
 
-      {/* Quick Add Bar */}
+      {/* Add Movie Form */}
       <form
         onSubmit={handleAddMovie}
-        className="flex flex-col sm:flex-row items-stretch gap-2.5 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]"
+        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3"
       >
-        <input
-          type="text"
-          placeholder="Movie or series title... (e.g. Oppenheimer, Succession)"
-          value={newTitle}
-          onChange={(e) => setNewTitle(e.target.value)}
-          className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none"
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div className="sm:col-span-5">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Title</label>
+            <input
+              type="text"
+              placeholder="e.g. Blade Runner 2049, Severance..."
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+            />
+          </div>
 
-        <div className="flex items-center gap-2">
-          <select
-            value={newType}
-            onChange={(e) => setNewType(e.target.value)}
-            className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none"
-          >
-            {TYPES.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
+          <div className="sm:col-span-3">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Director / Creator</label>
+            <input
+              type="text"
+              placeholder="e.g. Denis Villeneuve"
+              value={newDirector}
+              onChange={(e) => setNewDirector(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+            />
+          </div>
 
-          <input
-            type="text"
-            placeholder="Director / Studio"
-            value={newDirector}
-            onChange={(e) => setNewDirector(e.target.value)}
-            className="w-36 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none"
-          />
+          <div className="sm:col-span-2">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Type</label>
+            <select
+              value={newType}
+              onChange={(e) => setNewType(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+            >
+              {TYPES.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
 
-          <select
-            value={newStatus}
-            onChange={(e) => setNewStatus(e.target.value)}
-            className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none"
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
+          <div className="sm:col-span-2">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Status</label>
+            <select
+              value={newStatus}
+              onChange={(e) => setNewStatus(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+            >
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+        </div>
 
+        <div className="flex justify-end pt-2 border-t border-white/[0.04]">
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition shrink-0"
+            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2} />
             <span>Add Title</span>
@@ -225,16 +197,16 @@ export default function MoviesPage() {
 
       {/* Movies Grid */}
       <div className="flex-1">
-        {loading ? (
+        {loading && movies.length === 0 ? (
           <div className="p-12 text-center text-xs font-mono text-zinc-500">
-            Loading watchlist...
+            Loading titles...
           </div>
         ) : filteredMovies.length === 0 ? (
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
             <Film className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
-            <div className="text-sm font-semibold text-zinc-400">Zero cinema titles logged</div>
+            <div className="text-sm font-semibold text-zinc-400">Zero titles queued</div>
             <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Keep track of cinema masterpieces, documentaries, and series above.
+              Add cinema, documentaries, and series you want to watch or review.
             </p>
           </div>
         ) : (
@@ -242,53 +214,57 @@ export default function MoviesPage() {
             {filteredMovies.map((movie) => (
               <div
                 key={movie.id}
-                className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition space-y-4"
+                className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                        {movie.type || (movie as any).genre || 'Movie'}
-                      </span>
-                      <span className="text-[11px] font-mono text-zinc-500">{movie.year}</span>
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
+                          {movie.type}
+                        </span>
+                        <span className="text-[10px] font-mono text-zinc-500">
+                          {movie.year}
+                        </span>
+                      </div>
+                      <h3 className="text-base font-semibold text-white mt-1.5">{movie.title}</h3>
+                      <p className="text-xs text-zinc-400 font-mono mt-0.5">{movie.director}</p>
                     </div>
-                    <h3 className="text-base font-semibold text-white mt-1.5">{movie.title}</h3>
-                    {movie.director && (
-                      <p className="text-xs text-zinc-400 font-mono mt-0.5">Dir: {movie.director}</p>
-                    )}
-                  </div>
 
-                  <button
-                    onClick={() => handleDeleteMovie(movie.id)}
-                    className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                    title="Delete title"
-                  >
-                    <Trash2 className="w-4 h-4" strokeWidth={1.75} />
-                  </button>
+                    <button
+                      onClick={() => deleteItem(movie.id)}
+                      className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
+                      title="Delete title"
+                    >
+                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                    </button>
+                  </div>
                 </div>
 
-                {/* Status Switcher & Rating */}
-                <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between">
+                <div className="pt-3 border-t border-white/[0.04] flex items-center justify-between gap-2">
+                  {/* Status Picker Pill */}
                   <select
                     value={movie.status}
                     onChange={(e) => handleStatusChange(movie.id, e.target.value)}
-                    className="bg-black/40 border border-white/10 rounded-lg px-2 py-1 text-xs text-zinc-300 focus:outline-none"
+                    className="bg-black/60 border border-white/10 rounded-md px-2 py-1 text-[11px] font-mono text-zinc-300 focus:outline-none cursor-pointer"
                   >
                     {STATUSES.map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
 
+                  {/* 5-Star Rating */}
                   <div className="flex items-center gap-1">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
-                        onClick={() => handleSetRating(movie.id, star)}
+                        onClick={() => handleSetRating(movie.id, star === movie.rating ? 0 : star)}
                         className={`p-0.5 transition ${
-                          movie.rating >= star ? 'text-amber-400' : 'text-zinc-600 hover:text-zinc-400'
+                          star <= movie.rating ? 'text-amber-400' : 'text-zinc-600 hover:text-zinc-400'
                         }`}
+                        title={`Rate ${star} stars`}
                       >
-                        <Star className="w-3.5 h-3.5 fill-current" />
+                        <Star className="w-3.5 h-3.5 fill-current" strokeWidth={1.5} />
                       </button>
                     ))}
                   </div>
@@ -301,4 +277,3 @@ export default function MoviesPage() {
     </div>
   );
 }
-

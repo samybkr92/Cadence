@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useCurrency } from '@/context/CurrencyContext';
 import {
   Wallet,
@@ -13,6 +13,7 @@ import {
   ArrowDownLeft,
   Search,
 } from 'lucide-react';
+import { useCadenceModule } from '@/lib/useCadenceModule';
 
 interface Transaction {
   id: string;
@@ -21,15 +22,29 @@ interface Transaction {
   type: string; // 'Income' | 'Expense'
   category: string;
   date: string;
-  notes: string;
+  notes?: string;
+  createdAt?: string;
 }
 
 const CATEGORIES = ['Food', 'Housing', 'Tech', 'Fuel', 'Investments', 'Income', 'Misc'] as const;
 
+function normalizeTransaction(raw: any): Transaction {
+  const tType = raw.type ? (raw.type.toLowerCase() === 'income' ? 'Income' : 'Expense') : 'Expense';
+  return {
+    id: raw.id || `tx_${Date.now()}`,
+    description: raw.description || raw.title || 'Untitled',
+    amount: Number(raw.amount) || 0,
+    type: tType,
+    category: raw.category || 'Misc',
+    date: raw.date || new Date().toISOString().split('T')[0],
+    notes: raw.notes || '',
+    createdAt: raw.createdAt,
+  };
+}
+
 export default function BudgetPage() {
   const { currency, formatCurrency } = useCurrency();
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const { items: transactions, loading, addItem, deleteItem } = useCadenceModule<Transaction>('money', normalizeTransaction);
   const [filterType, setFilterType] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -39,72 +54,35 @@ export default function BudgetPage() {
   const [newType, setNewType] = useState<string>('Expense');
   const [newCategory, setNewCategory] = useState<string>('Food');
 
-  const fetchTransactions = async () => {
-    try {
-      const res = await fetch('/api/modules/money');
-      const data = await res.json();
-      if (Array.isArray(data)) setTransactions(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchTransactions();
-  }, []);
-
   const handleAddTransaction = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!newDesc.trim()) return;
 
-    try {
-      const res = await fetch('/api/modules/money', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          description: newDesc.trim(),
-          amount: Number(newAmount) || 0,
-          type: newType,
-          category: newCategory,
-          date: new Date().toISOString().split('T')[0],
-        }),
-      });
-      const created = await res.json();
-      if (created?.id) {
-        setTransactions((prev) => [created, ...prev]);
-        setNewDesc('');
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
+    await addItem({
+      description: newDesc.trim(),
+      amount: Number(newAmount) || 0,
+      type: newType,
+      category: newCategory,
+      date: new Date().toISOString().split('T')[0],
+    });
 
-  const handleDeleteTransaction = async (id: string) => {
-    try {
-      setTransactions((prev) => prev.filter((t) => t.id !== id));
-      await fetch(`/api/modules/money?id=${id}`, { method: 'DELETE' });
-    } catch (err) {
-      console.error(err);
-    }
+    setNewDesc('');
   };
 
   const totalIncome = transactions
     .filter((t) => t.type === 'Income')
-    .reduce((acc, t) => acc + (t.amount || 0), 0);
-  const totalExpenses = transactions
-    .filter((t) => t.type === 'Expense')
-    .reduce((acc, t) => acc + (t.amount || 0), 0);
-  const netBalance = totalIncome - totalExpenses;
+    .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
 
-  const filteredTransactions = transactions.filter((t) => {
-    if (filterType === 'Income' && t.type !== 'Income') return false;
-    if (filterType === 'Expense' && t.type !== 'Expense') return false;
-    if (searchQuery && !t.description.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
-    }
-    return true;
+  const totalExpense = transactions
+    .filter((t) => t.type === 'Expense')
+    .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+
+  const netSavings = totalIncome - totalExpense;
+
+  const filtered = transactions.filter((t) => {
+    const matchesType = filterType === 'All' ? true : t.type === filterType;
+    const matchesSearch = t.description.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesType && matchesSearch;
   });
 
   return (
@@ -118,46 +96,116 @@ export default function BudgetPage() {
             </div>
             <div>
               <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                Budget & Capital Telemetry
+                Money & Financial Telemetry
               </h1>
               <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Cash Flow, Expense Ledger & Balance Tracker
+                Cashflow Runway & Expense Allocation ({currency.code})
               </p>
             </div>
           </div>
         </div>
 
-        {/* Live Balance Cards */}
-        <div className="flex items-center gap-3">
+        {/* Live Metrics */}
+        <div className="grid grid-cols-3 gap-2.5">
           <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">INFLOW</div>
+            <div className="text-[10px] font-mono text-zinc-500 uppercase">INCOME</div>
             <div className="text-sm font-mono font-bold text-emerald-400">
               +{formatCurrency(totalIncome)}
             </div>
           </div>
           <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">OUTFLOW</div>
-            <div className="text-sm font-mono font-bold text-red-400">
-              -{formatCurrency(totalExpenses)}
+            <div className="text-[10px] font-mono text-zinc-500 uppercase">EXPENSES</div>
+            <div className="text-sm font-mono font-bold text-rose-400">
+              -{formatCurrency(totalExpense)}
             </div>
           </div>
           <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
             <div className="text-[10px] font-mono text-zinc-500 uppercase">NET BALANCE</div>
             <div
               className={`text-sm font-mono font-bold ${
-                netBalance >= 0 ? 'text-white' : 'text-red-400'
+                netSavings >= 0 ? 'text-white' : 'text-rose-400'
               }`}
             >
-              {formatCurrency(netBalance)}
+              {formatCurrency(netSavings)}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Filter Tabs & Search */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] w-fit">
-          {['All', 'Income', 'Expense'].map((tab) => (
+      {/* Add Transaction Bar */}
+      <form
+        onSubmit={handleAddTransaction}
+        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div className="sm:col-span-5">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">
+              Description
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. AWS Cloud Bill, Client Retainer, Groceries..."
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="sm:col-span-3">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">
+              Amount ({currency.symbol})
+            </label>
+            <input
+              type="number"
+              step="any"
+              placeholder="0.00"
+              value={newAmount}
+              onChange={(e) => setNewAmount(Number(e.target.value))}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Type</label>
+            <select
+              value={newType}
+              onChange={(e) => setNewType(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+            >
+              <option value="Expense">Expense</option>
+              <option value="Income">Income</option>
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Category</label>
+            <select
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="flex justify-end pt-2 border-t border-white/[0.04]">
+          <button
+            type="submit"
+            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition"
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+            <span>Record Entry</span>
+          </button>
+        </div>
+      </form>
+
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06]">
+          {['All', 'Expense', 'Income'].map((tab) => (
             <button
               key={tab}
               onClick={() => setFilterType(tab)}
@@ -172,99 +220,45 @@ export default function BudgetPage() {
           ))}
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" strokeWidth={1.75} />
+        <div className="relative min-w-[220px]">
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search transactions..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
+            className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
           />
         </div>
       </div>
 
-      {/* Add Transaction Bar */}
-      <form
-        onSubmit={handleAddTransaction}
-        className="flex flex-col sm:flex-row items-stretch gap-2.5 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]"
-      >
-        <input
-          type="text"
-          placeholder="Transaction description... (e.g. Server hosting, Freelance payout)"
-          value={newDesc}
-          onChange={(e) => setNewDesc(e.target.value)}
-          className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none"
-        />
-
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono">
-            <span className="text-zinc-400">{currency.symbol}</span>
-            <input
-              type="number"
-              step="1"
-              value={newAmount}
-              onChange={(e) => setNewAmount(Number(e.target.value))}
-              className="w-20 bg-transparent text-white focus:outline-none"
-            />
-          </div>
-
-          <select
-            value={newType}
-            onChange={(e) => setNewType(e.target.value)}
-            className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none"
-          >
-            <option value="Expense">Expense</option>
-            <option value="Income">Income</option>
-          </select>
-
-          <select
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value)}
-            className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none"
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Log Entry</span>
-          </button>
-        </div>
-      </form>
-
-      {/* Transaction Table */}
-      <div className="flex-1 rounded-2xl border border-white/[0.08] bg-white/[0.02] overflow-hidden">
-        {loading ? (
+      {/* Transactions List */}
+      <div className="flex-1">
+        {loading && transactions.length === 0 ? (
           <div className="p-12 text-center text-xs font-mono text-zinc-500">
             Loading ledger...
           </div>
-        ) : filteredTransactions.length === 0 ? (
-          <div className="p-16 flex flex-col items-center justify-center text-center space-y-3">
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-16 flex flex-col items-center justify-center text-center space-y-3">
             <Wallet className="w-8 h-8 text-zinc-600" strokeWidth={1.5} />
             <div className="text-sm font-semibold text-zinc-400">Zero transactions recorded</div>
             <p className="text-xs font-mono text-zinc-600 max-w-sm">
-              Log your daily revenue or expenditures above to start tracking net balance.
+              Keep tight financial control by logging daily income and expenses.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.06]">
-            {filteredTransactions.map((tx) => (
+          <div className="space-y-2">
+            {filtered.map((tx) => (
               <div
                 key={tx.id}
-                className="group flex items-center justify-between p-4 hover:bg-white/[0.03] transition-all"
+                className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-3.5 flex-1 min-w-0 mr-4">
+                <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                       tx.type === 'Income'
-                        ? 'bg-emerald-500/10 text-emerald-400'
-                        : 'bg-red-500/10 text-red-400'
+                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                        : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                     }`}
                   >
                     {tx.type === 'Income' ? (
@@ -274,35 +268,32 @@ export default function BudgetPage() {
                     )}
                   </div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-zinc-100 truncate">
-                      {tx.description}
-                    </div>
-                    <div className="text-[10px] font-mono text-zinc-500">
-                      {tx.date}
+                  <div className="min-w-0">
+                    <span className="text-sm font-medium text-white">{tx.description}</span>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-[10px] font-mono text-zinc-500">{tx.date}</span>
+                      <span className="text-zinc-600">·</span>
+                      <span className="text-[10px] font-mono text-zinc-400">{tx.category}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                    {tx.category}
-                  </span>
-
                   <span
-                    className={`font-mono text-xs font-bold ${
+                    className={`font-mono text-sm font-bold ${
                       tx.type === 'Income' ? 'text-emerald-400' : 'text-zinc-200'
                     }`}
                   >
-                    {tx.type === 'Income' ? '+' : '-'}{formatCurrency(Number(tx.amount))}
+                    {tx.type === 'Income' ? '+' : '-'}
+                    {formatCurrency(Number(tx.amount) || 0)}
                   </span>
 
                   <button
-                    onClick={() => handleDeleteTransaction(tx.id)}
-                    className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                    title="Delete entry"
+                    onClick={() => deleteItem(tx.id)}
+                    className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
+                    title="Delete transaction"
                   >
-                    <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
                 </div>
               </div>
@@ -313,4 +304,3 @@ export default function BudgetPage() {
     </div>
   );
 }
-

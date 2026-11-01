@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Utensils,
   Plus,
@@ -11,6 +11,7 @@ import {
   Layers,
   ArrowRight,
 } from 'lucide-react';
+import { useCadenceModule } from '@/lib/useCadenceModule';
 
 interface MealItem {
   id: string;
@@ -21,14 +22,29 @@ interface MealItem {
   carbs: number;
   fats: number;
   ingredients: string;
-  notes: string;
+  notes?: string;
+  createdAt?: string;
 }
 
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'] as const;
 
+function normalizeMeal(raw: any): MealItem {
+  return {
+    id: raw.id || `meal_${Date.now()}`,
+    slot: raw.slot || 'Breakfast',
+    name: raw.name || '',
+    calories: Number(raw.calories) || 0,
+    protein: Number(raw.protein ?? raw.proteinG) || 0,
+    carbs: Number(raw.carbs ?? raw.carbsG) || 0,
+    fats: Number(raw.fats ?? raw.fatG) || 0,
+    ingredients: typeof raw.ingredients === 'string' ? raw.ingredients : (raw.ingredientsJson || ''),
+    notes: raw.notes || '',
+    createdAt: raw.createdAt,
+  };
+}
+
 export default function MealsPage() {
-  const [meals, setMeals] = useState<MealItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const { items: meals, loading, addItem, deleteItem } = useCadenceModule<MealItem>('meals', normalizeMeal);
   const [activeSlot, setActiveSlot] = useState<string>('All');
 
   // Input states
@@ -40,58 +56,22 @@ export default function MealsPage() {
   const [newFats, setNewFats] = useState<number>(15);
   const [newIngredients, setNewIngredients] = useState<string>('');
 
-  const fetchMeals = async () => {
-    try {
-      const res = await fetch('/api/modules/meals');
-      const data = await res.json();
-      if (Array.isArray(data)) setMeals(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchMeals();
-  }, []);
-
   const handleAddMeal = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!newName.trim()) return;
 
-    try {
-      const res = await fetch('/api/modules/meals', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          slot: newSlot,
-          name: newName.trim(),
-          calories: Number(newCalories) || 0,
-          protein: Number(newProtein) || 0,
-          carbs: Number(newCarbs) || 0,
-          fats: Number(newFats) || 0,
-          ingredients: newIngredients.trim(),
-        }),
-      });
-      const created = await res.json();
-      if (created?.id) {
-        setMeals((prev) => [...prev, created]);
-        setNewName('');
-        setNewIngredients('');
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
+    await addItem({
+      slot: newSlot,
+      name: newName.trim(),
+      calories: Number(newCalories) || 0,
+      protein: Number(newProtein) || 0,
+      carbs: Number(newCarbs) || 0,
+      fats: Number(newFats) || 0,
+      ingredients: newIngredients.trim(),
+    });
 
-  const handleDeleteMeal = async (id: string) => {
-    try {
-      setMeals((prev) => prev.filter((m) => m.id !== id));
-      await fetch(`/api/modules/meals?id=${id}`, { method: 'DELETE' });
-    } catch (err) {
-      console.error(err);
-    }
+    setNewName('');
+    setNewIngredients('');
   };
 
   const handlePushToGroceries = async (meal: MealItem) => {
@@ -99,19 +79,26 @@ export default function MealsPage() {
       alert('Add comma-separated ingredients to this meal first.');
       return;
     }
+    const items = meal.ingredients
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     try {
-      const res = await fetch('/api/automations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'meal_to_groceries',
-          mealId: meal.id,
-        }),
-      });
-      const data = await res.json();
-      if (data?.success) {
-        alert(`Pushed ingredients from "${meal.name}" to Groceries basket.`);
+      for (const item of items) {
+        await fetch('/api/modules/groceries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: item,
+            category: 'Produce',
+            quantity: '1 unit',
+            price: 0,
+            checked: false,
+          }),
+        });
       }
+      alert(`Pushed ${items.length} ingredients to Groceries.`);
     } catch (err) {
       console.error(err);
     }
@@ -119,9 +106,9 @@ export default function MealsPage() {
 
   // Live macro calculation
   const totalCalories = meals.reduce((acc, m) => acc + (m.calories || 0), 0);
-  const totalProtein = meals.reduce((acc, m) => acc + ((m as any).proteinG ?? m.protein ?? 0), 0);
-  const totalCarbs = meals.reduce((acc, m) => acc + ((m as any).carbsG ?? m.carbs ?? 0), 0);
-  const totalFats = meals.reduce((acc, m) => acc + ((m as any).fatG ?? m.fats ?? 0), 0);
+  const totalProtein = meals.reduce((acc, m) => acc + (m.protein || 0), 0);
+  const totalCarbs = meals.reduce((acc, m) => acc + (m.carbs || 0), 0);
+  const totalFats = meals.reduce((acc, m) => acc + (m.fats || 0), 0);
 
   const filteredMeals = activeSlot === 'All' ? meals : meals.filter((m) => m.slot === activeSlot);
 
@@ -280,7 +267,7 @@ export default function MealsPage() {
 
       {/* Meals Grid */}
       <div className="flex-1">
-        {loading ? (
+        {loading && meals.length === 0 ? (
           <div className="p-12 text-center text-xs font-mono text-zinc-500">
             Loading meals...
           </div>
@@ -308,7 +295,7 @@ export default function MealsPage() {
                   </div>
 
                   <button
-                    onClick={() => handleDeleteMeal(meal.id)}
+                    onClick={() => deleteItem(meal.id)}
                     className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
                     title="Delete meal"
                   >
@@ -324,30 +311,30 @@ export default function MealsPage() {
                   </div>
                   <div className="p-2 rounded-lg bg-black/40">
                     <div className="text-[9px] text-zinc-500 uppercase">Protein</div>
-                    <div className="text-xs font-semibold text-emerald-400">{(meal as any).proteinG ?? meal.protein ?? 0}g</div>
+                    <div className="text-xs font-semibold text-emerald-400">{meal.protein}g</div>
                   </div>
                   <div className="p-2 rounded-lg bg-black/40">
                     <div className="text-[9px] text-zinc-500 uppercase">Carbs</div>
-                    <div className="text-xs font-semibold text-amber-400">{(meal as any).carbsG ?? meal.carbs ?? 0}g</div>
+                    <div className="text-xs font-semibold text-amber-400">{meal.carbs}g</div>
                   </div>
                   <div className="p-2 rounded-lg bg-black/40">
                     <div className="text-[9px] text-zinc-500 uppercase">Fats</div>
-                    <div className="text-xs font-semibold text-sky-400">{(meal as any).fatG ?? meal.fats ?? 0}g</div>
+                    <div className="text-xs font-semibold text-sky-400">{meal.fats}g</div>
                   </div>
                 </div>
 
-                {/* Ingredients & Push to Groceries */}
-                {((meal as any).ingredientsJson || meal.ingredients) && (
-                  <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between gap-3">
-                    <div className="text-xs text-zinc-400 truncate flex-1 font-mono text-[11px]">
-                      <span className="text-zinc-600">Items:</span> {(meal as any).ingredientsJson || meal.ingredients}
-                    </div>
-
+                {/* Ingredients & Push button */}
+                {meal.ingredients && (
+                  <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between gap-2">
+                    <span className="text-xs font-mono text-zinc-400 truncate max-w-[280px]">
+                      {meal.ingredients}
+                    </span>
                     <button
                       onClick={() => handlePushToGroceries(meal)}
-                      className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-mono text-zinc-300 hover:text-white flex items-center gap-1.5 transition shrink-0"
+                      className="px-2.5 py-1 rounded-md text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 flex items-center gap-1 transition"
+                      title="Send ingredients to groceries checklist"
                     >
-                      <ShoppingCart className="w-3 h-3" />
+                      <ShoppingCart className="w-3 h-3" strokeWidth={1.5} />
                       <span>Push to Groceries</span>
                     </button>
                   </div>
@@ -360,4 +347,3 @@ export default function MealsPage() {
     </div>
   );
 }
-

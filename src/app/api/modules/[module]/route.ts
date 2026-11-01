@@ -153,6 +153,35 @@ function normalizePayload(modelKey: string, raw: any) {
   return clean;
 }
 
+function formatItemOutput(modelKey: string, item: any) {
+  if (!item || typeof item !== 'object') return item;
+  const out = { ...item };
+  if (modelKey === 'mealItem') {
+    out.protein = item.proteinG ?? 0;
+    out.carbs = item.carbsG ?? 0;
+    out.fats = item.fatG ?? 0;
+    out.ingredients = item.ingredientsJson || '';
+  } else if (modelKey === 'bookItem') {
+    out.progressPages = item.currentPage ?? 0;
+  } else if (modelKey === 'movieItem') {
+    out.type = item.genre || 'Movie';
+  } else if (modelKey === 'groceryItem') {
+    out.completed = Boolean(item.checked);
+    out.estimatedPrice = item.price ?? 0;
+  } else if (modelKey === 'studySubject') {
+    out.hours = item.hoursLogged ?? 0;
+    out.target = item.targetHours ?? 30;
+    out.name = item.subject;
+  } else if (modelKey === 'skillRoadmap') {
+    out.progress = item.progressPct ?? 0;
+  } else if (modelKey === 'futurePlan') {
+    out.milestones = item.milestonesJson || '[]';
+  } else if (modelKey === 'financeTransaction') {
+    out.description = item.title;
+  }
+  return out;
+}
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ module: string }> }
@@ -173,7 +202,8 @@ export async function GET(
       orderBy: { createdAt: 'desc' },
     });
 
-    return NextResponse.json(items);
+    const formatted = items.map((i: any) => formatItemOutput(modelKey as string, i));
+    return NextResponse.json(formatted);
   } catch (err: any) {
     return NextResponse.json(
       { error: err.message || 'Failed to list items' },
@@ -202,7 +232,7 @@ export async function POST(
     const delegate = (prisma as any)[modelKey];
     const created = await delegate.create({ data: cleanData });
 
-    return NextResponse.json(created, { status: 201 });
+    return NextResponse.json(formatItemOutput(modelKey as string, created), { status: 201 });
   } catch (err: any) {
     return NextResponse.json(
       { error: err.message || 'Failed to create item' },
@@ -243,7 +273,7 @@ export async function PATCH(
       data: cleanUpdates,
     });
 
-    return NextResponse.json(updated);
+    return NextResponse.json(formatItemOutput(modelKey as string, updated));
   } catch (err: any) {
     return NextResponse.json(
       { error: err.message || 'Failed to update item' },
