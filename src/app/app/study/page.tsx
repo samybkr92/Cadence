@@ -15,6 +15,7 @@ import {
   Edit2,
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const;
 const TIME_SLOTS = [
@@ -228,6 +229,7 @@ export default function StudyPage() {
     <div className="w-full min-h-full p-4 sm:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Notion Cover Header */}
       <PageCover
+        pageId="study"
         title="Schedule & Study Tracker"
         subtitle="Weekly Academic Timetable & Subject Chapter Kanban"
         icon="🎓"
@@ -648,6 +650,9 @@ export default function StudyPage() {
           </div>
         </div>
       )}
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="study" />
     </div>
   );
 }

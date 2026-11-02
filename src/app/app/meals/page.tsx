@@ -12,6 +12,8 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
+import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 interface MealItem {
   id: string;
@@ -113,43 +115,35 @@ export default function MealsPage() {
   const filteredMeals = activeSlot === 'All' ? meals : meals.filter((m) => m.slot === activeSlot);
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-              <Utensils className="w-5 h-5 text-white" strokeWidth={1.75} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                Meals & Daily Macros
-              </h1>
-              <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Precision Fuel Planner & Grocery Bridge
-              </p>
-            </div>
-          </div>
-        </div>
+    <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
+      {/* Notion Cover Header */}
+      <PageCover
+        pageId="meals"
+        title="Meals & Daily Macros"
+        subtitle="PRECISION FUEL PLANNER • NUTRITION • GROCERY BRIDGE"
+        icon="🍽️"
+        coverGradient="from-[#2e261d] via-[#1f1914] to-[#121216]"
+        coverImage="https://images.unsplash.com/photo-1498837167922-ddd27525d352?q=80&w=1600&auto=format&fit=crop"
+        quote="“Let food be thy medicine and medicine be thy food.”"
+      />
 
-        {/* Live Macro Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">CALORIES</div>
-            <div className="text-sm font-mono font-bold text-white">{totalCalories} kcal</div>
-          </div>
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">PROTEIN</div>
-            <div className="text-sm font-mono font-bold text-emerald-400">{totalProtein}g</div>
-          </div>
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">CARBS</div>
-            <div className="text-sm font-mono font-bold text-amber-400">{totalCarbs}g</div>
-          </div>
-          <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-            <div className="text-[10px] font-mono text-zinc-500 uppercase">FATS</div>
-            <div className="text-sm font-mono font-bold text-sky-400">{totalFats}g</div>
-          </div>
+      {/* Live Macro Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="p-4 rounded-2xl bg-[#141418] border border-white/[0.08] text-left">
+          <div className="text-[10px] font-mono text-zinc-500 uppercase">CALORIES</div>
+          <div className="text-lg font-mono font-bold text-white mt-1">{totalCalories} kcal</div>
+        </div>
+        <div className="p-4 rounded-2xl bg-[#141418] border border-white/[0.08] text-left">
+          <div className="text-[10px] font-mono text-zinc-500 uppercase">PROTEIN</div>
+          <div className="text-lg font-mono font-bold text-emerald-400 mt-1">{totalProtein}g</div>
+        </div>
+        <div className="p-4 rounded-2xl bg-[#141418] border border-white/[0.08] text-left">
+          <div className="text-[10px] font-mono text-zinc-500 uppercase">CARBS</div>
+          <div className="text-lg font-mono font-bold text-amber-400 mt-1">{totalCarbs}g</div>
+        </div>
+        <div className="p-4 rounded-2xl bg-[#141418] border border-white/[0.08] text-left">
+          <div className="text-[10px] font-mono text-zinc-500 uppercase">FATS</div>
+          <div className="text-lg font-mono font-bold text-sky-400 mt-1">{totalFats}g</div>
         </div>
       </div>
 
@@ -345,6 +339,9 @@ export default function MealsPage() {
           </div>
         )}
       </div>
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="meals" />
     </div>
   );
 }

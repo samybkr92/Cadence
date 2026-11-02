@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 import { FlipClock } from '@/components/notion/FlipClock';
 
 interface TodoItem {
@@ -112,6 +113,7 @@ export default function TodosDashboardPage() {
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Notion Cover Banner */}
       <PageCover
+        pageId="todos"
         title="Tasks & Project Dashboard"
         subtitle="SPRINT GOALS • ACTION ITEMS • STATUS BOARD"
         icon="💡"
@@ -445,6 +447,9 @@ export default function TodosDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="todos" />
     </div>
   );
 }

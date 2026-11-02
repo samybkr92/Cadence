@@ -1,35 +1,36 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCurrency } from '@/context/CurrencyContext';
 import {
   Wallet,
   Plus,
   Trash2,
-  TrendingUp,
-  TrendingDown,
-  Building2,
-  CreditCard,
-  Repeat,
-  DollarSign,
   ArrowUpRight,
   ArrowDownLeft,
+  DollarSign,
+  Building2,
+  Calendar,
+  Sparkles,
+  CreditCard,
+  Edit2,
+  TrendingUp,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 interface Transaction {
   id: string;
   description: string;
   amount: number;
-  type: 'Income' | 'Expense';
+  type: 'Expense' | 'Income';
   category: string;
   date: string;
   notes?: string;
   createdAt?: string;
 }
 
-// Budget category cards matching Image 7
 interface BudgetCategory {
   id: string;
   name: string;
@@ -44,30 +45,24 @@ interface Account {
   type: string;
 }
 
-const DEFAULT_BUDGET_CATEGORIES: BudgetCategory[] = [
-  { id: 'groceries', name: 'Groceries', budget: 300, icon: '🛒' },
-  { id: 'rent', name: 'Housing & Rent', budget: 800, icon: '🏠' },
-  { id: 'restaurant', name: 'Dining Out', budget: 150, icon: '🍽️' },
-  { id: 'activities', name: 'Leisure & Activities', budget: 100, icon: '🎟️' },
-  { id: 'transport', name: 'Transport & Fuel', budget: 100, icon: '🚗' },
-  { id: 'shopping', name: 'Shopping & Gear', budget: 150, icon: '🛍️' },
-  { id: 'essentials', name: 'Bills & Utilities', budget: 150, icon: '⚡' },
-  { id: 'subscriptions', name: 'Subscriptions', budget: 50, icon: '🔄' },
+const CLEAN_DEFAULT_CATEGORIES: BudgetCategory[] = [
+  { id: 'groceries', name: 'Groceries', budget: 0, icon: '🛒' },
+  { id: 'rent', name: 'Housing & Rent', budget: 0, icon: '🏠' },
+  { id: 'restaurant', name: 'Dining Out', budget: 0, icon: '🍽️' },
+  { id: 'activities', name: 'Leisure & Activities', budget: 0, icon: '🎟️' },
+  { id: 'transport', name: 'Transport & Fuel', budget: 0, icon: '🚗' },
+  { id: 'shopping', name: 'Shopping & Gear', budget: 0, icon: '🛍️' },
+  { id: 'essentials', name: 'Bills & Utilities', budget: 0, icon: '⚡' },
+  { id: 'subscriptions', name: 'Subscriptions', budget: 0, icon: '🔄' },
 ];
 
 function normalizeTransaction(raw: any): Transaction {
-  const tType = raw.type
-    ? raw.type.toLowerCase() === 'income'
-      ? 'Income'
-      : 'Expense'
-    : 'Expense';
-
   return {
     id: raw.id || `tx_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-    description: raw.description || raw.title || 'Untitled',
-    amount: Number(raw.amount) || 0,
-    type: tType,
-    category: raw.category || 'Misc',
+    description: raw.description || raw.title || 'Untitled Transaction',
+    amount: Math.max(0, Number(raw.amount) || 0),
+    type: raw.type === 'Income' ? 'Income' : 'Expense',
+    category: raw.category || 'General',
     date: raw.date || new Date().toISOString().split('T')[0],
     notes: raw.notes || '',
     createdAt: raw.createdAt,
@@ -77,401 +72,522 @@ function normalizeTransaction(raw: any): Transaction {
 export default function BudgetPage() {
   const { currency, formatCurrency } = useCurrency();
   const { items: transactions, loading, addItem, deleteItem } = useCadenceModule<Transaction>(
-    'money',
+    'budget',
     normalizeTransaction
   );
 
-  // User Accounts State (saved in localStorage)
+  // Accounts state
   const [accounts, setAccounts] = useState<Account[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
-      const saved = localStorage.getItem('cadence_budget_accounts');
+      // Purge legacy mock caches
+      localStorage.removeItem('cadence_budget_accounts');
+      const saved = localStorage.getItem('cadence_budget_accounts_v11');
       if (saved) return JSON.parse(saved);
     } catch (e) {}
     return [
-      { id: 'acc_1', name: 'Checking Account', balance: 0, type: 'Checking' },
-      { id: 'acc_2', name: 'Savings Vault', balance: 0, type: 'Savings' },
+      { id: 'acc_main', name: 'Main Account', balance: 0, type: 'Checking' },
+      { id: 'acc_cash', name: 'Cash Reserve', balance: 0, type: 'Cash' },
     ];
   });
 
   const saveAccounts = (updated: Account[]) => {
     setAccounts(updated);
     try {
-      localStorage.setItem('cadence_budget_accounts', JSON.stringify(updated));
+      localStorage.setItem('cadence_budget_accounts_v11', JSON.stringify(updated));
     } catch (e) {}
   };
 
   const handleAddAccount = () => {
-    const name = prompt('Account Name:');
-    if (!name?.trim()) return;
-    const balStr = prompt('Starting Balance:') || '0';
+    const name = prompt('Account Name (e.g. Main Checking, Savings, Cash):');
+    if (!name || !name.trim()) return;
+    const balanceStr = prompt('Starting Balance:', '0');
+    const balance = parseFloat(balanceStr || '0') || 0;
     const newAcc: Account = {
       id: `acc_${Date.now()}`,
       name: name.trim(),
-      balance: parseFloat(balStr) || 0,
+      balance,
       type: 'Account',
     };
     saveAccounts([...accounts, newAcc]);
   };
 
-  const handleDeleteAccount = (accId: string) => {
-    saveAccounts(accounts.filter((a) => a.id !== accId));
+  const handleDeleteAccount = (id: string) => {
+    saveAccounts(accounts.filter((a) => a.id !== id));
   };
 
-  // Quick Add Modal state
+  // Customizable Budget Categories State (stored in localStorage)
+  const [categories, setCategories] = useState<BudgetCategory[]>(() => {
+    if (typeof window === 'undefined') return CLEAN_DEFAULT_CATEGORIES;
+    try {
+      // Purge legacy mock categories with 300/800/150 limits
+      localStorage.removeItem('cadence_budget_categories');
+      localStorage.removeItem('cadence_budget_categories_v10');
+
+      const saved = localStorage.getItem('cadence_budget_categories_v11');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return CLEAN_DEFAULT_CATEGORIES;
+  });
+
+  const saveCategories = (updated: BudgetCategory[]) => {
+    setCategories(updated);
+    try {
+      localStorage.setItem('cadence_budget_categories_v11', JSON.stringify(updated));
+    } catch (e) {}
+  };
+
+  const handleAddCategory = () => {
+    const name = prompt('Enter new category name:');
+    if (!name || !name.trim()) return;
+    const icon = prompt('Enter category emoji (e.g. 🍽️, 📚, ✈️, 💻):', '📦') || '📦';
+    const budgetStr = prompt('Monthly Budget Target (e.g. 500, 1000):', '0');
+    const budget = parseFloat(budgetStr || '0') || 0;
+
+    const newCat: BudgetCategory = {
+      id: `cat_${Date.now()}`,
+      name: name.trim(),
+      budget,
+      icon: icon.trim(),
+    };
+    saveCategories([...categories, newCat]);
+  };
+
+  const handleEditCategoryBudget = (cat: BudgetCategory) => {
+    const nextStr = prompt(`Set Monthly Budget Target for ${cat.name} (${currency.code}):`, String(cat.budget));
+    if (nextStr === null) return;
+    const nextVal = Math.max(0, parseFloat(nextStr) || 0);
+    const updated = categories.map((c) => (c.id === cat.id ? { ...c, budget: nextVal } : c));
+    saveCategories(updated);
+  };
+
+  const handleDeleteCategory = (id: string) => {
+    if (confirm('Delete this budget category?')) {
+      saveCategories(categories.filter((c) => c.id !== id));
+    }
+  };
+
+  // Quick Add Transaction Modal
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [newDesc, setNewDesc] = useState<string>('');
-  const [newAmount, setNewAmount] = useState<number>(50);
+  const [newAmount, setNewAmount] = useState<number>(0);
   const [newType, setNewType] = useState<'Expense' | 'Income'>('Expense');
   const [newCategory, setNewCategory] = useState<string>('Groceries');
+  const [newDate, setNewDate] = useState<string>(new Date().toISOString().split('T')[0]);
 
-  const handleCreateTransaction = async (e: React.FormEvent) => {
+  const handleAddTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newDesc.trim()) return;
+    if (!newDesc.trim() || newAmount <= 0) return;
 
     await addItem({
       description: newDesc.trim(),
-      amount: Number(newAmount) || 0,
+      amount: Number(newAmount),
       type: newType,
       category: newCategory,
-      date: new Date().toISOString().split('T')[0],
+      date: newDate,
     });
 
     setNewDesc('');
+    setNewAmount(0);
     setShowAddModal(false);
   };
 
+  // Calculations
   const totalIncome = transactions
     .filter((t) => t.type === 'Income')
-    .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+    .reduce((sum, t) => sum + (t.amount || 0), 0);
 
   const totalExpense = transactions
     .filter((t) => t.type === 'Expense')
-    .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+    .reduce((sum, t) => sum + (t.amount || 0), 0);
 
   const netBalance = totalIncome - totalExpense;
 
-  const categorySpentMap: Record<string, number> = {};
-  transactions
-    .filter((t) => t.type === 'Expense')
-    .forEach((t) => {
-      categorySpentMap[t.category] = (categorySpentMap[t.category] || 0) + (Number(t.amount) || 0);
-    });
+  // Category spending
+  const categorySpending = categories.map((cat) => {
+    const spent = transactions
+      .filter((t) => t.type === 'Expense' && t.category.toLowerCase() === cat.name.toLowerCase())
+      .reduce((sum, t) => sum + (t.amount || 0), 0);
+    const pct = cat.budget > 0 ? Math.min(100, Math.round((spent / cat.budget) * 100)) : 0;
+    return { ...cat, spent, pct };
+  });
 
   return (
-    <div className="w-full min-h-full p-4 sm:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
-      {/* Notion Cover Header (Image 7) */}
+    <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
+      {/* Notion Cover Header */}
       <PageCover
-        title="Budget & Finance Tracker PRO"
-        subtitle="Cashflow runway, account balances & monthly category targets"
-        icon="🏛️"
-        coverGradient="from-[#163323] via-[#122419] to-[#0c1410]"
-        quote="Beware of little expenses; a small leak will sink a great ship."
-      >
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="px-4 py-2 rounded-xl bg-white text-black font-semibold text-xs font-mono flex items-center gap-1.5 shadow-lg hover:bg-zinc-200 transition"
-        >
-          <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
-          <span>New Transaction</span>
-        </button>
-      </PageCover>
+        pageId="budget"
+        title="Personal Budget & Finance"
+        subtitle="INCOME • EXPENSES • ACCOUNTS • MONTHLY ALLOCATION"
+        icon="💳"
+        coverGradient="from-[#1b261e] via-[#151c17] to-[#111413]"
+        coverImage="https://images.unsplash.com/photo-1559526324-4b87b5e36e44?q=80&w=1600&auto=format&fit=crop"
+        quote="“Financial freedom is available to those who learn about it and work for it.”"
+      />
 
-      {/* 3-Column Layout from Image 7 */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Quick Actions & Navigation */}
-        <div className="lg:col-span-3 space-y-4">
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 font-bold block">
-              Quick Add
+      {/* Top Level Financial Summary Banner */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Income */}
+        <div className="p-5 rounded-2xl bg-[#141418] border border-white/[0.08] shadow-lg flex items-center justify-between">
+          <div className="space-y-1">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+              Total Inflow
             </span>
-            <button
-              onClick={() => {
-                setNewType('Expense');
-                setShowAddModal(true);
-              }}
-              className="w-full py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-mono text-rose-300 flex items-center gap-2 transition"
+            <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-400">
+              +{formatCurrency(totalIncome)}
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <ArrowUpRight className="w-5 h-5" />
+          </div>
+        </div>
+
+        {/* Expenses */}
+        <div className="p-5 rounded-2xl bg-[#141418] border border-white/[0.08] shadow-lg flex items-center justify-between">
+          <div className="space-y-1">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+              Total Outflow
+            </span>
+            <div className="text-xl sm:text-2xl font-bold font-mono text-rose-400">
+              -{formatCurrency(totalExpense)}
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
+            <ArrowDownLeft className="w-5 h-5" />
+          </div>
+        </div>
+
+        {/* Net Monthly Balance */}
+        <div className="p-5 rounded-2xl bg-[#141418] border border-white/[0.08] shadow-lg flex items-center justify-between">
+          <div className="space-y-1">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+              Net Balance
+            </span>
+            <div
+              className={`text-xl sm:text-2xl font-bold font-mono ${
+                netBalance >= 0 ? 'text-white' : 'text-rose-400'
+              }`}
             >
-              <ArrowDownLeft className="w-3.5 h-3.5 text-rose-400" />
-              <span>+ New Expense</span>
-            </button>
-            <button
-              onClick={() => {
-                setNewType('Income');
-                setShowAddModal(true);
-              }}
-              className="w-full py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-mono text-emerald-300 flex items-center gap-2 transition"
-            >
-              <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
-              <span>+ New Income</span>
-            </button>
+              {netBalance >= 0 ? '+' : ''}
+              {formatCurrency(netBalance)}
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white">
+            <Wallet className="w-5 h-5" />
+          </div>
+        </div>
+      </div>
+
+      {/* Main Budget Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Column (8 cols): Monthly Budget Allocation Cards */}
+        <div className="lg:col-span-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+            <div className="flex items-center gap-3">
+              <span className="text-xl">📊</span>
+              <div>
+                <h2 className="text-base font-bold text-white">Monthly Budget Allocation</h2>
+                <p className="text-[11px] font-mono text-zinc-400">
+                  Click any card to set or adjust category limits
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleAddCategory}
+                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-white flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Category</span>
+              </button>
+            </div>
           </div>
 
-          {/* Accounts Summary Card */}
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 font-bold flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Accounts</span>
-              </span>
+          {/* Clean 4-column cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {categorySpending.map((cat) => (
+              <div
+                key={cat.id}
+                onClick={() => handleEditCategoryBudget(cat)}
+                className="group relative p-4 rounded-2xl bg-[#121216] border border-white/[0.08] hover:border-white/20 transition-all cursor-pointer flex flex-col justify-between space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xl">{cat.icon}</span>
+                  <div className="flex items-center gap-1">
+                    <span
+                      className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                        cat.pct > 90
+                          ? 'bg-rose-500/10 text-rose-400'
+                          : cat.pct > 70
+                          ? 'bg-amber-500/10 text-amber-400'
+                          : 'bg-white/5 text-zinc-400'
+                      }`}
+                    >
+                      {cat.pct}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteCategory(cat.id);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
+                      title="Delete category"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-semibold text-white group-hover:text-amber-300 transition line-clamp-1">
+                    {cat.name}
+                  </h4>
+                  <div className="mt-1 flex items-baseline justify-between text-[11px] font-mono">
+                    <span className="text-zinc-200">{formatCurrency(cat.spent)}</span>
+                    <span className="text-zinc-500">
+                      {cat.budget > 0 ? `/ ${formatCurrency(cat.budget)}` : '/ Set target'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Progress bar */}
+                <div className="w-full h-1.5 rounded-full bg-white/5 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      cat.pct > 90
+                        ? 'bg-rose-500'
+                        : cat.pct > 70
+                        ? 'bg-amber-400'
+                        : 'bg-emerald-400'
+                    }`}
+                    style={{ width: `${Math.max(4, cat.pct)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right Column (4 cols): Accounts + Recent Ledger */}
+        <div className="lg:col-span-4 space-y-6">
+          {/* Accounts Card */}
+          <div className="p-5 rounded-2xl bg-[#141418] border border-white/[0.08] space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-zinc-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-white">
+                  Accounts & Vaults
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={handleAddAccount}
-                className="text-[10px] font-mono text-zinc-400 hover:text-white flex items-center gap-1 px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 transition"
+                className="text-xs font-mono text-zinc-400 hover:text-white transition flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" />
                 <span>Add</span>
               </button>
             </div>
 
-            <div className="space-y-2 text-xs font-mono">
-              {accounts.length === 0 ? (
-                <div className="text-[11px] text-zinc-500 italic py-2 text-center">
-                  No accounts linked. Click &ldquo;+ Add&rdquo; above.
+            <div className="space-y-2">
+              {accounts.map((acc) => (
+                <div
+                  key={acc.id}
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04] text-xs font-mono group"
+                >
+                  <span className="text-zinc-300">{acc.name}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-white">{formatCurrency(acc.balance)}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAccount(acc.id)}
+                      className="opacity-0 group-hover:opacity-100 text-zinc-600 hover:text-rose-400 transition"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
-              ) : (
-                accounts.map((acc) => (
+              ))}
+            </div>
+          </div>
+
+          {/* Transactions Ledger */}
+          <div className="p-5 rounded-2xl bg-[#141418] border border-white/[0.08] space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white">
+                Recent Transactions
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className="px-2.5 py-1 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1 hover:bg-zinc-200 transition"
+              >
+                <Plus className="w-3 h-3" />
+                <span>+ Transaction</span>
+              </button>
+            </div>
+
+            {transactions.length === 0 ? (
+              <div className="py-8 text-center text-zinc-500 font-mono text-xs">
+                No transactions recorded. Click &ldquo;+ Transaction&rdquo; to log your spending or income.
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                {transactions.map((tx) => (
                   <div
-                    key={acc.id}
-                    className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04] flex items-center justify-between group"
+                    key={tx.id}
+                    className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04] flex items-center justify-between gap-3 group"
                   >
-                    <span className="text-zinc-400 truncate max-w-[120px]">{acc.name}</span>
-                    <div className="flex items-center gap-2">
-                      <span className={`font-bold ${acc.balance >= 0 ? 'text-white' : 'text-rose-400'}`}>
-                        {formatCurrency(acc.balance)}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                          tx.type === 'Income'
+                            ? 'bg-emerald-500/10 text-emerald-400'
+                            : 'bg-rose-500/10 text-rose-400'
+                        }`}
+                      >
+                        {tx.type === 'Income' ? (
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        ) : (
+                          <ArrowDownLeft className="w-3.5 h-3.5" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-white truncate">{tx.description}</div>
+                        <div className="text-[10px] font-mono text-zinc-500">
+                          {tx.category} • {tx.date}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`text-xs font-mono font-bold ${
+                          tx.type === 'Income' ? 'text-emerald-400' : 'text-zinc-200'
+                        }`}
+                      >
+                        {tx.type === 'Income' ? '+' : '-'}
+                        {formatCurrency(tx.amount)}
                       </span>
                       <button
-                        onClick={() => handleDeleteAccount(acc.id)}
-                        className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition"
+                        type="button"
+                        onClick={() => deleteItem(tx.id)}
+                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                ))
-              )}
-
-              {/* Net Cashflow runway summary */}
-              <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-[11px]">
-                <span className="text-zinc-500">Net Flow</span>
-                <span className={`font-bold ${netBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {netBalance >= 0 ? '+' : ''}{formatCurrency(netBalance)}
-                </span>
+                ))}
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Middle & Right Column: Monthly Budget Category Cards & Transactions */}
-        <div className="lg:col-span-9 space-y-6">
-          {/* Monthly Budget Category Rings (Image 7) */}
-          <div className="rounded-2xl bg-[#111116] border border-white/[0.08] p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-              <div className="flex items-center gap-2">
-                <span className="text-base">📊</span>
-                <h3 className="text-sm font-display-modern font-bold text-white tracking-wide">
-                  Monthly Budget Allocation
-                </h3>
-              </div>
-              <div className="flex items-center gap-4 text-xs font-mono">
-                <span className="text-emerald-400">+{formatCurrency(totalIncome)} In</span>
-                <span className="text-rose-400">-{formatCurrency(totalExpense)} Out</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {DEFAULT_BUDGET_CATEGORIES.map((cat) => {
-                const spent = categorySpentMap[cat.name] || 0;
-                const pct = cat.budget > 0 ? Math.min(100, Math.round((spent / cat.budget) * 100)) : 0;
-                return (
-                  <div
-                    key={cat.id}
-                    className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-white/15 transition space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm">{cat.icon}</span>
-                      <span className="text-[10px] font-mono text-zinc-500 font-bold">
-                        {pct}%
-                      </span>
-                    </div>
-
-                    <div>
-                      <div className="text-xs font-bold text-white tracking-tight">
-                        {cat.name}
-                      </div>
-                      <div className="text-xs font-mono text-zinc-300 mt-0.5">
-                        {formatCurrency(spent)} <span className="text-zinc-600">/ {formatCurrency(cat.budget)}</span>
-                      </div>
-                    </div>
-
-                    <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                      <div
-                        className={`h-full transition-all ${
-                          pct >= 90
-                            ? 'bg-rose-400'
-                            : pct >= 50
-                            ? 'bg-amber-400'
-                            : 'bg-emerald-400'
-                        }`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Transactions Log Table */}
-          <div className="rounded-2xl bg-[#111116] border border-white/[0.08] shadow-xl overflow-hidden p-5 space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-              <h3 className="text-sm font-display-modern font-bold text-white flex items-center gap-2">
-                <span>🧾</span>
-                <span>Recent Transactions</span>
-              </h3>
-              <span className="text-xs font-mono text-zinc-400">
-                {transactions.length} entries logged
-              </span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs font-mono">
-                <thead>
-                  <tr className="border-b border-white/[0.08] text-zinc-400">
-                    <th className="py-2.5 px-3 w-28">Date</th>
-                    <th className="py-2.5 px-3">Description</th>
-                    <th className="py-2.5 px-3 w-32">Category</th>
-                    <th className="py-2.5 px-3 w-32 text-right">Amount</th>
-                    <th className="py-2.5 px-2 w-12 text-right"></th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-white/[0.04]">
-                  {transactions.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-12 text-center text-zinc-500 text-xs">
-                        No transactions logged yet. Click &ldquo;New Transaction&rdquo; above.
-                      </td>
-                    </tr>
-                  ) : (
-                    transactions.map((t) => (
-                      <tr key={t.id} className="hover:bg-white/[0.02] transition group">
-                        <td className="py-2.5 px-3 text-zinc-400">{t.date}</td>
-                        <td className="py-2.5 px-3 font-semibold text-white">
-                          {t.description}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <span className="px-2 py-0.5 rounded-full bg-white/[0.04] text-zinc-300 border border-white/10 text-[10px]">
-                            {t.category}
-                          </span>
-                        </td>
-                        <td
-                          className={`py-2.5 px-3 text-right font-bold ${
-                            t.type === 'Income' ? 'text-emerald-400' : 'text-zinc-200'
-                          }`}
-                        >
-                          {t.type === 'Income' ? '+' : '-'}{formatCurrency(t.amount)}
-                        </td>
-                        <td className="py-2.5 px-2 text-right">
-                          <button
-                            onClick={() => deleteItem(t.id)}
-                            className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+            )}
           </div>
         </div>
       </div>
 
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="budget" />
+
       {/* Add Transaction Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#14141a] border border-white/15 p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="text-base font-display-modern font-bold text-white">
-                Add Transaction
-              </h3>
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-[#141418] border border-white/20 rounded-2xl p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Record Transaction</h3>
               <button
+                type="button"
                 onClick={() => setShowAddModal(false)}
-                className="text-zinc-500 hover:text-white font-mono text-sm"
+                className="text-zinc-400 hover:text-white"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCreateTransaction} className="space-y-3 font-mono text-xs">
+            <form onSubmit={handleAddTransaction} className="space-y-3 text-xs font-mono">
               <div>
                 <label className="text-zinc-400 block mb-1">Description</label>
                 <input
                   type="text"
                   required
-                  placeholder="Transaction title or memo..."
+                  placeholder="e.g. Weekly Groceries, Client Retainer"
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
-                  className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-white/30"
+                  className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-zinc-400 block mb-1">Amount ({currency.code})</label>
-                  <input
-                    type="number"
-                    step="any"
-                    required
-                    value={newAmount || ''}
-                    onChange={(e) => setNewAmount(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
                   <label className="text-zinc-400 block mb-1">Type</label>
                   <select
                     value={newType}
-                    onChange={(e) => setNewType(e.target.value as 'Expense' | 'Income')}
+                    onChange={(e) => setNewType(e.target.value as any)}
                     className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
                   >
-                    <option value="Expense">Expense</option>
-                    <option value="Income">Income</option>
+                    <option value="Expense">Expense (-)</option>
+                    <option value="Income">Income (+)</option>
                   </select>
+                </div>
+
+                <div>
+                  <label className="text-zinc-400 block mb-1">Amount ({currency.code})</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    value={newAmount || ''}
+                    onChange={(e) => setNewAmount(parseFloat(e.target.value) || 0)}
+                    placeholder="0.00"
+                    className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                  />
                 </div>
               </div>
 
-              <div>
-                <label className="text-zinc-400 block mb-1">Category</label>
-                <select
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
-                >
-                  {DEFAULT_BUDGET_CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                  <option value="Misc">Misc / Other</option>
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-zinc-400 block mb-1">Category</label>
+                  <select
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-zinc-400 block mb-1">Date</label>
+                  <input
+                    type="date"
+                    value={newDate}
+                    onChange={(e) => setNewDate(e.target.value)}
+                    className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                  />
+                </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-white/10">
+              <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-xl text-zinc-400 hover:text-white"
+                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-white text-black font-semibold hover:bg-zinc-200"
+                  className="px-4 py-2 rounded-xl bg-white text-black font-semibold hover:bg-zinc-200 transition"
                 >
                   Save Entry
                 </button>

@@ -29,6 +29,7 @@ import {
   Square,
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 import { FlipClock } from '@/components/notion/FlipClock';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 
@@ -141,6 +142,7 @@ export default function WorkspaceOverview() {
       {/* Notion Cover Banner with Editable Title */}
       <div className="relative">
         <PageCover
+          pageId="overview"
           title={workspaceName}
           subtitle="PERSONAL DASHBOARD • SCHEDULE • HABITS & PRODUCTIVITY"
           icon="⚡"
@@ -397,6 +399,9 @@ export default function WorkspaceOverview() {
           ))}
         </div>
       </div>
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="overview" />
     </div>
   );
 }

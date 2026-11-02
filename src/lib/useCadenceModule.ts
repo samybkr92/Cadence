@@ -2,22 +2,51 @@
 
 import { useState, useEffect, useCallback } from 'react';
 
+const MODULE_STORAGE_VERSION = 'v11';
+
+// Known hardcoded mock titles to evict permanently
+const BANNED_MOCK_TITLES = new Set([
+  'atomic habits',
+  'designing data-intensive applications',
+  'deep work',
+  'the pragmatic programmer',
+]);
+
 export function useCadenceModule<T extends { id: string }>(
   moduleName: string,
   normalizeItem?: (raw: any) => T,
   initialFallback: T[] = []
 ) {
-  const storageKey = `cadence_module_${moduleName}`;
+  const storageKey = `cadence_module_${MODULE_STORAGE_VERSION}_${moduleName}`;
 
-  // Initialize immediately from localStorage so items never start empty if cached
+  // Initialize immediately from localStorage
   const [items, setItems] = useState<T[]>(() => {
     if (typeof window === 'undefined') return initialFallback;
     try {
-      const cached = localStorage.getItem(`cadence_module_${moduleName}`);
+      // 1. Purge legacy unversioned and prior version keys
+      const legacyKeys = [
+        `cadence_module_${moduleName}`,
+        `cadence_module_v1_${moduleName}`,
+        `cadence_module_v2_${moduleName}`,
+        `cadence_module_v10_${moduleName}`,
+      ];
+      for (const k of legacyKeys) {
+        if (localStorage.getItem(k)) {
+          localStorage.removeItem(k);
+        }
+      }
+
+      // 2. Read current storage key
+      const cached = localStorage.getItem(storageKey);
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed)) {
-          return normalizeItem ? parsed.map(normalizeItem) : parsed;
+          // Filter out any banned mock items
+          const cleaned = parsed.filter((item: any) => {
+            const title = String(item?.title || item?.name || '').trim().toLowerCase();
+            return !BANNED_MOCK_TITLES.has(title);
+          });
+          return normalizeItem ? cleaned.map(normalizeItem) : cleaned;
         }
       }
     } catch (e) {}
@@ -37,22 +66,31 @@ export function useCadenceModule<T extends { id: string }>(
       .then((data) => {
         if (!isMounted) return;
         if (Array.isArray(data)) {
-          const normalizedServer = normalizeItem ? data.map(normalizeItem) : data;
+          // Filter out mock data from server as well
+          const cleanedServer = data.filter((item: any) => {
+            const title = String(item?.title || item?.name || '').trim().toLowerCase();
+            return !BANNED_MOCK_TITLES.has(title);
+          });
+
+          const normalizedServer = normalizeItem ? cleanedServer.map(normalizeItem) : cleanedServer;
 
           setItems((prevItems) => {
-            // Read ground-truth local items directly from localStorage
             let currentLocal: T[] = prevItems;
             try {
               const raw = localStorage.getItem(storageKey);
               if (raw) {
                 const parsed = JSON.parse(raw);
                 if (Array.isArray(parsed)) {
-                  currentLocal = normalizeItem ? parsed.map(normalizeItem) : parsed;
+                  const cleanedLocal = parsed.filter((item: any) => {
+                    const title = String(item?.title || item?.name || '').trim().toLowerCase();
+                    return !BANNED_MOCK_TITLES.has(title);
+                  });
+                  currentLocal = normalizeItem ? cleanedLocal.map(normalizeItem) : cleanedLocal;
                 }
               }
             } catch (e) {}
 
-            // Merge local and server items safely by ID (local items are preserved)
+            // Merge local and server items safely by ID
             const itemMap = new Map<string, T>();
             for (const item of currentLocal) {
               if (item && item.id) itemMap.set(item.id, item);
@@ -179,4 +217,3 @@ export function useCadenceModule<T extends { id: string }>(
     updateItem,
   };
 }
-

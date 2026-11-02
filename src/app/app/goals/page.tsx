@@ -10,6 +10,8 @@ import {
   Calendar,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
+import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 interface GoalItem {
   id: string;
@@ -63,30 +65,17 @@ export default function GoalsPage() {
   };
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-              <Target className="w-5 h-5 text-white" strokeWidth={1.75} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                Monthly Goals & Targets
-              </h1>
-              <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Milestone Tracking & Quantitative Benchmarks
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-          <div className="text-[10px] font-mono text-zinc-500 uppercase">ACTIVE TARGETS</div>
-          <div className="text-sm font-mono font-bold text-white">{goals.length} goals</div>
-        </div>
-      </div>
+    <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
+      {/* Notion Cover Header */}
+      <PageCover
+        pageId="goals"
+        title="Monthly Goals & Targets"
+        subtitle="MILESTONE TRACKING • QUANTITATIVE BENCHMARKS • KPI DRIVERS"
+        icon="🎯"
+        coverGradient="from-[#2a1d1d] via-[#1d1616] to-[#121217]"
+        coverImage="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1600&auto=format&fit=crop"
+        quote="“Set a goal so big that you can’t achieve it until you grow into the person who can.”"
+      />
 
       {/* Add Goal Bar */}
       <form
@@ -231,6 +220,9 @@ export default function GoalsPage() {
           </div>
         )}
       </div>
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="goals" />
     </div>
   );
 }

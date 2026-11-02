@@ -257,7 +257,7 @@
 
   <!-- APPLICATION LOGIC -->
   <script>
-    const STORAGE_KEY = 'cadence_user_clean_v10';
+    const STORAGE_KEY = 'cadence_user_clean_v12';
     const CURRENCY_KEY = 'cadence_currency_pref';
 
     const CURRENCIES = {
@@ -279,8 +279,6 @@
       const formatted = num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
       return c.pos === 'pre' ? `${c.symbol}${formatted}` : `${formatted} ${c.symbol}`;
     }
-
-    
 
     function changeCurrency(code) {
       currentCurrency = code;
@@ -323,14 +321,14 @@
             { id: 'acc_2', name: 'Savings Vault', balance: 0 }
           ],
           categories: [
-            { id: 'groceries', name: 'Groceries', budget: 300, icon: '🛒' },
-            { id: 'rent', name: 'Housing & Rent', budget: 800, icon: '🏠' },
-            { id: 'restaurant', name: 'Dining Out', budget: 150, icon: '🍽️' },
-            { id: 'activities', name: 'Leisure & Activities', budget: 100, icon: '🎟️' },
-            { id: 'transport', name: 'Transport & Fuel', budget: 100, icon: '🚗' },
-            { id: 'shopping', name: 'Shopping & Gear', budget: 150, icon: '🛍️' },
-            { id: 'essentials', name: 'Bills & Utilities', budget: 150, icon: '⚡' },
-            { id: 'subscriptions', name: 'Subscriptions', budget: 50, icon: '🔄' }
+            { id: 'groceries', name: 'Groceries', budget: 0, icon: '🛒' },
+            { id: 'rent', name: 'Housing & Rent', budget: 0, icon: '🏠' },
+            { id: 'restaurant', name: 'Dining Out', budget: 0, icon: '🍽️' },
+            { id: 'activities', name: 'Leisure & Activities', budget: 0, icon: '🎟️' },
+            { id: 'transport', name: 'Transport & Fuel', budget: 0, icon: '🚗' },
+            { id: 'shopping', name: 'Shopping & Gear', budget: 0, icon: '🛍️' },
+            { id: 'essentials', name: 'Bills & Utilities', budget: 0, icon: '⚡' },
+            { id: 'subscriptions', name: 'Subscriptions', budget: 0, icon: '🔄' }
           ],
           transactions: []
         },
@@ -347,9 +345,41 @@
     function loadState() {
       const def = getCleanDefaultState();
       try {
+        // Evict legacy storage keys
+        const legacyKeys = [
+          'cadence_user_state',
+          'cadence_user_clean_v1',
+          'cadence_user_clean_v2',
+          'cadence_user_clean_v10',
+          'cadence_user_clean_v11',
+          'cadence_module_books',
+          'cadence_module_v1_books',
+          'cadence_module_v2_books',
+          'cadence_module_v10_books'
+        ];
+        legacyKeys.forEach(k => {
+          try { localStorage.removeItem(k); } catch (e) {}
+        });
+
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) || {};
+
+          // Filter out any banned mock book titles
+          const bannedBooks = new Set(['atomic habits', 'designing data-intensive applications', 'deep work', 'the pragmatic programmer']);
+          const rawBooks = Array.isArray(parsed.books) ? parsed.books : [];
+          const cleanBooks = rawBooks.filter(b => !bannedBooks.has(String(b.title || '').trim().toLowerCase()));
+
+          // Ensure categories have clean budgets
+          const rawCategories = Array.isArray(parsed.money?.categories) ? parsed.money.categories : def.money.categories;
+          const cleanCategories = rawCategories.map(c => {
+            // If it had old mock targets 300, 800, 150, 100, reset to 0
+            if (c.budget === 300 || c.budget === 800 || (c.budget === 150 && c.id === 'restaurant')) {
+              return { ...c, budget: 0 };
+            }
+            return c;
+          });
+
           return {
             ...def,
             ...parsed,
@@ -360,7 +390,7 @@
               ...def.money,
               ...(parsed.money || {}),
               accounts: Array.isArray(parsed.money?.accounts) ? parsed.money.accounts : def.money.accounts,
-              categories: Array.isArray(parsed.money?.categories) ? parsed.money.categories : def.money.categories,
+              categories: cleanCategories,
               transactions: Array.isArray(parsed.money?.transactions) ? parsed.money.transactions : []
             },
             todos: Array.isArray(parsed.todos) ? parsed.todos : [],
@@ -373,7 +403,7 @@
             studySubjects: Array.isArray(parsed.studySubjects) ? parsed.studySubjects : [],
             studyRoutines: Array.isArray(parsed.studyRoutines) ? parsed.studyRoutines : [],
             skills: Array.isArray(parsed.skills) ? parsed.skills : [],
-            books: Array.isArray(parsed.books) ? parsed.books : [],
+            books: cleanBooks,
             movies: Array.isArray(parsed.movies) ? parsed.movies : [],
             wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : [],
             goals: Array.isArray(parsed.goals) ? parsed.goals : [],
@@ -472,41 +502,77 @@
       showToast('Page customized');
     }
 
+    const PRESET_COVERS = [
+      { name: 'Studio Desk', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1600&auto=format&fit=crop' },
+      { name: 'Dark Architecture', url: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?q=80&w=1600&auto=format&fit=crop' },
+      { name: 'Obsidian Mountains', url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1600&auto=format&fit=crop' },
+      { name: 'Library Shelf', url: 'https://images.unsplash.com/photo-1507842229451-7f01beff9c0d?q=80&w=1600&auto=format&fit=crop' },
+      { name: 'Tokyo Ambient', url: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?q=80&w=1600&auto=format&fit=crop' },
+      { name: 'Deep Space', url: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=80&w=1600&auto=format&fit=crop' }
+    ];
+
+    const PRESET_WALLPAPERS = [
+      { name: 'Dark Charcoal Silk', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1800&auto=format&fit=crop' },
+      { name: 'Nocturnal City', url: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?q=80&w=1800&auto=format&fit=crop' },
+      { name: 'Foggy Forest', url: 'https://images.unsplash.com/photo-1511497584788-87676104235f?q=80&w=1800&auto=format&fit=crop' },
+      { name: 'Minimal Obsidian', url: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=1800&auto=format&fit=crop' },
+      { name: 'Cosmic Starfield', url: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=80&w=1800&auto=format&fit=crop' }
+    ];
+
     function promptChangeCover(pageId) {
       const current = getPageMeta(pageId).coverUrl || '';
-      const url = prompt('Enter Cover Image / Background Photo URL (or leave blank for gradient):', current);
-      if (url === null) return;
-      updatePageMeta(pageId, 'coverUrl', url.trim());
+      const choice = prompt('Enter Image URL for Cover (or 1: Desk, 2: Architecture, 3: Mountains, 4: Library, 5: Tokyo, 6: Space, or leave blank to reset):', current);
+      if (choice === null) return;
+      const trimmed = choice.trim();
+      let finalUrl = trimmed;
+      if (trimmed === '1') finalUrl = PRESET_COVERS[0].url;
+      else if (trimmed === '2') finalUrl = PRESET_COVERS[1].url;
+      else if (trimmed === '3') finalUrl = PRESET_COVERS[2].url;
+      else if (trimmed === '4') finalUrl = PRESET_COVERS[3].url;
+      else if (trimmed === '5') finalUrl = PRESET_COVERS[4].url;
+      else if (trimmed === '6') finalUrl = PRESET_COVERS[5].url;
+
+      updatePageMeta(pageId, 'coverUrl', finalUrl);
+      showToast('Page cover updated');
     }
 
     function promptChangeIcon(pageId) {
       const current = getPageMeta(pageId).icon || '⚡';
-      const icon = prompt('Enter Page Emoji Icon (e.g. ⚡, 📚, 💡, 🎬, 🏋️):', current);
+      const icon = prompt('Enter Page Emoji Icon (e.g. ⚡, 📚, 💡, 🎬, 🏋️, 🎯, 💰, 🛒, 🧠, ✨):', current);
       if (icon === null) return;
       updatePageMeta(pageId, 'icon', icon.trim() || '⚡');
+      showToast('Page icon updated');
     }
 
     function promptChangeQuote(pageId) {
       const current = getPageMeta(pageId).quote || '';
-      const q = prompt('Enter Page Quote / Principle (or leave blank to remove):', current);
+      const q = prompt('Enter Page Focus Quote / Principle (or leave blank to remove):', current);
       if (q === null) return;
       updatePageMeta(pageId, 'quote', q.trim());
+      showToast('Page quote updated');
     }
 
     function promptChangePageBg() {
       const current = state.pageBgImage || '';
-      const url = prompt('Enter Workspace Background Photo URL (e.g. Unsplash / Wallpaper, leave blank for dark mode):', current);
-      if (url === null) return;
-      state.pageBgImage = url.trim();
+      const choice = prompt('Enter Wallpaper Image URL for Entire Workspace (or 1: Silk, 2: Nocturnal, 3: Forest, 4: Obsidian, 5: Starfield, or leave blank for pitch black dark mode):', current);
+      if (choice === null) return;
+      const trimmed = choice.trim();
+      let finalUrl = trimmed;
+      if (trimmed === '1') finalUrl = PRESET_WALLPAPERS[0].url;
+      else if (trimmed === '2') finalUrl = PRESET_WALLPAPERS[1].url;
+      else if (trimmed === '3') finalUrl = PRESET_WALLPAPERS[2].url;
+      else if (trimmed === '4') finalUrl = PRESET_WALLPAPERS[3].url;
+      else if (trimmed === '5') finalUrl = PRESET_WALLPAPERS[4].url;
+
+      state.pageBgImage = finalUrl;
       saveState();
       applyWorkspaceBg();
-      showToast(state.pageBgImage ? 'Workspace wallpaper set' : 'Restored dark theme');
+      showToast(state.pageBgImage ? 'Workspace background wallpaper applied' : 'Restored pitch dark theme');
     }
 
     function applyWorkspaceBg() {
       const main = document.getElementById('main-content');
       if (!main) return;
-      applyWorkspaceBg();
       if (state.pageBgImage) {
         main.style.backgroundImage = `linear-gradient(rgba(7, 7, 9, 0.88), rgba(7, 7, 9, 0.94)), url('${state.pageBgImage}')`;
         main.style.backgroundSize = 'cover';
@@ -516,6 +582,43 @@
         main.style.backgroundImage = '';
         main.style.backgroundColor = '#070709';
       }
+    }
+
+    // Category customization helpers for budget
+    function editCategoryBudget(catId) {
+      const cat = state.money.categories.find(c => c.id === catId);
+      if (!cat) return;
+      const newBudgetStr = prompt(`Set monthly budget target for ${cat.name}:`, String(cat.budget || '0'));
+      if (newBudgetStr === null) return;
+      cat.budget = Math.max(0, parseFloat(newBudgetStr) || 0);
+      saveState();
+      renderActivePage();
+      showToast(`Target for ${cat.name} set to ${formatCurrency(cat.budget)}`);
+    }
+
+    function addBudgetCategory() {
+      const name = prompt('Enter new category name (e.g. Health, Education, Subscriptions):');
+      if (!name || !name.trim()) return;
+      const icon = prompt('Enter emoji icon (e.g. 💊, 🎓, 🎮, ✈️):', '📦') || '📦';
+      const budgetStr = prompt('Monthly target budget limit (or 0 for untargeted):', '0');
+      const budget = Math.max(0, parseFloat(budgetStr || '0') || 0);
+      state.money.categories.push({
+        id: 'cat_' + Date.now(),
+        name: name.trim(),
+        icon: icon.trim(),
+        budget
+      });
+      saveState();
+      renderActivePage();
+      showToast(`Category ${name} added`);
+    }
+
+    function deleteBudgetCategory(catId) {
+      if (!confirm('Are you sure you want to remove this category?')) return;
+      state.money.categories = state.money.categories.filter(c => c.id !== catId);
+      saveState();
+      renderActivePage();
+      showToast('Category removed');
     }
 
     function addBlock(pageId, type) {
@@ -980,15 +1083,15 @@
         <div class="relative w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl mb-8 group">
           <!-- Top Banner / Background Photo with Notion Action Pill -->
           <div class="h-32 sm:h-44 w-full ${coverClass} relative flex items-start sm:items-end justify-between p-4 transition-all" style="${coverBgStyle}">
-            <div class="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-2">
-              <button onclick="promptChangeCover('${pageId}')" class="px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/20 text-xs font-mono-tech text-white flex items-center gap-1.5 shadow-lg">
+            <div class="flex items-center gap-2">
+              <button onclick="promptChangeCover('${pageId}')" class="px-3 py-1.5 rounded-xl bg-black/80 hover:bg-black backdrop-blur-md border border-white/20 text-xs font-mono-tech text-white flex items-center gap-1.5 shadow-lg active:scale-95 transition">
                 <span>🖼️ Change Cover</span>
               </button>
-              <button onclick="promptChangePageBg()" class="px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/20 text-xs font-mono-tech text-zinc-300 hover:text-white flex items-center gap-1.5 shadow-lg">
+              <button onclick="promptChangePageBg()" class="px-3 py-1.5 rounded-xl bg-black/80 hover:bg-black backdrop-blur-md border border-white/20 text-xs font-mono-tech text-zinc-200 hover:text-white flex items-center gap-1.5 shadow-lg active:scale-95 transition">
                 <span>🎨 Page BG</span>
               </button>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-[10px] font-mono-tech text-white/70">
+            <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-[10px] font-mono-tech text-white/80">
               CADENCE OS
             </span>
           </div>
@@ -1000,8 +1103,8 @@
               <div onclick="promptChangeIcon('${pageId}')" title="Click to change page icon" class="w-18 h-18 sm:w-22 sm:h-22 p-2 rounded-2xl bg-[#18181f] border-2 border-[#111116] shadow-2xl flex items-center justify-center text-3xl sm:text-4xl select-none cursor-pointer hover:scale-105 hover:border-white/30 transition-transform">
                 ${icon}
               </div>
-              <div class="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-2">
-                <button onclick="promptChangeQuote('${pageId}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-mono-tech text-zinc-400 hover:text-white transition">
+              <div class="flex items-center gap-2">
+                <button onclick="promptChangeQuote('${pageId}')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-mono-tech text-zinc-300 hover:text-white transition">
                   “ Edit Quote
                 </button>
               </div>
@@ -1833,6 +1936,9 @@
                   <div class="flex items-center gap-2">
                     <span class="text-base">📊</span>
                     <h3 class="text-sm font-bold text-white tracking-wide">Monthly Budget</h3>
+                    <button onclick="addBudgetCategory()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-mono-tech text-white transition ml-2">
+                      + Category
+                    </button>
                   </div>
                   <div class="flex items-center gap-4 text-xs font-mono-tech">
                     <span class="text-emerald-400">+${formatCurrency(totalIncome)} In</span>
@@ -1845,21 +1951,26 @@
                     const spent = categorySpentMap[cat.name] || 0;
                     const pct = cat.budget > 0 ? Math.min(100, Math.round((spent / cat.budget) * 100)) : 0;
                     return `
-                      <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-white/15 transition space-y-2">
+                      <div onclick="editCategoryBudget('${cat.id}')" title="Click to edit target budget" class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-white/20 transition space-y-2 cursor-pointer group">
                         <div class="flex items-center justify-between">
                           <span class="text-sm">${cat.icon}</span>
-                          <span class="text-[10px] font-mono-tech text-zinc-500 font-bold">${pct}%</span>
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-mono-tech text-zinc-500 font-bold">${pct}%</span>
+                            <button onclick="event.stopPropagation(); deleteBudgetCategory('${cat.id}')" class="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition text-[10px]" title="Delete category">
+                              ✕
+                            </button>
+                          </div>
                         </div>
                         <div>
-                          <div class="text-xs font-bold text-white">${cat.name}</div>
+                          <div class="text-xs font-bold text-white group-hover:text-amber-300 transition">${cat.name}</div>
                           <div class="text-xs font-mono-tech text-zinc-300 mt-0.5">
-                            ${formatCurrency(spent)} <span class="text-zinc-600">/ ${formatCurrency(cat.budget)}</span>
+                            ${formatCurrency(spent)} <span class="text-zinc-500">${cat.budget > 0 ? `/ ${formatCurrency(cat.budget)}` : '/ Set target'}</span>
                           </div>
                         </div>
                         <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                          <div class="h-full ${pct >= 90 ? 'bg-rose-400' : pct >= 50 ? 'bg-amber-400' : 'bg-emerald-400'} transition-all" style="width: ${pct}%"></div>
+                          <div class="h-full ${pct >= 90 ? 'bg-rose-400' : pct >= 50 ? 'bg-amber-400' : 'bg-emerald-400'} transition-all" style="width: ${Math.max(4, pct)}%"></div>
                         </div>
-</div>
+                      </div>
                     `;
                   }).join('')}
                 </div>

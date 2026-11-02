@@ -14,6 +14,8 @@ import {
   Eye,
   RefreshCw,
 } from 'lucide-react';
+import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 export default function TelemetryMatrixPage() {
   const [loading, setLoading] = useState<boolean>(true);
@@ -246,7 +248,18 @@ export default function TelemetryMatrixPage() {
   ];
 
   return (
-    <div className="flex-1 p-6 sm:p-8 flex flex-col gap-6 font-mono text-white">
+    <div className="flex-1 p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto w-full flex flex-col gap-6 font-mono text-white">
+      {/* Notion Cover Header */}
+      <PageCover
+        pageId="matrix"
+        title="Telemetry Matrix"
+        subtitle="12-MODULE COMMAND CENTER • LIVE XP & PERSISTENCE METRICS"
+        icon="⚡"
+        coverGradient="from-[#1c2230] via-[#141924] to-[#121216]"
+        coverImage="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=1600&auto=format&fit=crop"
+        quote="“What gets measured gets managed. What gets tracked improves.”"
+      />
+
       {/* Matrix Header */}
       <div className="flex items-center justify-between pb-4 border-b border-white/10">
         <div className="flex items-center gap-3">
@@ -389,6 +402,9 @@ export default function TelemetryMatrixPage() {
           </div>
         ))}
       </div>
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="matrix" />
     </div>
   );
 }

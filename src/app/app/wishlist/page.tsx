@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 interface WishItem {
   id: string;
@@ -37,7 +38,7 @@ function normalizeWish(raw: any): WishItem {
     id: raw.id || `wsh_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
     name: raw.name || 'Untitled Wish',
     price: Math.max(0, Number(raw.price ?? raw.estimatedPrice) || 0),
-    availableAmount: Math.max(0, Number(raw.availableAmount) || 350),
+    availableAmount: Math.max(0, Number(raw.availableAmount) || 0),
     urgency: raw.urgency || 'Medium',
     importance: raw.importance || 'Wish',
     priorityScore: Number(raw.priorityScore) || 50,
@@ -103,6 +104,7 @@ export default function WishlistPage() {
     <div className="w-full min-h-full p-4 sm:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Notion Floral Cover Header (Image 5) */}
       <PageCover
+        pageId="wishlist"
         title="My Wishlist"
         subtitle="Curated acquisitions, intentional upgrades & savings runway"
         icon="🌸"
@@ -425,6 +427,9 @@ export default function WishlistPage() {
           </div>
         </div>
       )}
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="wishlist" />
     </div>
   );
 }

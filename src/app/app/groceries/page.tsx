@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 interface GroceryItem {
   id: string;
@@ -134,6 +135,7 @@ export default function GroceriesPage() {
     <div className="w-full min-h-full p-4 sm:p-8 max-w-5xl mx-auto flex flex-col space-y-6">
       {/* Notion Cover Header */}
       <PageCover
+        pageId="groceries"
         title="Groceries & Pantry"
         subtitle="Organized pantry & market shopping checklist"
         icon="🛒"
@@ -266,6 +268,9 @@ export default function GroceriesPage() {
           );
         })}
       </div>
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="groceries" />
     </div>
   );
 }

@@ -5,14 +5,13 @@ import {
   BookOpen,
   Plus,
   Trash2,
-  Star,
-  CheckCircle2,
   Bookmark,
-  Layers,
-  ChevronRight,
+  CheckCircle2,
+  X,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 interface BookItem {
   id: string;
@@ -21,47 +20,34 @@ interface BookItem {
   status: 'Reading' | 'Want to Read' | 'Completed';
   progressPages: number;
   totalPages: number;
-  rating?: number;
-  coverImage?: string;
-  notes?: string;
-  createdAt?: string;
 }
 
 function normalizeBook(raw: any): BookItem {
-  const progressPages = Number(raw.progressPages ?? raw.currentPage) || 0;
-  const totalPages = Math.max(1, Number(raw.totalPages) || 300);
-  let status: 'Reading' | 'Want to Read' | 'Completed' = 'Reading';
-  if (progressPages >= totalPages || raw.status === 'Completed') status = 'Completed';
-  else if (progressPages === 0 || raw.status === 'Want to Read') status = 'Want to Read';
-
   return {
-    id: raw.id || `book_${Date.now()}`,
+    id: raw.id || `book_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
     title: raw.title || 'Untitled Book',
     author: raw.author || 'Unknown Author',
-    status: raw.status || status,
-    progressPages,
-    totalPages,
-    rating: Number(raw.rating) || 5,
-    coverImage: raw.coverImage || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=crop',
-    notes: raw.notes || '',
-    createdAt: raw.createdAt,
+    status: raw.status || 'Reading',
+    progressPages: Number(raw.progressPages) || 0,
+    totalPages: Number(raw.totalPages) || 300,
   };
 }
 
-export default function BooksReadingListPage() {
-  const { items: books, loading, addItem, deleteItem, updateItem } = useCadenceModule<BookItem>(
+export default function BooksPage() {
+  const { items: books, addItem, deleteItem, updateItem } = useCadenceModule<BookItem>(
     'books',
     normalizeBook
   );
 
   const [activeTab, setActiveTab] = useState<string>('All');
+  const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [newTitle, setNewTitle] = useState<string>('');
   const [newAuthor, setNewAuthor] = useState<string>('');
   const [newTotalPages, setNewTotalPages] = useState<number>(300);
   const [newStatus, setNewStatus] = useState<'Reading' | 'Want to Read' | 'Completed'>('Reading');
 
-  const handleAddBook = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleAddBook = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!newTitle.trim()) return;
 
     await addItem({
@@ -70,219 +56,218 @@ export default function BooksReadingListPage() {
       totalPages: Number(newTotalPages) || 300,
       progressPages: newStatus === 'Completed' ? Number(newTotalPages) || 300 : 0,
       status: newStatus,
-      rating: 5,
-      coverImage: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=crop',
     });
 
     setNewTitle('');
     setNewAuthor('');
+    setShowAddModal(false);
   };
 
-  const handleUpdatePages = async (id: string, delta: number) => {
+  const handleStepPages = async (id: string, delta: number) => {
     const book = books.find((b) => b.id === id);
     if (!book) return;
     const current = Number(book.progressPages) || 0;
     const total = Math.max(1, Number(book.totalPages) || 300);
     const newPages = Math.min(total, Math.max(0, current + delta));
-    const newStatus: 'Reading' | 'Want to Read' | 'Completed' =
+    const nextStatus: 'Reading' | 'Want to Read' | 'Completed' =
       newPages >= total ? 'Completed' : newPages === 0 ? 'Want to Read' : 'Reading';
 
-    await updateItem(id, { progressPages: newPages, status: newStatus });
+    await updateItem(id, { progressPages: newPages, status: nextStatus });
   };
 
   const filteredBooks =
     activeTab === 'All' ? books : books.filter((b) => b.status === activeTab);
 
-  const totalPagesRead = books.reduce((acc, b) => acc + (Number(b.progressPages) || 0), 0);
-  const completedCount = books.filter((b) => b.status === 'Completed').length;
-
   return (
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
-      {/* Notion Cover Banner */}
       <PageCover
-        title="Reading List & Library"
-        subtitle="READING TRACKER • BOOK NOTES & SYNTHESIS • PROGRESS BARS"
+        pageId="books"
+        title="Reading Shelf & Book Log"
+        subtitle="CURATED LITERATURE • NOTES • PROGRESS TRACKER"
         icon="📚"
-        coverGradient="from-[#291e17] via-[#201815] to-[#121216]"
-        coverImage="https://images.unsplash.com/photo-1507842229451-7f01beff9c0d?q=80&w=1600&auto=format&fit=crop"
-        quote="“A reader lives a thousand lives before he dies . . . The man who never reads lives only one.”"
-      />
+        coverGradient="from-[#221c2e] via-[#1c1824] to-[#121118]"
+      >
+        <button
+          type="button"
+          onClick={() => setShowAddModal(true)}
+          className="px-4 py-2 rounded-xl bg-white text-black font-semibold text-xs font-mono flex items-center gap-1.5 shadow-lg hover:bg-zinc-200 transition"
+        >
+          <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
+          <span>Add Book</span>
+        </button>
+      </PageCover>
 
-      {/* Action Bar & Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-        <div className="flex items-center gap-2">
-          {(['All', 'Reading', 'Completed', 'Want to Read'] as const).map((tab) => (
+      {/* Tabs */}
+      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-black/60 border border-white/10">
+          {['All', 'Reading', 'Want to Read', 'Completed'].map((tab) => (
             <button
               key={tab}
+              type="button"
               onClick={() => setActiveTab(tab)}
               className={`px-3 py-1.5 rounded-lg text-xs font-mono transition ${
                 activeTab === tab
                   ? 'bg-white text-black font-semibold'
-                  : 'bg-white/[0.04] text-zinc-400 hover:text-white'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
-              {tab === 'All' ? '📚 All Books' : tab === 'Reading' ? '📖 Reading' : tab === 'Completed' ? '✅ Finished' : '🔖 Want to Read'}
+              {tab}
             </button>
           ))}
         </div>
-
-        <div className="flex items-center gap-4 text-xs font-mono text-zinc-400">
-          <span>{totalPagesRead} pages read</span>
-          <span className="text-emerald-400 font-semibold">{completedCount} books finished</span>
-        </div>
+        <span className="text-xs font-mono text-zinc-500">{filteredBooks.length} books</span>
       </div>
 
-      {/* Quick Add Form */}
-      <form
-        onSubmit={handleAddBook}
-        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-col sm:flex-row gap-3"
-      >
-        <input
-          type="text"
-          value={newTitle}
-          onChange={(e) => setNewTitle(e.target.value)}
-          placeholder="+ Add a book title..."
-          className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
-        />
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={newAuthor}
-            onChange={(e) => setNewAuthor(e.target.value)}
-            placeholder="Author (optional)"
-            className="w-36 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
-          />
-          <input
-            type="number"
-            value={newTotalPages}
-            onChange={(e) => setNewTotalPages(parseInt(e.target.value) || 300)}
-            placeholder="Pages"
-            className="w-20 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
-          />
-          <select
-            value={newStatus}
-            onChange={(e) => setNewStatus(e.target.value as any)}
-            className="bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
-          >
-            <option value="Reading">Reading</option>
-            <option value="Want to Read">Want to Read</option>
-            <option value="Completed">Completed</option>
-          </select>
-          <button
-            type="submit"
-            className="px-4 py-1.5 rounded-lg bg-white text-black hover:bg-zinc-200 text-xs font-semibold font-mono transition shrink-0"
-          >
-            Add Book
-          </button>
-        </div>
-      </form>
-
-      {/* Books Gallery Cards */}
+      {/* Books List / Grid */}
       {filteredBooks.length === 0 ? (
-        <div className="py-16 text-center text-zinc-500 font-mono text-xs rounded-2xl border border-dashed border-white/10 bg-white/[0.01]">
-          No books in this reading view yet. Use the form above to add a book you&apos;re reading.
+        <div className="py-16 text-center rounded-2xl border border-dashed border-white/10 bg-white/[0.01] flex flex-col items-center justify-center space-y-2">
+          <span className="text-3xl">📖</span>
+          <div className="text-sm font-bold text-white">Your Reading Shelf is Empty</div>
+          <p className="text-xs font-mono text-zinc-500">Click &quot;Add Book&quot; above to log reading.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {filteredBooks.map((book) => {
-          const pct = Math.min(
-            100,
-            Math.round(((book.progressPages || 0) / (book.totalPages || 1)) * 100)
-          );
-          return (
-            <div
-              key={book.id}
-              className="rounded-2xl bg-[#141418] border border-white/[0.08] hover:border-white/[0.18] transition shadow-lg overflow-hidden flex flex-col justify-between group"
-            >
-              {/* Cover Image Thumbnail */}
-              <div className="w-full h-44 relative bg-zinc-900 overflow-hidden">
-                <img
-                  src={book.coverImage}
-                  alt={book.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                />
-                <div className="absolute top-3 right-3">
-                  <span
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-medium backdrop-blur-md ${
-                      book.status === 'Completed'
-                        ? 'bg-emerald-500/80 text-white'
-                        : book.status === 'Reading'
-                        ? 'bg-blue-500/80 text-white'
-                        : 'bg-black/60 text-zinc-300'
-                    }`}
-                  >
+            const pct = Math.min(
+              100,
+              Math.round(((book.progressPages || 0) / (book.totalPages || 1)) * 100)
+            );
+            return (
+              <div
+                key={book.id}
+                className="p-4 rounded-2xl bg-[#141418] border border-white/[0.08] hover:border-white/20 transition space-y-3"
+              >
+                <div className="flex items-start justify-between">
+                  <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-white/5 text-zinc-300">
                     {book.status}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => deleteItem(book.id)}
+                    className="text-zinc-600 hover:text-rose-400 transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-              </div>
-
-              {/* Book Info */}
-              <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-white group-hover:text-amber-300 transition line-clamp-1">
-                    {book.title}
-                  </h3>
-                  <p className="text-xs text-zinc-400 mt-0.5">{book.author}</p>
-                  {book.notes && (
-                    <p className="text-[11px] italic text-zinc-500 mt-2 line-clamp-2">
-                      &ldquo;{book.notes}&rdquo;
-                    </p>
-                  )}
+                  <h4 className="text-sm font-bold text-white">{book.title}</h4>
+                  <p className="text-xs text-zinc-400">{book.author}</p>
                 </div>
-
-                {/* Reading Progress */}
-                <div className="space-y-1.5 pt-2 border-t border-white/[0.05]">
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="text-zinc-400">
-                      {book.progressPages}/{book.totalPages} p.
-                    </span>
-                    <span
-                      className={`font-bold ${
-                        pct === 100 ? 'text-emerald-400' : 'text-amber-400'
-                      }`}
-                    >
-                      {pct}%
-                    </span>
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[11px] font-mono text-zinc-400">
+                    <span>{book.progressPages}/{book.totalPages} p.</span>
+                    <span className="font-bold text-emerald-400">{pct}%</span>
                   </div>
-
                   <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                     <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        pct === 100 ? 'bg-emerald-400' : 'bg-amber-400'
-                      }`}
+                      className="h-full bg-emerald-400 transition-all"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-
-                  {/* Page Adjustment Buttons */}
-                  <div className="flex items-center justify-between pt-1">
-                    <button
-                      onClick={() => handleUpdatePages(book.id, -10)}
-                      className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-zinc-400"
-                    >
-                      -10p
-                    </button>
-                    <button
-                      onClick={() => handleUpdatePages(book.id, 25)}
-                      className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-zinc-200"
-                    >
-                      +25p
-                    </button>
-                    <button
-                      onClick={() => deleteItem(book.id)}
-                      className="text-zinc-600 hover:text-rose-400 transition"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleStepPages(book.id, -10)}
+                    className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-zinc-400"
+                  >
+                    -10p
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleStepPages(book.id, 25)}
+                    className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono text-zinc-200"
+                  >
+                    +25p
+                  </button>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
         </div>
       )}
+
+      {/* Add Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-[#141418] border border-white/20 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Add Book</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="text-zinc-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleAddBook} className="space-y-3 text-xs font-mono">
+              <div>
+                <label className="text-zinc-400 block mb-1">Title</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Sapiens"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-zinc-400 block mb-1">Author</label>
+                <input
+                  type="text"
+                  placeholder="Author..."
+                  value={newAuthor}
+                  onChange={(e) => setNewAuthor(e.target.value)}
+                  className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-zinc-400 block mb-1">Pages</label>
+                  <input
+                    type="number"
+                    value={newTotalPages || ''}
+                    onChange={(e) => setNewTotalPages(parseInt(e.target.value) || 300)}
+                    className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-zinc-400 block mb-1">Status</label>
+                  <select
+                    value={newStatus}
+                    onChange={(e) => setNewStatus(e.target.value as any)}
+                    className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                  >
+                    <option value="Reading">Reading</option>
+                    <option value="Want to Read">Want to Read</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-xl text-zinc-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-white text-black font-semibold hover:bg-zinc-200"
+                >
+                  Save Book
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="books" />
     </div>
   );
 }

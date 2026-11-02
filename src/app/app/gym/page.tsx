@@ -15,6 +15,7 @@ import {
   Check,
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 interface Exercise {
   id: string;
@@ -125,6 +126,7 @@ export default function GymFitnessPage() {
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
       {/* Notion Cover Banner */}
       <PageCover
+        pageId="gym"
         title="Workout & Fitness Tracker"
         subtitle="PROGRESSIVE OVERLOAD • CUSTOM SPLITS • STRENGTH & HYPERTROPHY"
         icon="🏋️‍♂️"
@@ -359,6 +361,9 @@ export default function GymFitnessPage() {
           )}
         </div>
       </div>
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="gym" />
     </div>
   );
 }

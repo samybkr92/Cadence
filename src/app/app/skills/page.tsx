@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 interface SkillItem {
   id: string;
@@ -91,6 +92,7 @@ export default function SkillsCertificationsPage() {
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
       {/* Notion Cover Banner */}
       <PageCover
+        pageId="skills"
         title="Skills & Certifications"
         subtitle="CAREER ROADMAP • TECHNICAL CAPABILITIES • CREDENTIALS"
         icon="💻"
@@ -329,6 +331,9 @@ export default function SkillsCertificationsPage() {
           </div>
         </div>
       )}
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="skills" />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppSidebar } from '@/components/shell/AppSidebar';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import { CurrencyProvider } from '@/context/CurrencyContext';
@@ -12,6 +12,24 @@ export default function WorkspaceLayout({
   children: React.ReactNode;
 }) {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
+  const [bgWallpaper, setBgWallpaper] = useState<string>('');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('cadence_workspace_bg');
+      if (saved) setBgWallpaper(saved);
+    } catch (e) {}
+
+    const handleBgChange = (e: any) => {
+      const url = e?.detail?.url || '';
+      setBgWallpaper(url);
+    };
+
+    window.addEventListener('cadence:bg-change', handleBgChange);
+    return () => {
+      window.removeEventListener('cadence:bg-change', handleBgChange);
+    };
+  }, []);
 
   const handleExportBackup = async () => {
     try {
@@ -39,6 +57,17 @@ export default function WorkspaceLayout({
     );
   };
 
+  const mainStyle: React.CSSProperties = bgWallpaper
+    ? {
+        backgroundImage: `linear-gradient(rgba(11, 12, 16, 0.88), rgba(11, 12, 16, 0.94)), url('${bgWallpaper}')`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundAttachment: 'fixed',
+      }
+    : {
+        backgroundColor: '#0b0c10',
+      };
+
   return (
     <CurrencyProvider>
       <ThemeProvider>
@@ -50,7 +79,10 @@ export default function WorkspaceLayout({
           />
 
           {/* Full-Width Main Workspace Surface (Edge-to-Edge, zero margin chaos) */}
-          <main className="flex-1 h-full overflow-y-auto overflow-x-hidden flex flex-col bg-[#0b0c10]">
+          <main
+            style={mainStyle}
+            className="flex-1 h-full overflow-y-auto overflow-x-hidden flex flex-col transition-all duration-300"
+          >
             {children}
           </main>
 
@@ -65,4 +97,3 @@ export default function WorkspaceLayout({
     </CurrencyProvider>
   );
 }
-

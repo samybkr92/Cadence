@@ -9,6 +9,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
+import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 interface IdeaItem {
   id: string;
@@ -52,30 +54,17 @@ export default function IdeasPage() {
   };
 
   return (
-    <div className="w-full min-h-full p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-              <Lightbulb className="w-5 h-5 text-white" strokeWidth={1.75} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-display-modern font-bold tracking-tight text-white">
-                Ideas & Concepts Vault
-              </h1>
-              <p className="text-xs font-mono text-zinc-400 uppercase tracking-widest">
-                Raw Epiphanies, Project Sparks & Creative Blueprints
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left">
-          <div className="text-[10px] font-mono text-zinc-500 uppercase">SAVED IDEAS</div>
-          <div className="text-sm font-mono font-bold text-white">{ideas.length} ideas</div>
-        </div>
-      </div>
+    <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
+      {/* Notion Cover Header */}
+      <PageCover
+        pageId="ideas"
+        title="Ideas & Concepts Vault"
+        subtitle="RAW EPIPHANIES • PROJECT SPARKS • CREATIVE BLUEPRINTS"
+        icon="💡"
+        coverGradient="from-[#2e261d] via-[#211a14] to-[#121216]"
+        coverImage="https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=1600&auto=format&fit=crop"
+        quote="“An idea that is not dangerous is unworthy of being called an idea at all.”"
+      />
 
       {/* Add Idea Bar */}
       <form
@@ -182,6 +171,9 @@ export default function IdeasPage() {
           </div>
         )}
       </div>
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="ideas" />
     </div>
   );
 }

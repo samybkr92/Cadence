@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
+import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 // 8 Core Daily Habit Templates
 const CORE_HABITS = [
@@ -98,6 +99,7 @@ export default function HabitsPage() {
     <div className="w-full min-h-full p-4 sm:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
       {/* Notion Cover Header */}
       <PageCover
+        pageId="habits"
         title="Habit tracker"
         subtitle="Daily discipline, streak consistency & behavioral cadence"
         icon="🗓️"
@@ -332,6 +334,9 @@ export default function HabitsPage() {
           </div>
         </div>
       )}
+
+      {/* Notion Block Customizer Section */}
+      <NotionBlockEditor pageId="habits" />
     </div>
   );
 }
