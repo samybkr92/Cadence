@@ -339,7 +339,8 @@
         plans: [],
         ideas: [],
         pomodoro: { seconds: 25 * 60, running: false, sessions: 0 },
-        customBlocks: {}
+        customBlocks: {},
+        pageMeta: {}
       };
     }
 
@@ -378,7 +379,8 @@
             goals: Array.isArray(parsed.goals) ? parsed.goals : [],
             plans: Array.isArray(parsed.plans) ? parsed.plans : [],
             ideas: Array.isArray(parsed.ideas) ? parsed.ideas : [],
-            customBlocks: parsed.customBlocks && typeof parsed.customBlocks === 'object' ? parsed.customBlocks : {}
+            customBlocks: parsed.customBlocks && typeof parsed.customBlocks === 'object' ? parsed.customBlocks : {},
+            pageMeta: parsed.pageMeta && typeof parsed.pageMeta === 'object' ? parsed.pageMeta : {}
           };
         }
       } catch (e) {}
@@ -431,7 +433,7 @@
     // -------------------------------------------------------------------------
 
     // =========================================================================
-    // NOTION-LIKE BLOCK BUILDER SYSTEM (Titles, Colors, Tables, Photos, Callouts)
+    // COMPLETE NOTION-GRADE SYSTEM: TITLES, COVERS, PHOTOS/BG, TABLES & COLORS
     // =========================================================================
     const BLOCK_COLORS = {
       default: { text: '#f4f4f6', bg: 'transparent', border: 'border-white/[0.08]' },
@@ -452,6 +454,68 @@
         state.customBlocks[pageId] = [];
       }
       return state.customBlocks[pageId];
+    }
+
+    function getPageMeta(pageId) {
+      if (!state.pageMeta) state.pageMeta = {};
+      if (!state.pageMeta[pageId]) {
+        state.pageMeta[pageId] = {};
+      }
+      return state.pageMeta[pageId];
+    }
+
+    function updatePageMeta(pageId, key, value) {
+      const meta = getPageMeta(pageId);
+      meta[key] = value;
+      saveState();
+      renderActivePage();
+      showToast('Page customized');
+    }
+
+    function promptChangeCover(pageId) {
+      const current = getPageMeta(pageId).coverUrl || '';
+      const url = prompt('Enter Cover Image / Background Photo URL (or leave blank for gradient):', current);
+      if (url === null) return;
+      updatePageMeta(pageId, 'coverUrl', url.trim());
+    }
+
+    function promptChangeIcon(pageId) {
+      const current = getPageMeta(pageId).icon || '⚡';
+      const icon = prompt('Enter Page Emoji Icon (e.g. ⚡, 📚, 💡, 🎬, 🏋️):', current);
+      if (icon === null) return;
+      updatePageMeta(pageId, 'icon', icon.trim() || '⚡');
+    }
+
+    function promptChangeQuote(pageId) {
+      const current = getPageMeta(pageId).quote || '';
+      const q = prompt('Enter Page Quote / Principle (or leave blank to remove):', current);
+      if (q === null) return;
+      updatePageMeta(pageId, 'quote', q.trim());
+    }
+
+    function promptChangePageBg() {
+      const current = state.pageBgImage || '';
+      const url = prompt('Enter Workspace Background Photo URL (e.g. Unsplash / Wallpaper, leave blank for dark mode):', current);
+      if (url === null) return;
+      state.pageBgImage = url.trim();
+      saveState();
+      applyWorkspaceBg();
+      showToast(state.pageBgImage ? 'Workspace wallpaper set' : 'Restored dark theme');
+    }
+
+    function applyWorkspaceBg() {
+      const main = document.getElementById('main-content');
+      if (!main) return;
+      applyWorkspaceBg();
+      if (state.pageBgImage) {
+        main.style.backgroundImage = `linear-gradient(rgba(7, 7, 9, 0.88), rgba(7, 7, 9, 0.94)), url('${state.pageBgImage}')`;
+        main.style.backgroundSize = 'cover';
+        main.style.backgroundPosition = 'center';
+        main.style.backgroundAttachment = 'fixed';
+      } else {
+        main.style.backgroundImage = '';
+        main.style.backgroundColor = '#070709';
+      }
     }
 
     function addBlock(pageId, type) {
@@ -479,9 +543,9 @@
         newBlock.content = 'Highlight key thoughts or principles here...';
         newBlock.color = 'yellow';
       } else if (type === 'image') {
-        const url = prompt('Enter Image URL (e.g. Unsplash, Pinterest or web link):');
-        if (!url) return;
-        newBlock.url = url;
+        const url = prompt('Enter Photo / Image URL (Unsplash, Pinterest, Discord, web link):');
+        if (!url || !url.trim()) return;
+        newBlock.url = url.trim();
         newBlock.caption = '';
       } else if (type === 'table') {
         newBlock.headers = ['Name', 'Category', 'Status', 'Notes'];
@@ -489,7 +553,7 @@
           ['', '', '', '']
         ];
       } else if (type === 'divider') {
-        // Just divider line
+        // Divider line
       }
 
       blocks.push(newBlock);
@@ -596,6 +660,20 @@
         saveState();
         renderActivePage();
       }
+    }
+
+    function updateBlockCaption(pageId, blockId, value) {
+      const blocks = getPageBlocks(pageId);
+      const b = blocks.find(x => x.id === blockId);
+      if (b) {
+        b.caption = value;
+        saveState();
+      }
+    }
+
+    function escapeHtml(text) {
+      if (typeof text !== 'string') return '';
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     // Render single Notion block
@@ -817,20 +895,6 @@
       `;
     }
 
-    function updateBlockCaption(pageId, blockId, value) {
-      const blocks = getPageBlocks(pageId);
-      const b = blocks.find(x => x.id === blockId);
-      if (b) {
-        b.caption = value;
-        saveState();
-      }
-    }
-
-    function escapeHtml(text) {
-      if (typeof text !== 'string') return '';
-      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
     // Render the custom blocks container for ANY page
     function renderCustomBlocksSection(pageId) {
       const blocks = getPageBlocks(pageId);
@@ -896,27 +960,77 @@
       `;
     }
 
-    function renderPageCover(title, subtitle, icon, gradient, quote) {
+    // -------------------------------------------------------------------------
+    // NOTION DESIGN SYSTEM HELPERS (Fully Customizable Covers & Titles)
+    // -------------------------------------------------------------------------
+    function renderPageCover(pageId, defaultTitle, defaultSubtitle, defaultIcon, defaultGradient, defaultQuote) {
+      const meta = getPageMeta(pageId);
+      const title = meta.title !== undefined ? meta.title : defaultTitle;
+      const subtitle = meta.subtitle !== undefined ? meta.subtitle : defaultSubtitle;
+      const icon = meta.icon !== undefined ? meta.icon : defaultIcon;
+      const quote = meta.quote !== undefined ? meta.quote : defaultQuote;
+      const coverUrl = meta.coverUrl || '';
+
+      const coverBgStyle = coverUrl 
+        ? `background-image: url('${escapeHtml(coverUrl)}'); background-size: cover; background-position: center;`
+        : '';
+      const coverClass = coverUrl ? '' : `bg-gradient-to-r ${defaultGradient}`;
+
       return `
         <div class="relative w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl mb-8 group">
-          <div class="h-28 sm:h-36 w-full bg-gradient-to-r ${gradient} relative flex items-end justify-end p-3">
-            <span class="px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-[10px] font-mono-tech text-white/60">
+          <!-- Top Banner / Background Photo with Notion Action Pill -->
+          <div class="h-32 sm:h-44 w-full ${coverClass} relative flex items-start sm:items-end justify-between p-4 transition-all" style="${coverBgStyle}">
+            <div class="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-2">
+              <button onclick="promptChangeCover('${pageId}')" class="px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/20 text-xs font-mono-tech text-white flex items-center gap-1.5 shadow-lg">
+                <span>🖼️ Change Cover</span>
+              </button>
+              <button onclick="promptChangePageBg()" class="px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/20 text-xs font-mono-tech text-zinc-300 hover:text-white flex items-center gap-1.5 shadow-lg">
+                <span>🎨 Page BG</span>
+              </button>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-[10px] font-mono-tech text-white/70">
               CADENCE OS
             </span>
           </div>
+
+          <!-- Bottom Meta & Title Card -->
           <div class="p-6 sm:p-8 bg-[#111116] relative pt-0">
-            <div class="-mt-10 sm:-mt-12 mb-4">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#18181f] border-2 border-[#111116] shadow-2xl flex items-center justify-center text-3xl sm:text-4xl select-none">
+            <!-- Emoji Icon (Click to customize) -->
+            <div class="-mt-12 sm:-mt-14 mb-4 flex items-end justify-between">
+              <div onclick="promptChangeIcon('${pageId}')" title="Click to change page icon" class="w-18 h-18 sm:w-22 sm:h-22 p-2 rounded-2xl bg-[#18181f] border-2 border-[#111116] shadow-2xl flex items-center justify-center text-3xl sm:text-4xl select-none cursor-pointer hover:scale-105 hover:border-white/30 transition-transform">
                 ${icon}
               </div>
+              <div class="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-2">
+                <button onclick="promptChangeQuote('${pageId}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-mono-tech text-zinc-400 hover:text-white transition">
+                  “ Edit Quote
+                </button>
+              </div>
             </div>
+
+            <!-- Editable Title & Subtitle -->
             <div class="space-y-1">
-              <h1 class="text-2xl sm:text-3xl font-display-modern font-bold text-white tracking-tight">${title}</h1>
-              <p class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest">${subtitle}</p>
+              <input
+                type="text"
+                value="${escapeHtml(title)}"
+                onchange="updatePageMeta('${pageId}', 'title', this.value)"
+                placeholder="Page Title..."
+                class="w-full bg-transparent border-none text-2xl sm:text-3xl font-display-modern font-bold text-white tracking-tight focus:outline-none focus:border-b focus:border-white/30"
+              />
+              <input
+                type="text"
+                value="${escapeHtml(subtitle)}"
+                onchange="updatePageMeta('${pageId}', 'subtitle', this.value)"
+                placeholder="Page Subtitle / Tagline..."
+                class="w-full bg-transparent border-none text-xs font-mono-tech text-zinc-400 uppercase tracking-widest focus:outline-none"
+              />
             </div>
+
             ${quote ? `
-              <div class="mt-4 p-3 rounded-xl bg-white/[0.02] border-l-2 border-white/40 text-xs font-mono-tech text-zinc-300 italic">
-                ${quote}
+              <div class="mt-4 p-3 rounded-xl bg-white/[0.02] border-l-2 border-white/40 text-xs font-mono-tech text-zinc-300 italic flex items-center justify-between group/quote">
+                <span>${escapeHtml(quote)}</span>
+                <button onclick="updatePageMeta('${pageId}', 'quote', '')" class="opacity-0 group-hover/quote:opacity-100 text-zinc-500 hover:text-rose-400 text-[10px] ml-2">
+                  ✕
+                </button>
               </div>
             ` : ''}
           </div>
@@ -966,6 +1080,7 @@
 
       const main = document.getElementById('main-content');
       if (!main) return;
+      applyWorkspaceBg();
 
       switch (page) {
         case 'overview': main.innerHTML = renderOverviewPage(); break;
@@ -1014,6 +1129,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-8">
           ${renderPageCover(
+            'overview',
             state.workspaceTitle || 'My Workspace',
             'Personal Dashboard • Schedule • Daily Habits & Productivity',
             '⚡',
@@ -1216,6 +1332,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-8">
           ${renderPageCover(
+            'todos',
             'Tasks & Project Dashboard',
             'SPRINT GOALS • ACTION ITEMS • STATUS BOARD',
             '💡',
@@ -1462,6 +1579,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-8">
           ${renderPageCover(
+            'habits',
             'Habit tracker',
             'Daily discipline, streak consistency & behavioral cadence',
             '🗓️',
@@ -1550,6 +1668,7 @@
       return `
         <div class="max-w-5xl mx-auto space-y-6">
           ${renderPageCover(
+            'groceries',
             'groceries',
             'Organized pantry & market shopping checklist',
             '🛒',
@@ -1656,6 +1775,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'budget',
             'Budget & Finance Tracker PRO',
             'Cashflow runway, account balances & monthly category targets',
             '🏛️',
@@ -1853,6 +1973,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'study',
             'Schedule & Study Matrix',
             'Academic Timetable, Evening Routines & Subject Chapters',
             '🎓',
@@ -2112,6 +2233,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'movies',
             'Movie & TV Show',
             'Curated watchlist, currently watching & cinema log',
             '🍿',
@@ -2267,6 +2389,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'skills',
             'Skills & Certifications',
             'CAREER ROADMAP • TECHNICAL CAPABILITIES • CREDENTIALS',
             '💻',
@@ -2364,6 +2487,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'books',
             'Reading List & Bookshelf',
             'LITERARY ARCHIVE • READING TRACKER • HIGHLIGHTS',
             '📖',
@@ -2472,6 +2596,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'gym',
             'Workout & Fitness Tracker',
             'Hypertrophy splits, progression tracking & bodyweight cadence',
             '🏋️‍♂️',
@@ -2571,6 +2696,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'meals',
             'Meal Planner & Fuel',
             'Nutritional cadence, caloric targets & macro breakdown',
             '🥗',
@@ -2626,6 +2752,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'wishlist',
             'Wishlist & Purchases',
             'Curated personal inventory, gear upgrades & deliberate acquisition',
             '✨',
@@ -2682,6 +2809,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'goals',
             'Monthly Goals',
             'Targets, milestones & quantitative metrics',
             '🎯',
@@ -2739,6 +2867,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'plans',
             'Future Plans & Trajectory',
             'Long-term strategy, multi-year horizons & life milestones',
             '🧭',
@@ -2795,6 +2924,7 @@
       return `
         <div class="max-w-7xl mx-auto space-y-6">
           ${renderPageCover(
+            'ideas',
             'Ideas Vault & Concepts',
             'Intellectual incubator, hypotheses & creative brainstorms',
             '💡',
@@ -2850,6 +2980,7 @@
       return `
         <div class="max-w-xl mx-auto space-y-8 text-center pt-8">
           ${renderPageCover(
+            'pomodoro',
             'Deep Work Focus',
             'Pomodoro timer, flow state & cognitive intensity',
             '🍅',
