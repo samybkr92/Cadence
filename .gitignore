@@ -11,3 +11,4 @@ cadence.db-journal
 .vercel
 .env
 .env*.local
+*.tsbuildinfo
