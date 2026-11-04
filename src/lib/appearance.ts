@@ -39,7 +39,7 @@ export const SHAPES: Record<Shape, { label: string; card: string; inner: string 
   round: { label: 'Round', card: '28px', inner: '16px' },
 };
 
-const TEXT: Record<TextSize, string> = { sm: '15px', md: '16px', lg: '17.5px' };
+const TEXT: Record<TextSize, string> = { sm: '16px', md: '17px', lg: '18.5px' };
 
 export const DEFAULT_APPEARANCE: Appearance = {
   accent: '#60a5fa',

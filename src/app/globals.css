@@ -179,3 +179,19 @@ main.cad-workspace .uppercase:is(.text-\[10px\], .text-\[11px\], .text-xs) {
 [data-icons="mono"] aside nav-icon, [data-icons="mono"] aside .cad-nav-icon { background: rgba(255,255,255,0.06) !important; color: #a1a1aa !important; }
 [data-icons="mono"] aside .cad-nav-icon.is-active { background: #fff !important; color: #000 !important; }
 main.cad-workspace .cad-cell { border-radius: var(--cell-r) !important; }
+
+/* Slightly larger text everywhere in the app; fixed pixel sizes follow the text-size setting */
+html { font-size: 17px; }
+main.cad-workspace .text-\[9px\] { font-size: 0.62rem; }
+main.cad-workspace .text-\[10px\] { font-size: 0.7rem; }
+main.cad-workspace .text-\[11px\] { font-size: 0.76rem; }
+main.cad-workspace .text-\[12px\] { font-size: 0.8rem; }
+main.cad-workspace .text-\[13px\] { font-size: 0.85rem; }
+main.cad-workspace .text-\[14px\] { font-size: 0.9rem; }
+main.cad-workspace .text-\[15px\] { font-size: 0.95rem; }
+aside .text-\[13px\], aside .text-\[14px\] { font-size: 0.88rem; }
+aside .text-\[11px\] { font-size: 0.74rem; }
+@media (max-width: 640px) {
+  main.cad-workspace .text-xs { font-size: 0.8rem; }
+  main.cad-workspace .text-sm { font-size: 0.92rem; }
+}

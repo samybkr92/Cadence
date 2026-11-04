@@ -55,14 +55,9 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
     resize();
     window.addEventListener('resize', resize);
 
-    const onMove = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+    const stamp = (x: number, y: number) => {
       const col = Math.floor(x / STEP);
       const row = Math.floor(y / STEP);
-      hueShift = (hueShift + 0.04) % PALETTE.length;
       for (let r = row - RADIUS; r <= row + RADIUS; r++) {
         for (let c = col - RADIUS; c <= col + RADIUS; c++) {
           if (r < 0 || r >= rows || c < 0 || c >= cols) continue;
@@ -78,7 +73,36 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
         }
       }
     };
-    window.addEventListener('pointermove', onMove, { passive: true });
+
+    let last: { x: number; y: number } | null = null;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
+        last = null;
+        return;
+      }
+      // Fill the gap between two mouse events so fast moves draw a continuous trail, not separate circles
+      const from = last || { x, y };
+      const dist = Math.hypot(x - from.x, y - from.y);
+      const steps = Math.max(1, Math.ceil(dist / (STEP * 0.5)));
+      for (let k = 1; k <= steps; k++) {
+        hueShift = (hueShift + 0.02) % PALETTE.length;
+        stamp(from.x + ((x - from.x) * k) / steps, from.y + ((y - from.y) * k) / steps);
+      }
+      last = { x, y };
+    };
+    const onLeave = () => {
+      last = null;
+    };
+    // The trail is a desktop effect: only with a real mouse
+    const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (desktop) {
+      window.addEventListener('pointermove', onMove, { passive: true });
+      document.addEventListener('mouseleave', onLeave);
+    }
 
     const draw = () => {
       const w = canvas.width / dpr;
@@ -107,6 +131,7 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onMove);
+      document.removeEventListener('mouseleave', onLeave);
     };
   }, []);
 
