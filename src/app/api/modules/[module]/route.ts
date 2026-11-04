@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { getCurrentUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -187,6 +188,9 @@ export async function GET(
   { params }: { params: Promise<{ module: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
+
     const { module: modName } = await params;
     const modelKey = MODEL_MAP[modName.toLowerCase()];
 
@@ -199,6 +203,7 @@ export async function GET(
 
     const delegate = (prisma as any)[modelKey];
     const items = await delegate.findMany({
+      where: { userId: user.id },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -217,6 +222,9 @@ export async function POST(
   { params }: { params: Promise<{ module: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
+
     const { module: modName } = await params;
     const modelKey = MODEL_MAP[modName.toLowerCase()];
 
@@ -230,7 +238,7 @@ export async function POST(
     const rawData = await req.json();
     const cleanData = normalizePayload(modelKey as string, rawData);
     const delegate = (prisma as any)[modelKey];
-    const created = await delegate.create({ data: cleanData });
+    const created = await delegate.create({ data: { ...cleanData, userId: user.id } });
 
     return NextResponse.json(formatItemOutput(modelKey as string, created), { status: 201 });
   } catch (err: any) {
@@ -246,6 +254,9 @@ export async function PATCH(
   { params }: { params: Promise<{ module: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
+
     const { module: modName } = await params;
     const modelKey = MODEL_MAP[modName.toLowerCase()];
 
@@ -268,10 +279,12 @@ export async function PATCH(
 
     const cleanUpdates = normalizePayload(modelKey as string, rawUpdates);
     const delegate = (prisma as any)[modelKey];
-    const updated = await delegate.update({
-      where: { id },
+    const result = await delegate.updateMany({
+      where: { id, userId: user.id },
       data: cleanUpdates,
     });
+    if (!result.count) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    const updated = await delegate.findFirst({ where: { id, userId: user.id } });
 
     return NextResponse.json(formatItemOutput(modelKey as string, updated));
   } catch (err: any) {
@@ -287,6 +300,9 @@ export async function DELETE(
   { params }: { params: Promise<{ module: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
+
     const { module: modName } = await params;
     const modelKey = MODEL_MAP[modName.toLowerCase()];
 
@@ -308,8 +324,8 @@ export async function DELETE(
     }
 
     const delegate = (prisma as any)[modelKey];
-    await delegate.delete({
-      where: { id },
+    await delegate.deleteMany({
+      where: { id, userId: user.id },
     });
 
     return NextResponse.json({ success: true, deletedId: id });

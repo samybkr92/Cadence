@@ -19,6 +19,7 @@ model UserPreference {
 
 model TodoTask {
   id               String   @id @default(cuid())
+  userId    String   @default("")
   title            String
   dueDate          String?
   dayOfWeek        String   @default("Mon") // Mon..Sun
@@ -30,27 +31,36 @@ model TodoTask {
   pomodorosLogged  Int      @default(0)
   notes            String   @default("")
   createdAt        DateTime @default(now())
+
+  @@index([userId])
 }
 
 model Habit {
   id        String   @id @default(cuid())
+  userId    String   @default("")
   name      String
   daysJson  String   @default("[false,false,false,false,false,false,false]") // Mon-Sun booleans
   streak    Int      @default(0)
   createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model PomodoroSession {
   id           String   @id @default(cuid())
+  userId    String   @default("")
   durationMins Int      @default(25)
   mode         String   @default("FOCUS")
   linkedModule String?  // "study" | "todo" | "skill"
   linkedItemId String?
   completedAt  DateTime @default(now())
+
+  @@index([userId])
 }
 
 model GymExercise {
   id            String   @id @default(cuid())
+  userId    String   @default("")
   splitName     String   @default("Push") // "Push" | "Pull" | "Legs" | custom
   name          String
   sets          Int      @default(4)
@@ -58,10 +68,13 @@ model GymExercise {
   weightLbs     Float    @default(135)
   completedSets Int      @default(0)
   createdAt     DateTime @default(now())
+
+  @@index([userId])
 }
 
 model MealItem {
   id              String   @id @default(cuid())
+  userId    String   @default("")
   dayOfWeek       String   @default("Mon")
   slot            String   @default("Breakfast") // Breakfast | Lunch | Dinner | Snack
   name            String
@@ -71,40 +84,52 @@ model MealItem {
   fatG            Int      @default(0)
   ingredientsJson String   @default("[]")
   createdAt       DateTime @default(now())
+
+  @@index([userId])
 }
 
 model GroceryItem {
   id        String   @id @default(cuid())
+  userId    String   @default("")
   name      String
   category  String   @default("Produce")
   quantity  String   @default("1 unit")
   price     Float    @default(0)
   checked   Boolean  @default(false)
   createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model StudySubject {
   id          String   @id @default(cuid())
+  userId    String   @default("")
   subject     String
   examDate    String?
   hoursLogged Float    @default(0)
   targetHours Float    @default(30)
   topicsJson  String   @default("[]") // Array of { id, title, status: "Todo" | "Review" | "Mastered" }
   createdAt   DateTime @default(now())
+
+  @@index([userId])
 }
 
 model SkillRoadmap {
   id             String   @id @default(cuid())
+  userId    String   @default("")
   name           String
   type           String   @default("Certification") // "Certification" | "Skill"
   targetDate     String?
   progressPct    Int      @default(0)
   milestonesJson String   @default("[]") // Array of { id, title, done }
   createdAt      DateTime @default(now())
+
+  @@index([userId])
 }
 
 model BookItem {
   id          String   @id @default(cuid())
+  userId    String   @default("")
   title       String
   author      String   @default("")
   status      String   @default("Reading") // "Reading" | "Queued" | "Completed"
@@ -112,29 +137,38 @@ model BookItem {
   totalPages  Int      @default(300)
   notes       String   @default("")
   createdAt   DateTime @default(now())
+
+  @@index([userId])
 }
 
 model MovieItem {
   id        String   @id @default(cuid())
+  userId    String   @default("")
   title     String
   genre     String   @default("Film")
   status    String   @default("Watchlist") // "Watchlist" | "Watching" | "Watched"
   rating    Int      @default(5)
   createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model FinanceTransaction {
   id        String   @id @default(cuid())
+  userId    String   @default("")
   title     String
   amount    Float
   type      String   @default("expense") // "income" | "expense"
   category  String   @default("Lifestyle") // Housing | Groceries | Gym & Health | Studies | Lifestyle | Income
   date      String
   createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model WishlistItem {
   id          String   @id @default(cuid())
+  userId    String   @default("")
   name        String
   category    String   @default("Gear")
   priority    String   @default("High")
@@ -142,41 +176,81 @@ model WishlistItem {
   savedAmount Float    @default(0)
   purchased   Boolean  @default(false)
   createdAt   DateTime @default(now())
+
+  @@index([userId])
 }
 
 model MonthlyGoal {
   id           String   @id @default(cuid())
+  userId    String   @default("")
   title        String
   category     String   @default("Personal")
   currentValue Float    @default(0)
   targetValue  Float    @default(10)
   unit         String   @default("units")
   createdAt    DateTime @default(now())
+
+  @@index([userId])
 }
 
 model FuturePlan {
   id             String   @id @default(cuid())
+  userId    String   @default("")
   title          String
   horizon        String   @default("Next 6 Months") // "Next 6 Months" | "1-2 Years" | "3-5 Years"
   progressPct    Int      @default(0)
   milestonesJson String   @default("[]")
   createdAt      DateTime @default(now())
+
+  @@index([userId])
 }
 
 model IdeaNote {
   id        String   @id @default(cuid())
+  userId    String   @default("")
   title     String
   category  String   @default("Concept")
   status    String   @default("Draft")
   details   String   @default("")
   createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model Achievement {
   id         String   @id @default(cuid())
+  userId    String   @default("")
   title      String
   category   String   @default("Milestone")
   xp         Int      @default(500)
   unlockedAt String
   createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  data         UserData?
+}
+
+model Session {
+  id        String   @id // sha256 of the session token
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model UserData {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  snapshot  String   @default("{}") // JSON map of the user's workspace state
+  updatedAt DateTime @updatedAt
 }

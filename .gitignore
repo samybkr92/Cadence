@@ -12,3 +12,5 @@ cadence.db-journal
 .env
 .env*.local
 *.tsbuildinfo
+prisma/cadence.db
+prisma/cadence.db-journal

@@ -67,6 +67,13 @@ function resolveDatabaseConfig() {
         process.env.DATABASE_URL = 'file:./cadence.db';
       }
     }
+
+    // Create the local SQLite database (and apply schema changes) if needed
+    try {
+      execSync('npx prisma db push --skip-generate', { env: process.env, stdio: 'inherit' });
+    } catch (err) {
+      console.warn('[cadence-db] Could not prepare SQLite database:', err.message);
+    }
   }
 }
 

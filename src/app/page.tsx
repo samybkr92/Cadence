@@ -30,9 +30,14 @@ export default function LandingPage() {
           </span>
           <span className="text-[17px] font-semibold tracking-tight">Cadence</span>
         </Link>
-        <Link href="/app" className="text-sm text-zinc-300 hover:text-white transition">
-          Open app
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/login" className="px-4 py-2 text-sm text-zinc-300 hover:text-white transition">
+            Log in
+          </Link>
+          <Link href="/signup" className="px-4 py-2 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 transition">
+            Sign up
+          </Link>
+        </div>
       </nav>
 
       <section className="relative z-10 max-w-3xl mx-auto px-6 pt-20 sm:pt-28 text-center">
@@ -46,7 +51,7 @@ export default function LandingPage() {
         </p>
         <div className="mt-10 flex items-center justify-center gap-3">
           <Link
-            href="/app"
+            href="/signup"
             className="group px-6 py-3 rounded-full bg-white text-black font-semibold text-sm flex items-center gap-2 hover:bg-zinc-200 transition"
           >
             Get started

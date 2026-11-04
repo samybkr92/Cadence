@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { startSync } from '@/lib/sync';
 import { AppSidebar } from '@/components/shell/AppSidebar';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import { CurrencyProvider } from '@/context/CurrencyContext';
@@ -12,6 +13,16 @@ export default function WorkspaceLayout({
   children: React.ReactNode;
 }) {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
+  const [user, setUser] = useState<{ id: string; email: string } | null>(null);
+
+  useEffect(() => {
+    startSync().then(async (u) => {
+      if (u) return setUser(u);
+      // Session missing or expired: clear the cookie and go to sign in
+      await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+    });
+  }, []);
 
   const handleExportBackup = async () => {
     try {
@@ -39,6 +50,14 @@ export default function WorkspaceLayout({
     );
   };
 
+  if (!user) {
+    return (
+      <div className="w-screen h-screen flex items-center justify-center bg-black">
+        <div className="w-6 h-6 rounded-full border-2 border-white/15 border-t-white animate-spin" aria-label="Loading" />
+      </div>
+    );
+  }
+
   return (
     <CurrencyProvider>
       <ThemeProvider>
@@ -47,6 +66,7 @@ export default function WorkspaceLayout({
           <AppSidebar
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
             onExportBackup={handleExportBackup}
+            userEmail={user.email}
           />
 
           <main

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { CadenceLogo } from './CadenceLogo';
 import { useCurrency, CURRENCIES } from '@/context/CurrencyContext';
+import { SYNC_EVENT, SyncStatus, signOut } from '@/lib/sync';
 import {
   CustomPage,
   PAGES_EVENT,
@@ -38,11 +39,13 @@ import {
   Eye,
   EyeOff,
   X,
+  LogOut,
 } from 'lucide-react';
 
 interface SidebarProps {
   onOpenCommandPalette: () => void;
   onExportBackup: () => void;
+  userEmail: string;
 }
 
 const NAV_GROUPS = [
@@ -125,7 +128,7 @@ function NavLink({
   );
 }
 
-export function AppSidebar({ onOpenCommandPalette, onExportBackup }: SidebarProps) {
+export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { currency, setCurrencyCode } = useCurrency();
@@ -134,6 +137,13 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup }: SidebarProp
   const [hidden, setHidden] = useState<string[]>([]);
   const [customizing, setCustomizing] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+
+  useEffect(() => {
+    const onSync = (e: Event) => setSyncStatus((e as CustomEvent).detail.status);
+    window.addEventListener(SYNC_EVENT, onSync);
+    return () => window.removeEventListener(SYNC_EVENT, onSync);
+  }, []);
 
   useEffect(() => {
     const load = () => {
@@ -283,6 +293,25 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup }: SidebarProp
           <Download className="w-4 h-4 text-zinc-500" strokeWidth={1.75} />
           <span>Export backup</span>
         </button>
+        <div className="mt-1 pt-2 border-t border-white/[0.05] flex items-center gap-2.5 px-2.5 py-1.5">
+          <span className="w-7 h-7 rounded-full bg-white/[0.08] flex items-center justify-center text-xs font-semibold text-white uppercase shrink-0">
+            {userEmail.charAt(0)}
+          </span>
+          <div className="flex-1 min-w-0">
+            <div className="text-[13px] text-zinc-200 truncate">{userEmail}</div>
+            <div className="text-[11px] text-zinc-500">
+              {syncStatus === 'saving' ? 'Saving…' : syncStatus === 'offline' ? 'Offline, will retry' : 'All changes saved'}
+            </div>
+          </div>
+          <button
+            onClick={() => signOut()}
+            title="Log out"
+            aria-label="Log out"
+            className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.06] transition"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Template picker */}
