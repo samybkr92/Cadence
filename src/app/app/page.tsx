@@ -291,7 +291,8 @@ function AnalogClock({ now, size = 168 }: { now: Date | null; size?: number }) {
 }
 
 function TodayWidget({ todos, habitsDone, habitsTotal, classes }: { todos: Todo[]; habitsDone: number; habitsTotal: number; classes: number }) {
-  const { user } = useUser();
+  const { user, setName } = useUser();
+  const [nameDraft, setNameDraft] = useState('');
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());
@@ -323,6 +324,16 @@ function TodayWidget({ todos, habitsDone, habitsTotal, classes }: { todos: Todo[
           <h2 className="mt-1.5 text-2xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
             {greet}{name ? ',' : ''} <span className="accent-text">{name}</span>
           </h2>
+          {!name && (
+            <form
+              onSubmit={(e) => { e.preventDefault(); if (nameDraft.trim()) setName(nameDraft); }}
+              className="mt-2 flex items-center gap-2 max-w-xs"
+            >
+              <input value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} placeholder="What's your first name?" maxLength={40}
+                className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-black/30 border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/30" />
+              <button type="submit" className="px-3 py-1.5 rounded-xl bg-white text-black text-xs font-semibold">Save</button>
+            </form>
+          )}
           <div className="mt-2 flex items-baseline gap-2 tabular-nums">
             <span className="text-xl sm:text-2xl font-semibold text-white">
               {now ? now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}

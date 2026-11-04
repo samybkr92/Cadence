@@ -31,10 +31,7 @@ export function useUser() {
   return v;
 }
 
-/** First name for greetings, falling back to the part of the email before the @. */
+/** First name only, for greetings. Empty when the user has not set one. */
 export function displayName(u: AppUser) {
-  const n = (u.name || '').trim();
-  if (n) return n.split(' ')[0];
-  const local = u.email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\d+/g, '').trim();
-  return local ? local.split(' ')[0].replace(/^./, (c) => c.toUpperCase()) : '';
+  return (u.name || '').trim().split(/\s+/)[0] || '';
 }

@@ -285,13 +285,13 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
                 onSubmit={async (e) => { e.preventDefault(); await setName(editingName); setEditingName(null); }}
                 className="flex items-center gap-1.5 p-1.5 rounded-xl bg-white/[0.04]"
               >
-                <input autoFocus value={editingName} onChange={(e) => setEditingName(e.target.value)} placeholder="Your name" maxLength={60}
+                <input autoFocus value={editingName} onChange={(e) => setEditingName(e.target.value)} placeholder="First name" maxLength={40}
                   className="flex-1 min-w-0 bg-transparent px-1.5 text-[13px] text-white focus:outline-none" />
                 <button type="submit" className="px-2.5 py-1 rounded-lg bg-white text-black text-xs font-semibold">Save</button>
               </form>
             ) : (
               <button onClick={() => setEditingName(user.name || '')} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
-                <UserRound className="w-4 h-4 text-zinc-500" /> {user.name ? 'Change your name' : 'Add your name'}
+                <UserRound className="w-4 h-4 text-zinc-500" /> {user.name ? 'Change first name' : 'Add your first name'}
               </button>
             )}
             <button onClick={() => { setShowAppearance(true); setMenuOpen(false); }} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">

@@ -69,13 +69,15 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           <form onSubmit={submit} className="mt-8 space-y-3">
             {isSignup && (
               <label className="block">
-                <span className="text-xs font-medium text-zinc-400">Your name</span>
+                <span className="text-xs font-medium text-zinc-400">First name</span>
                 <input
                   type="text"
+                  required
+                  maxLength={40}
                   autoComplete="given-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="What should we call you?"
+                  placeholder="Samy"
                   className="mt-1.5 w-full px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/[0.08] text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition"
                 />
               </label>

@@ -13,6 +13,7 @@ export async function POST(req: NextRequest) {
   const limit = await rateLimit(`signup:ip:${clientIp(req)}`, 10, 3600);
   if (!limit.ok) return tooMany(limit.retryAfter);
 
+  if (!cleanName(body.name)) return NextResponse.json({ error: 'Enter your first name.' }, { status: 400 });
   if (!isValidEmail(email)) return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 });
   if (password.length < 8) return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 });
 

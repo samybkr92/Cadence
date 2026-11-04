@@ -66,5 +66,5 @@ export function isValidEmail(email: string) {
 }
 
 export function cleanName(name: unknown) {
-  return typeof name === 'string' ? name.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+  return typeof name === 'string' ? (name.trim().split(/\s+/)[0] || '').slice(0, 40) : '';
 }

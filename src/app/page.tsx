@@ -178,9 +178,9 @@ export default function LandingPage() {
               <CadenceLogo className="w-12 h-12" inverted={false} />
             </div>
 
-            <h1 className="text-6xl sm:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white">CADENCE</h1>
+            <h1 className="text-[11.5vw] leading-none sm:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white">CADENCE</h1>
 
-            <p className="text-xs sm:text-sm font-mono tracking-widest uppercase mb-10 max-w-md text-zinc-400">
+            <p className="text-[11px] sm:text-sm font-mono tracking-[0.2em] sm:tracking-widest uppercase mb-10 max-w-[18rem] sm:max-w-md text-zinc-400">
               Minimalist Personal Operating System & Life Planner
             </p>
 
