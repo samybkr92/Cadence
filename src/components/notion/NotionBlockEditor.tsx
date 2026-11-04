@@ -255,7 +255,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
           <button
             type="button"
             onClick={() => handleAddBlock('table')}
-            title="Custom Notion Table"
+            title="Table"
             className="px-2 py-1 rounded text-xs font-semibold text-emerald-400 hover:bg-emerald-500/10 transition flex items-center gap-1"
           >
             <TableIcon className="w-3.5 h-3.5" />
@@ -311,7 +311,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
                 className="group relative flex items-start gap-2.5 py-1.5 px-3 rounded-xl transition hover:bg-white/[0.02]"
               >
                 {/* Drag / Move & Action Handles */}
-                <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 shrink-0 mt-1 select-none transition">
+                <div className="absolute right-2 top-1.5 z-10 opacity-0 group-hover:opacity-100 flex items-center gap-1 p-1 rounded-lg bg-[#141418] border border-white/[0.08] select-none transition">
                   <button
                     type="button"
                     onClick={() => handleMoveBlock(idx, -1)}
@@ -511,7 +511,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
                       <div className="flex items-center justify-between px-1 pb-2 border-b border-white/[0.06]">
                         <span className="text-xs font-mono font-bold text-white flex items-center gap-1.5">
                           <TableIcon className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Custom Notion Table</span>
+                          <span>Table</span>
                         </span>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -562,7 +562,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
                                       type="text"
                                       value={row[cIdx] || ''}
                                       onChange={(e) => handleUpdateCell(block.id, rIdx, cIdx, e.target.value)}
-                                      placeholder="..."
+                                      placeholder="Empty"
                                       className="w-full bg-transparent border-none text-xs text-white focus:outline-none"
                                     />
                                   </td>

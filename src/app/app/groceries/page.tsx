@@ -26,56 +26,27 @@ interface GroceryItem {
 }
 
 const CATEGORY_SECTIONS = [
-  {
-    id: 'Sauces & condiments',
-    name: 'Sauces & condiments',
-    bgColor: 'bg-[#3d271b]',
-    borderColor: 'border-[#5c3c2a]',
-    textColor: 'text-[#e8cbb8]',
-  },
-  {
-    id: 'Cans and chocolate',
-    name: 'Cans and chocolate',
-    bgColor: 'bg-[#3f2e24]',
-    borderColor: 'border-[#5f4637]',
-    textColor: 'text-[#ecd6c8]',
-  },
-  {
-    id: 'Drinks',
-    name: 'Drinks',
-    bgColor: 'bg-[#3b2131]',
-    borderColor: 'border-[#5f334e]',
-    textColor: 'text-[#f2cbe5]',
-  },
-  {
-    id: 'Eggs & dairy',
-    name: 'Eggs & dairy',
-    bgColor: 'bg-[#38331d]',
-    borderColor: 'border-[#59512e]',
-    textColor: 'text-[#ede7c7]',
-  },
-  {
-    id: 'Meat & seafood',
-    name: 'Meat & seafood',
-    bgColor: 'bg-[#3d1f1f]',
-    borderColor: 'border-[#623232]',
-    textColor: 'text-[#f1cccc]',
-  },
-  {
-    id: 'Produce & greens',
-    name: 'Produce & greens',
-    bgColor: 'bg-[#1b3323]',
-    borderColor: 'border-[#2f553b]',
-    textColor: 'text-[#cbe7d3]',
-  },
-  {
-    id: 'Bakery & pantry',
-    name: 'Bakery & pantry',
-    bgColor: 'bg-[#3a2d1a]',
-    borderColor: 'border-[#5a4629]',
-    textColor: 'text-[#ecd9be]',
-  },
+  { id: 'Fruit & vegetables', name: 'Fruit & vegetables', color: '#4ade80' },
+  { id: 'Meat & fish', name: 'Meat & fish', color: '#fb7185' },
+  { id: 'Dairy & eggs', name: 'Dairy & eggs', color: '#fde047' },
+  { id: 'Bakery', name: 'Bakery', color: '#fb923c' },
+  { id: 'Pantry', name: 'Pantry', color: '#f59e0b' },
+  { id: 'Frozen', name: 'Frozen', color: '#38bdf8' },
+  { id: 'Snacks', name: 'Snacks', color: '#f472b6' },
+  { id: 'Drinks', name: 'Drinks', color: '#a78bfa' },
+  { id: 'Household', name: 'Household', color: '#94a3b8' },
 ] as const;
+
+// Map older category names to the current aisles
+const LEGACY_CATEGORY: Record<string, string> = {
+  'Produce & greens': 'Fruit & vegetables',
+  'Meat & seafood': 'Meat & fish',
+  'Eggs & dairy': 'Dairy & eggs',
+  'Bakery & pantry': 'Bakery',
+  'Sauces & condiments': 'Pantry',
+  'Cans and chocolate': 'Pantry',
+  Produce: 'Fruit & vegetables',
+};
 
 function normalizeGrocery(raw: any): GroceryItem {
   return {
@@ -83,7 +54,7 @@ function normalizeGrocery(raw: any): GroceryItem {
     name: raw.name || '',
     estimatedPrice: Number(raw.estimatedPrice ?? raw.price) || 0,
     completed: Boolean(raw.completed ?? raw.checked),
-    category: raw.category || 'Sauces & condiments',
+    category: LEGACY_CATEGORY[raw.category] || raw.category || 'Pantry',
     notes: raw.notes || '',
     createdAt: raw.createdAt,
   };
@@ -154,7 +125,8 @@ export default function GroceriesPage() {
           return (
             <div
               key={sec.id}
-              className={`rounded-2xl ${sec.bgColor} border ${sec.borderColor} shadow-lg overflow-hidden transition-all duration-200`}
+              className="rounded-[22px] border overflow-hidden transition-all duration-200"
+              style={{ background: `linear-gradient(160deg, ${sec.color}1a, ${sec.color}06 70%)`, borderColor: `${sec.color}26` }}
             >
               {/* Category Header Bar */}
               <div
@@ -170,7 +142,7 @@ export default function GroceriesPage() {
                     )}
                   </span>
                   
-                  <h3 className={`text-base font-bold tracking-tight ${sec.textColor}`}>
+                  <h3 className="text-base font-semibold tracking-tight" style={{ color: sec.color }}>
                     {sec.name}
                   </h3>
                 </div>

@@ -108,13 +108,13 @@ main .rounded-xl { border-radius: 14px; }
 main .shadow-xl, main .shadow-2xl { box-shadow: none; }
 
 /* Tinted glass cards instead of hard boxed panels */
-main [class*="bg-white/[0.02]"],
-main [class*="bg-white/[0.03]"],
-main [class*="bg-[#101014]"] {
+main [class~="bg-white/[0.02]"],
+main [class~="bg-white/[0.03]"],
+main [class~="bg-[#101014]"] {
   background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.02));
 }
-main [class*="border-white/[0.08]"],
-main [class*="border-white/10"] { border-color: rgba(255,255,255,0.06); }
+main [class~="border-white/[0.08]"],
+main [class~="border-white/10"] { border-color: rgba(255,255,255,0.06); }
 
 /* Calmer typography: mono labels become clean tabular sans */
 main .font-mono {
@@ -131,7 +131,7 @@ main input:not([type="checkbox"]):not([type="range"]):not([type="color"]),
 main select, main textarea {
   border-radius: 12px;
 }
-main [class*="bg-black/60"], main [class*="bg-black/40"] { background-color: rgba(255,255,255,0.05); }
+main [class~="bg-black/60"], main [class~="bg-black/40"] { background-color: rgba(255,255,255,0.05); }
 
 /* Primary buttons become pills */
 main button.bg-white { border-radius: 9999px; }
@@ -140,7 +140,7 @@ main button.bg-white { border-radius: 9999px; }
 main input[type="checkbox"] { accent-color: #4ade80; border-radius: 6px; }
 
 /* Empty states: filled tinted panels instead of dashed holes */
-main [class*="border-dashed"] {
+main [class~="border-dashed"] {
   border-style: solid;
   border-color: rgba(255,255,255,0.05);
   background: radial-gradient(120% 140% at 50% 0%, rgba(255,255,255,0.06), rgba(255,255,255,0.015) 60%);
