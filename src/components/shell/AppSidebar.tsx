@@ -123,7 +123,7 @@ function NavLink({
         }`}
       >
         <span
-          className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition"
+          className={`cad-nav-icon ${active ? 'is-active' : ''} w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition`}
           style={{ background: active ? color : `${color}1f`, color: active ? '#0a0a0a' : color }}
         >
           <Icon className="w-4 h-4" strokeWidth={2} />

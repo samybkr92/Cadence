@@ -8,12 +8,18 @@ interface CadenceLogoProps {
   mono?: boolean;
 }
 
-const TICKS = Array.from({ length: 12 }, (_, i) => i);
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const TICKS = Array.from({ length: 12 }, (_, i) => {
+  const a = (i * Math.PI) / 6;
+  const major = i % 3 === 0;
+  const r1 = major ? 58 : 70;
+  return { major, x1: r2(100 + Math.sin(a) * r1), y1: r2(100 - Math.cos(a) * r1), x2: r2(100 + Math.sin(a) * 88), y2: r2(100 - Math.cos(a) * 88) };
+});
 
 /** Cadence mark: twelve rhythm ticks around a dial, with one hand moving forward. */
 export const CadenceLogo: React.FC<CadenceLogoProps> = ({ className = 'w-6 h-6', size, inverted = false, mono = false }) => {
   const ink = inverted ? '#070709' : '#ffffff';
-  const id = React.useId().replace(/:/g, '');
+  const id = mono ? 'm' : 'g';
   return (
     <svg
       viewBox="0 0 200 200"
@@ -24,31 +30,15 @@ export const CadenceLogo: React.FC<CadenceLogoProps> = ({ className = 'w-6 h-6',
       aria-hidden
     >
       <defs>
-        <linearGradient id={`h${id}`} x1="100" y1="100" x2="150" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`cad-h-${id}`} x1="100" y1="100" x2="150" y2="50" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#60a5fa" />
           <stop offset="1" stopColor="#c084fc" />
         </linearGradient>
       </defs>
-      {TICKS.map((i) => {
-        const a = (i * Math.PI) / 6;
-        const major = i % 3 === 0;
-        const r1 = major ? 58 : 70;
-        const r2 = 88;
-        return (
-          <line
-            key={i}
-            x1={100 + Math.sin(a) * r1}
-            y1={100 - Math.cos(a) * r1}
-            x2={100 + Math.sin(a) * r2}
-            y2={100 - Math.cos(a) * r2}
-            stroke={ink}
-            strokeOpacity={major ? 1 : 0.55}
-            strokeWidth={major ? 13 : 9}
-            strokeLinecap="round"
-          />
-        );
-      })}
-      <line x1="100" y1="100" x2="136" y2="64" stroke={mono ? ink : `url(#h${id})`} strokeWidth="14" strokeLinecap="round" />
+      {TICKS.map((t, i) => (
+        <line key={i} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke={ink} strokeOpacity={t.major ? 1 : 0.55} strokeWidth={t.major ? 13 : 9} strokeLinecap="round" />
+      ))}
+      <line x1="100" y1="100" x2="136" y2="64" stroke={mono ? ink : `url(#cad-h-${id})`} strokeWidth="14" strokeLinecap="round" />
       <circle cx="100" cy="100" r="12" fill={ink} />
     </svg>
   );

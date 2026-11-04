@@ -11,6 +11,10 @@ import {
   type CardStyle,
   type Shape,
   type TextSize,
+  type FontChoice,
+  type Pattern,
+  type IconStyle,
+  type CellShape,
 } from '@/lib/appearance';
 
 function Segmented<T extends string>({
@@ -125,6 +129,64 @@ export function AppearancePanel({ onClose }: { onClose: () => void }) {
               { id: 'md', label: 'Default', preview: <span className="text-base font-semibold">Aa</span> },
               { id: 'lg', label: 'Large', preview: <span className="text-lg font-semibold">Aa</span> },
             ]}
+          />
+        </section>
+
+        <section>
+          <div className="text-xs font-medium text-zinc-400 mb-2.5">Font</div>
+          <Segmented<FontChoice>
+            value={a.font}
+            onChange={(font) => update({ font })}
+            options={[
+              { id: 'inter', label: 'Clean', preview: <span className="text-lg font-semibold" style={{ fontFamily: 'var(--font-inter)' }}>Ag</span> },
+              { id: 'display', label: 'Display', preview: <span className="text-lg font-extrabold" style={{ fontFamily: 'var(--font-syne)' }}>Ag</span> },
+              { id: 'mono', label: 'Mono', preview: <span className="text-lg font-semibold" style={{ fontFamily: 'var(--font-mono)' }}>Ag</span> },
+            ]}
+          />
+        </section>
+
+        <section>
+          <div className="text-xs font-medium text-zinc-400 mb-2.5">Background pattern</div>
+          <Segmented<Pattern>
+            value={a.pattern}
+            onChange={(pattern) => update({ pattern })}
+            options={[
+              { id: 'none', label: 'None', preview: <span className="w-10 h-7 rounded-lg bg-black border border-white/10" /> },
+              { id: 'dots', label: 'Dots', preview: <span className="w-10 h-7 rounded-lg border border-white/10" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.35) 1px, transparent 1px)', backgroundSize: '6px 6px' }} /> },
+              { id: 'grid', label: 'Grid', preview: <span className="w-10 h-7 rounded-lg border border-white/10" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.2) 1px, transparent 1px)', backgroundSize: '7px 7px' }} /> },
+              { id: 'glow', label: 'Glow', preview: <span className="w-10 h-7 rounded-lg border border-white/10" style={{ background: `radial-gradient(circle at 30% 20%, ${a.accent}88, transparent 70%)` }} /> },
+            ]}
+          />
+        </section>
+
+        <section>
+          <div className="text-xs font-medium text-zinc-400 mb-2.5">Sidebar icons</div>
+          <Segmented<IconStyle>
+            value={a.iconStyle}
+            onChange={(iconStyle) => update({ iconStyle })}
+            options={[
+              { id: 'color', label: 'Colourful', preview: <span className="flex gap-1">{['#60a5fa', '#4ade80', '#fb7185'].map((c) => <span key={c} className="w-3 h-3 rounded" style={{ background: c }} />)}</span> },
+              { id: 'mono', label: 'Monochrome', preview: <span className="flex gap-1">{[0, 1, 2].map((k) => <span key={k} className="w-3 h-3 rounded bg-zinc-400" />)}</span> },
+            ]}
+          />
+        </section>
+
+        <section>
+          <div className="text-xs font-medium text-zinc-400 mb-2.5">Habit squares</div>
+          <Segmented<CellShape>
+            value={a.cellShape}
+            onChange={(cellShape) => update({ cellShape })}
+            options={(['square', 'rounded', 'circle'] as CellShape[]).map((id) => ({
+              id,
+              label: id[0].toUpperCase() + id.slice(1),
+              preview: (
+                <span className="grid grid-cols-3 gap-0.5">
+                  {[1, 0, 1, 1, 1, 0].map((on, k) => (
+                    <span key={k} className="w-2.5 h-2.5" style={{ background: on ? a.accent : 'rgba(255,255,255,.15)', borderRadius: id === 'circle' ? 99 : id === 'square' ? 1 : 3 }} />
+                  ))}
+                </span>
+              ),
+            }))}
           />
         </section>
 

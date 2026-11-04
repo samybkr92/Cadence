@@ -232,7 +232,7 @@ export default function HabitsPage() {
                           disabled={d === 0}
                           title={d ? `${d} ${MONTH_NAMES[currentMonth]}` : ''}
                           onClick={() => d && toggleDayHabit(d, h.id)}
-                          className={`aspect-square rounded-[7px] flex items-center justify-center transition hover:opacity-80 ${d === 0 ? 'invisible' : ''} ${d === today ? 'ring-1 ring-white/60' : ''}`}
+                          className={`cad-cell aspect-square rounded-[7px] flex items-center justify-center transition hover:opacity-80 ${d === 0 ? 'invisible' : ''} ${d === today ? 'ring-1 ring-white/60' : ''}`}
                           style={{ background: on ? h.color : 'rgba(255,255,255,0.06)' }}
                         >
                           <span className={`text-[9px] font-medium tabular-nums ${on ? 'text-black/60' : 'text-zinc-600'}`}>{d || ''}</span>

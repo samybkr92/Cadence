@@ -3,16 +3,30 @@
 import React, { useEffect, useRef } from 'react';
 
 interface PixelLandingCanvasProps {
-  isLightMode: boolean;
+  isLightMode?: boolean;
 }
 
-export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = ({ isLightMode }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const isLightRef = useRef<boolean>(isLightMode);
+// Same palette as the app (habits, modules, charts)
+const PALETTE: [number, number, number][] = [
+  [96, 165, 250], // blue
+  [74, 222, 128], // green
+  [167, 139, 250], // violet
+  [251, 113, 133], // rose
+  [251, 146, 60], // orange
+  [250, 204, 21], // yellow
+  [45, 212, 191], // teal
+  [244, 114, 182], // pink
+];
 
-  useEffect(() => {
-    isLightRef.current = isLightMode;
-  }, [isLightMode]);
+const BASE: [number, number, number] = [13, 13, 17];
+const PIXEL_SIZE = 22;
+const PIXEL_GAP = 3;
+const STEP = PIXEL_SIZE + PIXEL_GAP;
+const RADIUS = 4;
+
+/** Dark pixel grid; the cursor leaves a fading, multicolour trail. */
+export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -20,115 +34,81 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = ({ isLightM
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationFrameId: number;
-    let pixelCols = 0;
-    let pixelRows = 0;
-    const PIXEL_SIZE = 22;
-    const PIXEL_GAP = 3;
-    let pixelCells = new Float32Array(0);
+    let raf = 0;
+    let cols = 0;
+    let rows = 0;
+    let energy = new Float32Array(0);
+    let colour = new Uint8Array(0);
+    let hueShift = 0;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
 
-    const resizeGrid = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      const step = PIXEL_SIZE + PIXEL_GAP;
-      pixelCols = Math.ceil(canvas.width / step);
-      pixelRows = Math.ceil(canvas.height / step);
-      pixelCells = new Float32Array(pixelCols * pixelRows);
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(rect.width / STEP);
+      rows = Math.ceil(rect.height / STEP);
+      energy = new Float32Array(cols * rows);
+      colour = new Uint8Array(cols * rows);
     };
+    resize();
+    window.addEventListener('resize', resize);
 
-    resizeGrid();
-    window.addEventListener('resize', resizeGrid);
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const step = PIXEL_SIZE + PIXEL_GAP;
-      const col = Math.floor(e.clientX / step);
-      const row = Math.floor(e.clientY / step);
-      const radius = 5;
-
-      for (let r = row - radius; r <= row + radius; r++) {
-        for (let c = col - radius; c <= col + radius; c++) {
-          if (r >= 0 && r < pixelRows && c >= 0 && c < pixelCols) {
-            const dist = Math.hypot(c - col, r - row);
-            if (dist <= radius) {
-              const intensity = Math.max(0, 1 - dist / (radius + 0.5));
-              const idx = r * pixelCols + c;
-              if (intensity > pixelCells[idx]) {
-                pixelCells[idx] = intensity;
-              }
-            }
+    const onMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+      const col = Math.floor(x / STEP);
+      const row = Math.floor(y / STEP);
+      hueShift = (hueShift + 0.04) % PALETTE.length;
+      for (let r = row - RADIUS; r <= row + RADIUS; r++) {
+        for (let c = col - RADIUS; c <= col + RADIUS; c++) {
+          if (r < 0 || r >= rows || c < 0 || c >= cols) continue;
+          const d = Math.hypot(c - col, r - row);
+          if (d > RADIUS) continue;
+          const i = r * cols + c;
+          const v = 1 - d / (RADIUS + 0.5);
+          if (v > energy[i]) {
+            energy[i] = v;
+            // Colour drifts along the trail and varies a little per cell
+            colour[i] = Math.floor(hueShift + (c + r) * 0.15) % PALETTE.length;
           }
         }
       }
     };
+    window.addEventListener('pointermove', onMove, { passive: true });
 
-    const handleClick = (e: MouseEvent) => {
-      const step = PIXEL_SIZE + PIXEL_GAP;
-      const col = Math.floor(e.clientX / step);
-      const row = Math.floor(e.clientY / step);
-      const radius = 9;
-
-      for (let r = row - radius; r <= row + radius; r++) {
-        for (let c = col - radius; c <= col + radius; c++) {
-          if (r >= 0 && r < pixelRows && c >= 0 && c < pixelCols) {
-            const dist = Math.hypot(c - col, r - row);
-            if (dist <= radius) {
-              pixelCells[r * pixelCols + c] = 1.0;
-            }
-          }
+    const draw = () => {
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+      ctx.fillStyle = '#040406';
+      ctx.fillRect(0, 0, w, h);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i = r * cols + c;
+          let v = energy[i];
+          if (v > 0.004) energy[i] = v * 0.95;
+          else v = energy[i] = 0;
+          const [pr, pg, pb] = PALETTE[colour[i]];
+          const k = v * 0.85;
+          ctx.fillStyle = `rgb(${Math.round(BASE[0] + (pr - BASE[0]) * k)},${Math.round(BASE[1] + (pg - BASE[1]) * k)},${Math.round(BASE[2] + (pb - BASE[2]) * k)})`;
+          ctx.beginPath();
+          ctx.roundRect(c * STEP, r * STEP, PIXEL_SIZE, PIXEL_SIZE, 4);
+          ctx.fill();
         }
       }
+      raf = requestAnimationFrame(draw);
     };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('click', handleClick);
-
-    const renderLoop = () => {
-      const isLight = isLightRef.current;
-      ctx.fillStyle = isLight ? '#f2f2f2' : '#040406';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      const step = PIXEL_SIZE + PIXEL_GAP;
-      for (let r = 0; r < pixelRows; r++) {
-        for (let c = 0; c < pixelCols; c++) {
-          const idx = r * pixelCols + c;
-          const val = pixelCells[idx];
-          if (val > 0.005) {
-            pixelCells[idx] *= 0.94;
-          } else {
-            pixelCells[idx] = 0;
-          }
-
-          if (isLight) {
-            const shade = Math.round(250 - val * 145);
-            ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
-          } else {
-            const shade = Math.round(13 + val * 155);
-            ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade + 4})`;
-          }
-
-          ctx.fillRect(c * step, r * step, PIXEL_SIZE, PIXEL_SIZE);
-        }
-      }
-
-      animationFrameId = requestAnimationFrame(renderLoop);
-    };
-
-    renderLoop();
+    draw();
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', resizeGrid);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('click', handleClick);
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onMove);
     };
   }, []);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      id="pixel-grid-canvas"
-      className="absolute inset-0 w-full h-full pointer-events-auto z-0"
-    />
-  );
+  return <canvas ref={canvasRef} aria-hidden className="absolute inset-0 w-full h-full z-0 pointer-events-none select-none" />;
 };
-

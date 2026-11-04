@@ -166,3 +166,16 @@ main.cad-workspace .uppercase:is(.text-\[10px\], .text-\[11px\], .text-xs) {
   letter-spacing: 0;
   font-weight: 500;
 }
+
+/* ---------- More appearance options ---------- */
+:root { --cell-r: 7px; }
+* { -webkit-tap-highlight-color: transparent; }
+[data-font="display"] main.cad-workspace :is(h1, h2, h3, input[aria-label="Page title"]) { font-family: var(--font-syne), var(--font-inter), sans-serif !important; letter-spacing: -0.01em; }
+[data-font="mono"] main.cad-workspace { font-family: var(--font-mono), monospace; }
+[data-font="mono"] main.cad-workspace .font-mono { font-family: var(--font-mono), monospace; }
+[data-pattern="dots"] main.cad-workspace { background-image: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px); background-size: 18px 18px; }
+[data-pattern="grid"] main.cad-workspace { background-image: linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 32px 32px; }
+[data-pattern="glow"] main.cad-workspace { background-image: radial-gradient(60% 50% at 15% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), radial-gradient(40% 40% at 90% 10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); background-attachment: local; }
+[data-icons="mono"] aside nav-icon, [data-icons="mono"] aside .cad-nav-icon { background: rgba(255,255,255,0.06) !important; color: #a1a1aa !important; }
+[data-icons="mono"] aside .cad-nav-icon.is-active { background: #fff !important; color: #000 !important; }
+main.cad-workspace .cad-cell { border-radius: var(--cell-r) !important; }

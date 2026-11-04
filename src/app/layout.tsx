@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${syne.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`dark ${inter.variable} ${syne.variable} ${mono.variable}`}>
       <body className={`${inter.className} min-h-screen bg-black text-[#f4f4f6]`}>{children}</body>
     </html>
   );
