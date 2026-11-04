@@ -17,13 +17,11 @@ export function FlipClock({ color = 'black' }: FlipClockProps) {
     return () => clearInterval(interval);
   }, []);
 
-  if (!time) return null;
-
-  const hours = time.getHours().toString().padStart(2, '0');
-  const minutes = time.getMinutes().toString().padStart(2, '0');
-  const seconds = time.getSeconds().toString().padStart(2, '0');
-  const dayName = time.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
-  const ampm = time.getHours() >= 12 ? 'PM' : 'AM';
+  const hours = time ? time.getHours().toString().padStart(2, '0') : '--';
+  const minutes = time ? time.getMinutes().toString().padStart(2, '0') : '--';
+  const seconds = time ? time.getSeconds().toString().padStart(2, '0') : '--';
+  const dayName = time ? time.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase() : '';
+  const ampm = time ? (time.getHours() >= 12 ? 'PM' : 'AM') : '';
 
   const colorStyles = {
     black: {

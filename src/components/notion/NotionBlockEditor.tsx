@@ -193,17 +193,11 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
   if (!mounted) return null;
 
   return (
-    <div className="w-full mt-10 pt-8 border-t border-white/[0.08] space-y-5">
+    <div className="w-full mt-6 space-y-3">
       {/* Notion Toolbar Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-400" />
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-300">
-            Custom Notion Blocks
-          </span>
-          <span className="text-[10px] font-mono text-zinc-500 bg-white/[0.04] px-2 py-0.5 rounded-full border border-white/[0.08]">
-            {blocks.length} {blocks.length === 1 ? 'block' : 'blocks'}
-          </span>
+          <span className="text-sm font-medium text-zinc-400">Add a block</span>
         </div>
 
         {/* Inserter buttons */}
@@ -306,12 +300,8 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
       </div>
 
       {/* Blocks List */}
-      <div className="space-y-2 min-h-[50px] p-2 rounded-2xl bg-white/[0.01] border border-white/[0.04]">
-        {blocks.length === 0 ? (
-          <div className="py-6 text-center text-xs font-mono text-zinc-600 italic">
-            No custom blocks on this page yet. Use the buttons above to add Tables, Photos, Headings, or Callouts.
-          </div>
-        ) : (
+      <div className={blocks.length ? 'space-y-2' : 'hidden'}>
+        {blocks.length === 0 ? null : (
           blocks.map((block, idx) => {
             const c = BLOCK_COLORS[block.color || 'default'] || BLOCK_COLORS.default;
 

@@ -159,16 +159,16 @@ export default function WorkspaceOverview() {
       </div>
 
       {/* Hero Grid: Flip Clock & Today's Schedule & Habits */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Column: FlipClock + Pomodoro Focus */}
-        <div className="lg:col-span-4 flex flex-col space-y-6">
+        <div className="lg:col-span-4 flex flex-col gap-6">
           {/* Flip Clock Card */}
           <div className="p-6 rounded-2xl bg-[#141418] border border-white/[0.08] shadow-xl flex flex-col items-center justify-center">
             <FlipClock color="black" />
           </div>
 
           {/* Pomodoro Focus Timer Card */}
-          <div className="p-5 rounded-2xl bg-[#18181d] border border-white/[0.08] shadow-lg flex flex-col items-center justify-between space-y-4">
+          <div className="flex-1 p-5 rounded-2xl bg-[#18181d] border border-white/[0.08] shadow-lg flex flex-col items-center justify-between space-y-4">
             <div className="w-full flex items-center justify-between">
               <span className="text-sm font-medium text-zinc-300 flex items-center gap-1.5">Focus timer
               </span>
