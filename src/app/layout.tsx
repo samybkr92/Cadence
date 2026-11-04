@@ -1,23 +1,18 @@
 import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
 import './globals.css';
 
+const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+
 export const metadata: Metadata = {
-  title: 'CADENCE — Personal Operating System & Life Planner',
-  description:
-    'Minimalist, high-craft Personal Operating System and Life Planner with full-stack SQLite/Postgres persistence, 50 Bayer dithered wallpapers, and zero fake data.',
+  title: 'Cadence',
+  description: 'Plan your days, track habits and goals, and manage your money in one calm workspace.',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#070709] text-[#f4f4f6] selection:bg-white selection:text-black">
-        {children}
-      </body>
+    <html lang="en" className={`dark ${inter.variable}`}>
+      <body className={`${inter.className} min-h-screen bg-black text-[#f4f4f6]`}>{children}</body>
     </html>
   );
 }
-

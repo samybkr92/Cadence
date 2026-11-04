@@ -20,10 +20,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        display: ['Syne', 'Inter', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
-        dot: ['Silkscreen', 'monospace'],
+        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
       },
       backdropBlur: {
         xs: '2px',

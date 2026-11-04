@@ -93,7 +93,7 @@ export function AppSidebar({
               Cadence
             </div>
             <div className="text-xs text-zinc-500">
-              Personal OS
+              Workspace
             </div>
           </div>
         </Link>
@@ -175,13 +175,6 @@ export function AppSidebar({
           <span>Export backup</span>
         </button>
 
-        <div className="pt-2 px-2.5 flex items-center justify-between text-[11px] text-zinc-600">
-          <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80" />
-            <span>Synced</span>
-          </div>
-          <span>v2.1</span>
-        </div>
       </div>
     </aside>
   );

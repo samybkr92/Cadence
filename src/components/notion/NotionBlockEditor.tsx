@@ -93,7 +93,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
       newBlock.content = 'Highlight key thoughts or principles here...';
       newBlock.color = 'yellow';
     } else if (type === 'image') {
-      const url = prompt('Enter Image / Photo URL (e.g. Unsplash, Pinterest, web link):');
+      const url = prompt('Image URL:');
       if (!url || !url.trim()) return;
       newBlock.url = url.trim();
       newBlock.caption = '';
@@ -490,8 +490,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
                         alt="Notion custom photo"
                         className="w-full max-h-96 object-cover rounded-xl shadow-lg"
                         onError={(e: any) => {
-                          e.target.src =
-                            'https://images.unsplash.com/photo-1517842645767-c639042777db?w=1200&q=80';
+                          e.target.style.display = 'none';
                         }}
                       />
                       <input

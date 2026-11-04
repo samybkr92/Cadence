@@ -82,8 +82,7 @@ export default function WishlistPage() {
       purchased: false,
       category: newCategory,
       imageUrl:
-        newImageUrl.trim() ||
-        'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80',
+        newImageUrl.trim(),
     });
 
     setNewName('');
