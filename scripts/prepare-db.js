@@ -52,6 +52,14 @@ function resolveDatabaseConfig() {
         stdio: 'inherit',
       });
       console.log('[cadence-db] Supabase database tables synchronized successfully.');
+      // Keep every table closed to Supabase's public API keys (the app uses its own server connection)
+      const lockSql = `DO $$ DECLARE t record; BEGIN FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t.tablename); EXECUTE format('REVOKE ALL ON public.%I FROM anon, authenticated', t.tablename); END LOOP; END $$;`;
+      execSync('npx prisma db execute --stdin --schema prisma/schema.prisma', {
+        env: { ...process.env, DATABASE_URL: directUrl },
+        input: lockSql,
+        stdio: ['pipe', 'inherit', 'inherit'],
+      });
+      console.log('[cadence-db] Row level security enabled on all tables.');
     } catch (err) {
       console.warn('[cadence-db] Note on schema sync:', err.message);
     }

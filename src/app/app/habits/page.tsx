@@ -10,6 +10,8 @@ import {
   Calendar,
   Sparkles,
   TrendingUp,
+  Pencil,
+  X,
   Moon as MoonIcon,
   Salad as SaladIcon,
   Smartphone as SmartphoneIcon,
@@ -19,20 +21,12 @@ import {
   Dumbbell as DumbbellIcon,
   BookOpen as BookOpenIcon,
 } from 'lucide-react';
+import { useHabits, iconFor, HABIT_ICONS, HABIT_COLORS, Habit } from '@/lib/habits';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 // 8 Core Daily Habit Templates
-const CORE_HABITS = [
-  { id: 'sleep', name: 'Sleep 7-8 hours', icon: MoonIcon, short: 'Sleep', color: '#8b8cf6' },
-  { id: 'food', name: 'Eat healthy meals', icon: SaladIcon, short: 'Diet', color: '#4ade80' },
-  { id: 'screen', name: 'Social media ≤ 90min', icon: SmartphoneIcon, short: 'Screen', color: '#38bdf8' },
-  { id: 'discipline', name: 'No bad habits', icon: BanIcon, short: 'Clean', color: '#f472b6' },
-  { id: 'water', name: 'Drink 2L water', icon: DropletIcon, short: 'Water', color: '#60a5fa' },
-  { id: 'study', name: 'Study ≥ 2 hours', icon: LaptopIcon, short: 'Study', color: '#a78bfa' },
-  { id: 'workout', name: 'Exercise 30 minutes', icon: DumbbellIcon, short: 'Gym', color: '#fb7185' },
-  { id: 'read', name: 'Read 30 minutes', icon: BookOpenIcon, short: 'Read', color: '#fb923c' },
-] as const;
+
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -48,52 +42,32 @@ export default function HabitsPage() {
   const currentMonth = now.getMonth(); // 0..11
   const currentYear = now.getFullYear();
 
-  // Storage key for habit matrix
-  const storageKey = `cadence_habits_matrix_${currentYear}_${currentMonth}`;
+  const { habits, matrix: monthData, toggle, setHabits } = useHabits();
+  const CORE_HABITS = habits.map((h) => ({ ...h, icon: iconFor(h) }));
+  const [editing, setEditing] = useState<Habit | null>(null);
 
-  // State: habit checks per day of current month (1..30/31)
-  const [monthData, setMonthData] = useState<MonthlyData>(() => {
-    if (typeof window === 'undefined') return {};
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
-    return {};
-  });
-
-  const saveMonthData = (data: MonthlyData) => {
-    setMonthData(data);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
-      // background sync
-      fetch('/api/modules/habits', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          month: currentMonth,
-          year: currentYear,
-          matrixJson: JSON.stringify(data),
-        }),
-      }).catch(() => {});
-    } catch (e) {}
+  const saveHabit = (h: Habit) => {
+    const exists = habits.some((x) => x.id === h.id);
+    setHabits(exists ? habits.map((x) => (x.id === h.id ? h : x)) : [...habits, h]);
+    setEditing(null);
+  };
+  const removeHabit = (id: string) => {
+    if (!confirm('Delete this habit? Its check-ins stay in your history.')) return;
+    setHabits(habits.filter((x) => x.id !== id));
+    setEditing(null);
   };
 
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const daysArray = Array.from({ length: daysInMonth }, (_, i) => i + 1);
 
-  const toggleDayHabit = (day: number, habitId: string) => {
-    const dayRecord = monthData[day] || {};
-    const updatedRecord = { ...dayRecord, [habitId]: !dayRecord[habitId] };
-    const updatedData = { ...monthData, [day]: updatedRecord };
-    saveMonthData(updatedData);
-  };
+  const toggleDayHabit = (day: number, habitId: string) => toggle(day, habitId);
 
   // Compute progress for a specific day
   const getDayProgress = (day: number): number => {
     const record = monthData[day];
     if (!record) return 0;
     const completed = CORE_HABITS.filter((h) => record[h.id]).length;
-    return Math.round((completed / CORE_HABITS.length) * 100);
+    return Math.round((completed / (CORE_HABITS.length || 1)) * 100);
   };
 
   // Compute overall month completion %
@@ -143,6 +117,12 @@ export default function HabitsPage() {
                 {CORE_HABITS.filter((h) => (monthData[now.getDate()] || {})[h.id]).length} of {CORE_HABITS.length} done today
               </div>
             </div>
+            <button
+              onClick={() => setEditing({ id: `h_${Date.now().toString(36)}`, name: '', short: '', color: HABIT_COLORS[habits.length % HABIT_COLORS.length], icon: 'heart' })}
+              className="ml-auto mr-6 flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 transition"
+            >
+              <Plus className="w-4 h-4" /> New habit
+            </button>
             <div className="text-right">
               <div className="text-3xl font-semibold tracking-tight text-white tabular-nums">{overallMonthPct}%</div>
               <div className="text-xs text-zinc-500">{MONTH_NAMES[currentMonth]} consistency</div>
@@ -160,7 +140,7 @@ export default function HabitsPage() {
               return (
                 <div
                   key={h.id}
-                  className="rounded-[26px] p-4 flex flex-col gap-4 border transition hover:-translate-y-0.5"
+                  className="cad-card p-4 flex flex-col gap-4 hover:-translate-y-0.5"
                   style={{
                     background: `linear-gradient(160deg, ${h.color}2e, ${h.color}0d 70%)`,
                     borderColor: `${h.color}33`,
@@ -171,10 +151,15 @@ export default function HabitsPage() {
                       <span className="w-9 h-9 rounded-xl bg-black/30 flex items-center justify-center shrink-0" style={{ color: h.color }}><h.icon className="w-[18px] h-[18px]" /></span>
                       <span className="text-[15px] font-semibold text-white truncate">{h.short}</span>
                     </div>
-                    <span className="flex items-center gap-1 text-xs text-zinc-300 tabular-nums">
+<div className="flex items-center gap-1">
+                                        <span className="flex items-center gap-1 text-xs text-zinc-300 tabular-nums">
                       <TrendingUp className="w-3.5 h-3.5" style={{ color: h.color }} />
                       {streak}d
                     </span>
+                    <button onClick={() => setEditing(habits.find((x) => x.id === h.id) || null)} aria-label="Edit habit" className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-black/30 transition">
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-7 gap-1.5">
                     {cells.map((d, i) => {
@@ -403,6 +388,50 @@ export default function HabitsPage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setEditing(null)}>
+          <div className="w-full max-w-md rounded-[28px] p-6 border" onClick={(e) => e.stopPropagation()}
+            style={{ background: `linear-gradient(160deg, ${editing.color}2e, #0c0c0f 60%)`, borderColor: `${editing.color}40` }}>
+            <div className="flex items-center justify-between mb-5">
+              <div className="text-lg font-semibold text-white">{habits.some((x) => x.id === editing.id) ? 'Edit habit' : 'New habit'}</div>
+              <button onClick={() => setEditing(null)} className="p-2 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.06]"><X className="w-4 h-4" /></button>
+            </div>
+            <label className="block text-xs font-medium text-zinc-400">Name
+              <input autoFocus value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value, short: e.target.value.split(' ').slice(0, 2).join(' ') })}
+                placeholder="e.g. Meditate 10 minutes" className="mt-1.5 w-full px-4 py-3 rounded-2xl bg-black/30 border border-white/[0.08] text-sm text-white focus:outline-none focus:border-white/30" />
+            </label>
+            <label className="block mt-3 text-xs font-medium text-zinc-400">Short label (shown on the card)
+              <input value={editing.short} maxLength={18} onChange={(e) => setEditing({ ...editing, short: e.target.value })}
+                placeholder="Meditate" className="mt-1.5 w-full px-4 py-3 rounded-2xl bg-black/30 border border-white/[0.08] text-sm text-white focus:outline-none focus:border-white/30" />
+            </label>
+            <div className="mt-4 text-xs font-medium text-zinc-400">Colour</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {HABIT_COLORS.map((c) => (
+                <button key={c} onClick={() => setEditing({ ...editing, color: c })} aria-label={`Colour ${c}`}
+                  className={`w-7 h-7 rounded-full transition ${editing.color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : 'opacity-70 hover:opacity-100'}`} style={{ background: c }} />
+              ))}
+            </div>
+            <div className="mt-4 text-xs font-medium text-zinc-400">Icon</div>
+            <div className="mt-2 grid grid-cols-9 gap-1.5">
+              {Object.entries(HABIT_ICONS).map(([key, Icon]) => (
+                <button key={key} onClick={() => setEditing({ ...editing, icon: key })} aria-label={key}
+                  className="aspect-square rounded-xl flex items-center justify-center transition"
+                  style={editing.icon === key ? { background: editing.color, color: '#0a0a0a' } : { background: 'rgba(255,255,255,0.05)', color: editing.color }}>
+                  <Icon className="w-4 h-4" />
+                </button>
+              ))}
+            </div>
+            <div className="mt-6 flex items-center gap-2">
+              {habits.some((x) => x.id === editing.id) && (
+                <button onClick={() => removeHabit(editing.id)} className="px-4 py-2.5 rounded-full text-sm text-rose-300 hover:bg-rose-500/10 transition">Delete</button>
+              )}
+              <button disabled={!editing.name.trim()} onClick={() => saveHabit({ ...editing, name: editing.name.trim(), short: (editing.short || editing.name).trim() })}
+                className="ml-auto px-5 py-2.5 rounded-full bg-white text-black text-sm font-semibold disabled:opacity-40">Save</button>
+            </div>
           </div>
         </div>
       )}

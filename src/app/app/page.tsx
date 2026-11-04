@@ -1,380 +1,678 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  LayoutDashboard,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+} from 'recharts';
+import {
   CheckSquare,
   CalendarCheck,
-  Dumbbell,
-  Utensils,
-  ShoppingCart,
-  GraduationCap,
-  Cpu,
-  BookOpen,
   Wallet,
-  Sparkles,
   Target,
-  Compass,
-  Lightbulb,
-  Film,
+  BookOpen,
+  GraduationCap,
+  Timer,
+  StickyNote,
+  BarChart3,
+  Sun,
+  Moon,
+  Sunrise,
   Play,
   Pause,
   RotateCcw,
-  Clock,
-  ArrowRight,
-  Flame,
   Check,
-  Edit2,
-  Square,
-  Moon as MoonIcon,
-  Salad as SaladIcon,
-  Smartphone as SmartphoneIcon,
-  Ban as BanIcon,
-  Droplet as DropletIcon,
-  Laptop as LaptopIcon,
-  Dumbbell as DumbbellIcon,
-  BookOpen as BookOpenIcon,
+  Plus,
+  ArrowRight,
+  SlidersHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  EyeOff,
+  Maximize2,
+  Palette,
+  type LucideIcon,
 } from 'lucide-react';
-import { PageCover } from '@/components/notion/PageCover';
-import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
-import { FlipClock } from '@/components/notion/FlipClock';
 import { useCadenceModule } from '@/lib/useCadenceModule';
+import { useHabits, iconFor } from '@/lib/habits';
+import { useCurrency } from '@/context/CurrencyContext';
+import { PageCover } from '@/components/notion/PageCover';
 
-interface TodoItem {
-  id: string;
-  title: string;
-  tag: 'To do' | 'In progress' | 'Done';
-  dueDate: string;
+/* ------------------------------------------------------------------ data */
+
+type Status = 'To do' | 'In progress' | 'Done';
+interface Todo { id: string; title: string; tag: Status; dueDate: string }
+interface Tx { id: string; description: string; amount: number; type: 'Expense' | 'Income'; category: string; date: string }
+interface Goal { id: string; title: string; currentValue: number; targetValue: number; unit: string }
+interface Book { id: string; title: string; author: string; status: string; progressPages: number; totalPages: number }
+
+const normTodo = (r: any): Todo => ({
+  id: r.id,
+  title: r.title || 'Untitled task',
+  tag: r.tag === 'Done' || r.completed === true ? 'Done' : r.tag === 'In progress' ? 'In progress' : 'To do',
+  dueDate: r.dueDate || '',
+});
+const normTx = (r: any): Tx => ({
+  id: r.id,
+  description: r.description || r.title || '',
+  amount: Math.max(0, Number(r.amount) || 0),
+  type: r.type === 'Income' ? 'Income' : 'Expense',
+  category: r.category || 'General',
+  date: r.date || '',
+});
+const normGoal = (r: any): Goal => ({
+  id: r.id,
+  title: r.title || 'Goal',
+  currentValue: Number(r.currentValue ?? r.progress) || 0,
+  targetValue: Math.max(1, Number(r.targetValue ?? r.target) || 10),
+  unit: r.unit || '',
+});
+const normBook = (r: any): Book => ({
+  id: r.id,
+  title: r.title || 'Untitled',
+  author: r.author || '',
+  status: r.status || 'Reading',
+  progressPages: Number(r.progressPages) || 0,
+  totalPages: Number(r.totalPages) || 300,
+});
+
+const isOverdue = (t: Todo) => {
+  if (!t.dueDate || t.tag === 'Done') return false;
+  const d = new Date(t.dueDate);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return !isNaN(d.getTime()) && d < today;
+};
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const STUDY_SLOTS = ['08:30—10:00', '10:15—11:45', '12:00—13:30', '14:00—15:30', '15:45—17:15'];
+
+function useLocal<T>(key: string, fallback: T): [T, (v: T) => void] {
+  const [v, setV] = useState<T>(fallback);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw != null) setV(JSON.parse(raw));
+    } catch {}
+  }, [key]);
+  const set = (next: T) => {
+    setV(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {}
+  };
+  return [v, set];
 }
 
-const CORE_HABITS = [
-  { id: 'h1', name: 'Sleep 7-8h', icon: MoonIcon },
-  { id: 'h2', name: 'Healthy meals', icon: SaladIcon },
-  { id: 'h3', name: 'Screen time ≤ 90m', icon: SmartphoneIcon },
-  { id: 'h4', name: 'No bad habits', icon: BanIcon },
-  { id: 'h5', name: 'Drink 2L water', icon: DropletIcon },
-  { id: 'h6', name: 'Deep Work ≥ 2h', icon: LaptopIcon },
-  { id: 'h7', name: 'Exercise 30m', icon: DumbbellIcon },
-  { id: 'h8', name: 'Read 30m', icon: BookOpenIcon },
+/* ---------------------------------------------------------------- layout */
+
+type Size = 'sm' | 'md' | 'lg' | 'xl';
+const SIZE_CLASS: Record<Size, string> = {
+  sm: 'lg:col-span-4',
+  md: 'lg:col-span-6',
+  lg: 'lg:col-span-8',
+  xl: 'lg:col-span-12',
+};
+const NEXT_SIZE: Record<Size, Size> = { sm: 'md', md: 'lg', lg: 'xl', xl: 'sm' };
+const SWATCHES = ['#60a5fa', '#4ade80', '#a78bfa', '#fb7185', '#fb923c', '#facc15', '#2dd4bf', '#f472b6', '#a1a1aa'];
+
+interface WidgetConfig { id: WidgetId; visible: boolean; size: Size; color: string }
+type WidgetId = 'today' | 'habits' | 'tasks' | 'focus' | 'schedule' | 'budget' | 'goals' | 'reading' | 'habitChart' | 'notes';
+
+const WIDGETS: Record<WidgetId, { title: string; icon: LucideIcon; href?: string }> = {
+  today: { title: 'Today', icon: Sun },
+  habits: { title: 'Habits', icon: CalendarCheck, href: '/app/habits' },
+  tasks: { title: 'Tasks', icon: CheckSquare, href: '/app/todos' },
+  focus: { title: 'Focus timer', icon: Timer },
+  schedule: { title: 'Classes today', icon: GraduationCap, href: '/app/study' },
+  budget: { title: 'This month', icon: Wallet, href: '/app/budget' },
+  goals: { title: 'Goals', icon: Target, href: '/app/goals' },
+  reading: { title: 'Reading', icon: BookOpen, href: '/app/books' },
+  habitChart: { title: 'Consistency, last 30 days', icon: BarChart3, href: '/app/habits' },
+  notes: { title: 'Quick notes', icon: StickyNote },
+};
+
+const DEFAULT_LAYOUT: WidgetConfig[] = [
+  { id: 'today', visible: true, size: 'xl', color: '#e4e4e7' },
+  { id: 'habits', visible: true, size: 'lg', color: '#4ade80' },
+  { id: 'focus', visible: true, size: 'sm', color: '#fb7185' },
+  { id: 'tasks', visible: true, size: 'md', color: '#60a5fa' },
+  { id: 'budget', visible: true, size: 'md', color: '#34d399' },
+  { id: 'habitChart', visible: true, size: 'lg', color: '#a78bfa' },
+  { id: 'schedule', visible: true, size: 'sm', color: '#a78bfa' },
+  { id: 'goals', visible: true, size: 'md', color: '#fbbf24' },
+  { id: 'reading', visible: true, size: 'md', color: '#f472b6' },
+  { id: 'notes', visible: false, size: 'sm', color: '#facc15' },
 ];
 
-export default function WorkspaceOverview() {
-  const [workspaceName, setWorkspaceName] = useState<string>('My Workspace');
-  const [isEditingTitle, setIsEditingTitle] = useState<boolean>(false);
-  const [currentDay, setCurrentDay] = useState<string>('Monday');
-  const [todayHabits, setTodayHabits] = useState<Record<string, boolean>>({});
-  const [todayClasses, setTodayClasses] = useState<{ time: string; subject: string }[]>([]);
+function mergeLayout(saved: WidgetConfig[] | null): WidgetConfig[] {
+  if (!Array.isArray(saved)) return DEFAULT_LAYOUT;
+  const known = saved.filter((w) => w && WIDGETS[w.id]);
+  const missing = DEFAULT_LAYOUT.filter((d) => !known.some((k) => k.id === d.id)).map((d) => ({ ...d, visible: false }));
+  return [...known, ...missing];
+}
 
-  // Tasks from real user module
-  const { items: todos, updateItem } = useCadenceModule<TodoItem>('todos');
+/* ---------------------------------------------------------------- shell */
 
-  // Pomodoro timer
-  const [timerSeconds, setTimerSeconds] = useState<number>(25 * 60);
-  const [timerRunning, setTimerRunning] = useState<boolean>(false);
-  const [pomodorosDone, setPomodorosDone] = useState<number>(0);
-
-  useEffect(() => {
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const day = days[new Date().getDay()];
-    setCurrentDay(day);
-
-    // Load saved workspace name and habits
-    try {
-      const savedTitle = localStorage.getItem('cadence_workspace_title');
-      if (savedTitle) setWorkspaceName(savedTitle);
-      const saved = localStorage.getItem('cadence_today_habits');
-      if (saved) setTodayHabits(JSON.parse(saved));
-
-      // Load today's classes from study timetable
-      const savedSched = localStorage.getItem('cadence_study_schedule');
-      if (savedSched) {
-        const parsed = JSON.parse(savedSched);
-        const daySlots = parsed[day];
-        if (daySlots) {
-          const entries = Object.entries(daySlots)
-            .filter(([_, cell]: any) => cell && cell.code)
-            .map(([slot, cell]: any) => ({ time: slot, subject: cell.code }));
-          setTodayClasses(entries);
-        }
-      }
-    } catch (e) {}
-  }, []);
-
-  const handleSaveTitle = (val: string) => {
-    setWorkspaceName(val);
-    try {
-      localStorage.setItem('cadence_workspace_title', val);
-    } catch (e) {}
-  };
-
-  // Timer interval
-  useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-    if (timerRunning && timerSeconds > 0) {
-      interval = setInterval(() => {
-        setTimerSeconds((prev) => prev - 1);
-      }, 1000);
-    } else if (timerSeconds === 0) {
-      setTimerRunning(false);
-      setPomodorosDone((p) => p + 1);
-      setTimerSeconds(25 * 60);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [timerRunning, timerSeconds]);
-
-  const toggleTodayHabit = (id: string) => {
-    const updated = { ...todayHabits, [id]: !todayHabits[id] };
-    setTodayHabits(updated);
-    try {
-      localStorage.setItem('cadence_today_habits', JSON.stringify(updated));
-    } catch (e) {}
-  };
-
-  const habitsCompletedCount = Object.values(todayHabits).filter(Boolean).length;
-  const habitPct = Math.round((habitsCompletedCount / CORE_HABITS.length) * 100);
-  const pendingTodos = todos.filter((t) => t.tag !== 'Done');
-
-  const formatTimer = (s: number) => {
-    const mins = Math.floor(s / 60)
-      .toString()
-      .padStart(2, '0');
-    const secs = (s % 60).toString().padStart(2, '0');
-    return `${mins}:${secs}`;
-  };
-
+function Card({
+  cfg,
+  customizing,
+  onMove,
+  onResize,
+  onHide,
+  onColor,
+  children,
+  action,
+}: {
+  cfg: WidgetConfig;
+  customizing: boolean;
+  onMove: (dir: -1 | 1) => void;
+  onResize: () => void;
+  onHide: () => void;
+  onColor: (c: string) => void;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  const meta = WIDGETS[cfg.id];
+  const Icon = meta.icon;
+  const [palette, setPalette] = useState(false);
+  const c = cfg.color;
   return (
-    <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
-      {/* Notion Cover Banner with Editable Title */}
-      <div className="relative">
-        <PageCover
-          pageId="overview"
-          title={workspaceName}
-          subtitle=""
-          coverGradient="from-[#1d2738] via-[#151a24] to-[#111114]"
-        />
-
-      </div>
-
-      {/* Hero Grid: Flip Clock & Today's Schedule & Habits */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left Column: FlipClock + Pomodoro Focus */}
-        <div className="lg:col-span-4 flex flex-col gap-6">
-          {/* Flip Clock Card */}
-          <div className="p-6 rounded-2xl bg-[#141418] border border-white/[0.08] shadow-xl flex flex-col items-center justify-center">
-            <FlipClock color="black" />
-          </div>
-
-          {/* Pomodoro Focus Timer Card */}
-          <div className="flex-1 p-5 rounded-2xl bg-[#18181d] border border-white/[0.08] shadow-lg flex flex-col items-center justify-between space-y-4">
-            <div className="w-full flex items-center justify-between">
-              <span className="text-sm font-medium text-zinc-300 flex items-center gap-1.5">Focus timer
-              </span>
-              <span className="text-xs font-mono text-zinc-500">{pomodorosDone} sessions done</span>
-            </div>
-
-            <div className="text-4xl font-mono font-extrabold tracking-tight text-white py-2">
-              {formatTimer(timerSeconds)}
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setTimerRunning(!timerRunning)}
-                className={`px-5 py-2 rounded-xl text-xs font-mono font-bold transition flex items-center gap-2 ${
-                  timerRunning
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    : 'bg-white text-black hover:bg-zinc-200'
-                }`}
-              >
-                {timerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span>{timerRunning ? 'Pause' : 'Start Focus'}</span>
-              </button>
-              <button
-                onClick={() => {
-                  setTimerRunning(false);
-                  setTimerSeconds(25 * 60);
-                }}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+    <section
+      className={`cad-card relative col-span-1 ${SIZE_CLASS[cfg.size]} p-5 flex flex-col gap-4 min-h-[190px] ${customizing ? 'ring-1 ring-white/15' : ''}`}
+      style={{ background: `linear-gradient(160deg, ${c}24, ${c}08 55%, rgba(255,255,255,0.015))`, borderColor: `${c}2e` }}
+    >
+      <header className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${c}26`, color: c }}>
+            <Icon className="w-4 h-4" />
+          </span>
+          <h2 className="text-[15px] font-semibold text-white truncate">{meta.title}</h2>
         </div>
-
-        {/* Right Column: Today's Schedule & Habits */}
-        <div className="lg:col-span-8 flex flex-col space-y-6">
-          {/* Today's Schedule / Timetable */}
-          <div className="p-5 rounded-2xl bg-[#121216] border border-white/[0.08] shadow-lg space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-white">
-                  Today&apos;s Schedule — {currentDay}
-                </h3>
-              </div>
-              <Link
-                href="/app/study"
-                className="text-xs font-mono text-blue-400 hover:text-blue-300 flex items-center gap-1 transition"
-              >
-                <span>Open timetable</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
-
-            {todayClasses.length === 0 ? (
-              <div className="py-8 text-center text-zinc-500 font-mono text-xs border border-dashed border-white/5 rounded-xl">
-                No classes or events scheduled for {currentDay}.{' '}
-                <Link href="/app/study" className="text-zinc-300 underline hover:text-white">
-                  Add events in your timetable →
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {todayClasses.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3.5 rounded-xl bg-[#18181d] border border-white/[0.05] flex items-center justify-between"
-                  >
-                    <div>
-                      <div className="text-sm font-semibold text-zinc-200">{item.subject}</div>
-                      <div className="text-xs font-mono text-zinc-500 mt-0.5">{item.time}</div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                      Class
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+        {customizing ? (
+          <div className="flex items-center gap-0.5 p-1 rounded-full bg-black/50 border border-white/10">
+            <button onClick={() => onMove(-1)} title="Move earlier" className="p-1.5 rounded-full text-zinc-300 hover:bg-white/10"><ChevronLeft className="w-3.5 h-3.5" /></button>
+            <button onClick={() => onMove(1)} title="Move later" className="p-1.5 rounded-full text-zinc-300 hover:bg-white/10"><ChevronRight className="w-3.5 h-3.5" /></button>
+            <button onClick={onResize} title={`Size: ${cfg.size.toUpperCase()}`} className="p-1.5 rounded-full text-zinc-300 hover:bg-white/10 flex items-center gap-1">
+              <Maximize2 className="w-3.5 h-3.5" /><span className="text-[10px] font-semibold">{cfg.size.toUpperCase()}</span>
+            </button>
+            <button onClick={() => setPalette((v) => !v)} title="Colour" className="p-1.5 rounded-full text-zinc-300 hover:bg-white/10"><Palette className="w-3.5 h-3.5" /></button>
+            <button onClick={onHide} title="Hide widget" className="p-1.5 rounded-full text-zinc-300 hover:bg-white/10"><EyeOff className="w-3.5 h-3.5" /></button>
           </div>
-
-          {/* Today's Habit Tracker Matrix */}
-          <div className="p-5 rounded-2xl bg-[#121216] border border-white/[0.08] shadow-lg space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-white">Today&apos;s Habits Check-in</h3>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-mono text-emerald-400 font-bold">
-                  {habitsCompletedCount}/{CORE_HABITS.length} done ({habitPct}%)
-                </span>
-                <Link
-                  href="/app/habits"
-                  className="text-xs font-mono text-zinc-400 hover:text-white transition"
-                >
-                  View month
-                </Link>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {CORE_HABITS.map((habit) => {
-                const done = Boolean(todayHabits[habit.id]);
-                return (
-                  <button
-                    key={habit.id}
-                    onClick={() => toggleTodayHabit(habit.id)}
-                    className={`p-3 rounded-xl border text-left transition flex items-center justify-between ${
-                      done
-                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                        : 'bg-[#18181d] border-white/[0.06] text-zinc-400 hover:text-white hover:border-white/15'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <habit.icon className="w-4 h-4 shrink-0" />
-                      <span className="text-xs font-medium line-clamp-1">{habit.name}</span>
-                    </div>
-                    <div
-                      className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${
-                        done ? 'bg-emerald-500 text-black' : 'border border-zinc-600'
-                      }`}
-                    >
-                      {done && <Check className="w-3 h-3 stroke-[3]" />}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Real Pending Tasks */}
-          {pendingTodos.length > 0 && (
-            <div className="p-5 rounded-2xl bg-[#121216] border border-white/[0.08] shadow-lg space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-white">Active Tasks</h3>
-                </div>
-                <Link
-                  href="/app/todos"
-                  className="text-xs font-mono text-zinc-400 hover:text-white transition"
-                >
-                  View All ({todos.length}) →
-                </Link>
-              </div>
-
-              <div className="divide-y divide-white/[0.05]">
-                {pendingTodos.slice(0, 4).map((task) => (
-                  <div key={task.id} className="py-2.5 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <button
-                        onClick={() => updateItem(task.id, { tag: 'Done' })}
-                        className="text-zinc-600 hover:text-emerald-400 transition"
-                      >
-                        <Square className="w-4 h-4" />
-                      </button>
-                      <span className="text-sm text-zinc-200">{task.title}</span>
-                    </div>
-                    <span className="text-xs font-mono text-zinc-500">{task.dueDate}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Notion Quick Navigation Gallery */}
-      <div className="space-y-4">
-        <h3 className="text-xs font-mono uppercase tracking-widest text-zinc-500 font-semibold">
-          Your spaces
-        </h3>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          {[
-            { title: 'Tasks', icon: CheckSquare, color: '#60a5fa', href: '/app/todos', desc: 'To-dos and projects' },
-            { title: 'Habits', icon: CalendarCheck, color: '#4ade80', href: '/app/habits', desc: 'Daily check-ins' },
-            { title: 'Workouts', icon: Dumbbell, color: '#fb7185', href: '/app/gym', desc: 'Sessions and sets' },
-            { title: 'Study', icon: GraduationCap, color: '#a78bfa', href: '/app/study', desc: 'Timetable' },
-            { title: 'Groceries', icon: ShoppingCart, color: '#facc15', href: '/app/groceries', desc: 'Shopping list' },
-            { title: 'Watchlist', icon: Film, color: '#f87171', href: '/app/movies', desc: 'Films and shows' },
-            { title: 'Budget', icon: Wallet, color: '#34d399', href: '/app/budget', desc: 'Spending' },
-            { title: 'Wishlist', icon: Sparkles, color: '#c084fc', href: '/app/wishlist', desc: 'Saving for' },
-            { title: 'Skills', icon: Cpu, color: '#38bdf8', href: '/app/skills', desc: 'Certifications' },
-            { title: 'Reading', icon: BookOpen, color: '#f472b6', href: '/app/books', desc: 'Books' },
-            { title: 'Meals', icon: Utensils, color: '#fb923c', href: '/app/meals', desc: 'Weekly plan' },
-            { title: 'Goals', icon: Target, color: '#fbbf24', href: '/app/goals', desc: 'This month' },
-          ].map((item) => (
-            <Link
-              key={item.title}
-              href={item.href}
-              className="p-4 rounded-2xl bg-[#121216] border border-white/[0.06] hover:border-white/[0.18] hover:bg-white/[0.02] transition flex flex-col justify-between space-y-2 group"
-            >
-              <item.icon className="w-5 h-5" style={{ color: item.color }} />
-              <div>
-                <div className="text-xs font-semibold text-white transition line-clamp-1">
-                  {item.title}
-                </div>
-                <div className="text-[10px] font-mono text-zinc-500 mt-0.5">{item.desc}</div>
-              </div>
+        ) : (
+          action ??
+          (meta.href && (
+            <Link href={meta.href} className="text-xs text-zinc-400 hover:text-white flex items-center gap-1 transition">
+              Open <ArrowRight className="w-3 h-3" />
             </Link>
+          ))
+        )}
+      </header>
+      {customizing && palette && (
+        <div className="absolute right-4 top-14 z-20 p-2 rounded-2xl bg-[#111114] border border-white/10 flex gap-1.5 shadow-2xl">
+          {SWATCHES.map((s) => (
+            <button key={s} onClick={() => { onColor(s); setPalette(false); }} className="w-6 h-6 rounded-full" style={{ background: s, outline: s === c ? '2px solid white' : 'none', outlineOffset: 2 }} />
           ))}
         </div>
-      </div>
+      )}
+      <div className="flex-1 min-h-0">{children}</div>
+    </section>
+  );
+}
 
-      {/* Notion Block Customizer Section */}
-      <NotionBlockEditor pageId="overview" />
+function Empty({ text, href, cta }: { text: string; href: string; cta: string }) {
+  return (
+    <div className="h-full min-h-[110px] flex flex-col items-start justify-center gap-3">
+      <p className="text-sm text-zinc-400">{text}</p>
+      <Link href={href} className="text-xs font-semibold px-3 py-1.5 rounded-full bg-white/[0.08] text-white hover:bg-white/[0.14] transition">{cta}</Link>
+    </div>
+  );
+}
+
+function Ring({ pct, color, size = 64 }: { pct: number; color: string; size?: number }) {
+  const r = size / 2 - 6;
+  const circ = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} className="shrink-0 -rotate-90">
+      <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth="7" fill="none" />
+      <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth="7" fill="none" strokeLinecap="round"
+        strokeDasharray={circ} strokeDashoffset={circ * (1 - Math.min(1, pct / 100))} style={{ transition: 'stroke-dashoffset .6s ease' }} />
+    </svg>
+  );
+}
+
+/* --------------------------------------------------------------- widgets */
+
+function TodayWidget({ todos, habitsDone, habitsTotal, classes }: { todos: Todo[]; habitsDone: number; habitsTotal: number; classes: number }) {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const t = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  const h = now?.getHours() ?? 12;
+  const greet = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const GreetIcon = h < 5 || h >= 20 ? Moon : h < 12 ? Sunrise : Sun;
+  const open = todos.filter((t) => t.tag !== 'Done').length;
+  const overdue = todos.filter(isOverdue).length;
+  const stats = [
+    { label: 'Open tasks', value: open, color: '#60a5fa' },
+    { label: 'Overdue', value: overdue, color: '#fb7185' },
+    { label: 'Habits today', value: `${habitsDone}/${habitsTotal}`, color: '#4ade80' },
+    { label: 'Classes', value: classes, color: '#a78bfa' },
+  ];
+  return (
+    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+      <div>
+        <div className="flex items-center gap-2 text-sm text-zinc-400">
+          <GreetIcon className="w-4 h-4" /> {greet}
+        </div>
+        <div className="mt-2 text-4xl sm:text-5xl font-semibold tracking-tight text-white tabular-nums">
+          {now ? now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+        </div>
+        <div className="mt-1 text-sm text-zinc-500">
+          {now ? now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : ''}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 lg:w-[560px]">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-2xl p-3.5 bg-black/25 border border-white/[0.05]">
+            <div className="text-[11px] text-zinc-500">{s.label}</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums" style={{ color: s.color }}>{s.value}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function HabitsWidget() {
+  const { habits, matrix, today, toggle, streak, year, month } = useHabits();
+  const days = new Date(year, month + 1, 0).getDate();
+  if (!habits.length) return <Empty text="No habits yet." href="/app/habits" cta="Add a habit" />;
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      {habits.map((h) => {
+        const Icon = iconFor(h);
+        const done = Boolean(matrix[today]?.[h.id]);
+        const count = Array.from({ length: days }, (_, i) => i + 1).filter((d) => matrix[d]?.[h.id]).length;
+        return (
+          <button
+            key={h.id}
+            onClick={() => toggle(today, h.id)}
+            className="text-left rounded-2xl p-3 border transition hover:-translate-y-0.5"
+            style={{ background: done ? `${h.color}33` : 'rgba(0,0,0,0.25)', borderColor: done ? `${h.color}66` : 'rgba(255,255,255,0.05)' }}
+          >
+            <div className="flex items-center justify-between">
+              <span className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: `${h.color}26`, color: h.color }}>
+                <Icon className="w-3.5 h-3.5" />
+              </span>
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center border ${done ? 'border-transparent' : 'border-white/20'}`} style={done ? { background: h.color } : undefined}>
+                {done && <Check className="w-3 h-3 text-black" strokeWidth={3} />}
+              </span>
+            </div>
+            <div className="mt-2.5 text-sm font-medium text-white truncate">{h.short}</div>
+            <div className="mt-2 flex gap-[3px]">
+              {Array.from({ length: 7 }, (_, i) => today - 6 + i).map((d) => (
+                <span key={d} className="h-1.5 flex-1 rounded-full" style={{ background: d >= 1 && matrix[d]?.[h.id] ? h.color : 'rgba(255,255,255,0.08)' }} />
+              ))}
+            </div>
+            <div className="mt-1.5 text-[11px] text-zinc-500">{streak(h.id)}d streak · {count} this month</div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function HabitChartWidget({ color }: { color: string }) {
+  const { habits } = useHabits();
+  const data = useMemo(() => {
+    const out: { label: string; pct: number }[] = [];
+    if (typeof window === 'undefined' || !habits.length) return out;
+    const cache: Record<string, any> = {};
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = `cadence_habits_matrix_${d.getFullYear()}_${d.getMonth()}`;
+      if (!(key in cache)) {
+        try { cache[key] = JSON.parse(localStorage.getItem(key) || '{}'); } catch { cache[key] = {}; }
+      }
+      const rec = cache[key][d.getDate()] || {};
+      const done = habits.filter((h) => rec[h.id]).length;
+      out.push({ label: `${d.getDate()}/${d.getMonth() + 1}`, pct: Math.round((done / habits.length) * 100) });
+    }
+    return out;
+  }, [habits]);
+  const avg = data.length ? Math.round(data.reduce((a, b) => a + b.pct, 0) / data.length) : 0;
+  return (
+    <div className="h-full flex flex-col gap-3">
+      <div className="flex items-baseline gap-2">
+        <span className="text-3xl font-semibold tabular-nums" style={{ color }}>{avg}%</span>
+        <span className="text-xs text-zinc-500">average completion</span>
+      </div>
+      <div className="h-36">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+            <XAxis dataKey="label" tick={{ fill: '#71717a', fontSize: 10 }} axisLine={false} tickLine={false} interval={6} />
+            <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={{ background: '#111114', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }} formatter={(v: any) => [`${v}%`, 'Done']} />
+            <Bar dataKey="pct" radius={[6, 6, 6, 6]}>
+              {data.map((d, i) => (
+                <Cell key={i} fill={d.pct === 0 ? 'rgba(255,255,255,0.08)' : color} fillOpacity={0.35 + (d.pct / 100) * 0.65} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function TasksWidget({ todos, add, update }: { todos: Todo[]; add: (t: Partial<Todo>) => void; update: (id: string, p: Partial<Todo>) => void }) {
+  const [title, setTitle] = useState('');
+  const open = todos.filter((t) => t.tag !== 'Done').sort((a, b) => (a.dueDate || '9').localeCompare(b.dueDate || '9')).slice(0, 5);
+  const done = todos.filter((t) => t.tag === 'Done').length;
+  const pct = todos.length ? Math.round((done / todos.length) * 100) : 0;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
+          <div className="h-full rounded-full bg-[#60a5fa] transition-all" style={{ width: `${pct}%` }} />
+        </div>
+        <span className="text-xs text-zinc-400 tabular-nums">{done}/{todos.length} done</span>
+      </div>
+      <ul className="space-y-1">
+        {open.map((t) => (
+          <li key={t.id} className="flex items-center gap-2.5 py-1.5">
+            <button onClick={() => update(t.id, { tag: 'Done' })} aria-label="Complete" className="w-[18px] h-[18px] rounded-full border border-zinc-600 hover:border-[#60a5fa] shrink-0" />
+            <span className="flex-1 min-w-0 truncate text-sm text-zinc-200">{t.title}</span>
+            {isOverdue(t) && <span className="text-[11px] text-rose-400">Overdue</span>}
+          </li>
+        ))}
+        {!open.length && <li className="text-sm text-zinc-500 py-2">{todos.length ? 'All done. Nice.' : 'Nothing on your list yet.'}</li>}
+      </ul>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!title.trim()) return;
+          add({ title: title.trim(), tag: 'To do', dueDate: '' });
+          setTitle('');
+        }}
+        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-black/25 border border-white/[0.05]"
+      >
+        <Plus className="w-3.5 h-3.5 text-zinc-500" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a task" className="flex-1 bg-transparent text-sm text-white placeholder:text-zinc-600 focus:outline-none" />
+      </form>
+    </div>
+  );
+}
+
+function FocusWidget({ color }: { color: string }) {
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const [log, setLog] = useLocal<Record<string, number>>('cadence_focus_log', {});
+  const [length, setLength] = useLocal<number>('cadence_focus_length', 25);
+  const [left, setLeft] = useState(length * 60);
+  const [running, setRunning] = useState(false);
+  const ref = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => { if (!running) setLeft(length * 60); }, [length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!running) return;
+    ref.current = setInterval(() => setLeft((s) => s - 1), 1000);
+    return () => { if (ref.current) clearInterval(ref.current); };
+  }, [running]);
+  useEffect(() => {
+    if (left > 0) return;
+    setRunning(false);
+    setLog({ ...log, [todayKey]: (log[todayKey] || 0) + 1 });
+    setLeft(length * 60);
+  }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pct = 100 - (left / (length * 60)) * 100;
+  const mm = String(Math.floor(left / 60)).padStart(2, '0');
+  const ss = String(left % 60).padStart(2, '0');
+  const sessions = log[todayKey] || 0;
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className="relative">
+        <Ring pct={pct} color={color} size={132} />
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-3xl font-semibold text-white tabular-nums">{mm}:{ss}</span>
+          <span className="text-[11px] text-zinc-500">{sessions} today</span>
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <button onClick={() => setRunning((r) => !r)} className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold text-black" style={{ background: color }}>
+          {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />} {running ? 'Pause' : 'Start'}
+        </button>
+        <button onClick={() => { setRunning(false); setLeft(length * 60); }} aria-label="Reset" className="p-2 rounded-full bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]"><RotateCcw className="w-4 h-4" /></button>
+      </div>
+      <div className="flex gap-1">
+        {[15, 25, 50].map((m) => (
+          <button key={m} onClick={() => setLength(m)} className={`px-2.5 py-1 rounded-full text-[11px] ${length === m ? 'bg-white/[0.14] text-white' : 'text-zinc-500 hover:text-white'}`}>{m}m</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ScheduleWidget({ color }: { color: string }) {
+  const [schedule] = useLocal<Record<string, Record<string, { code: string; color: string }>>>('cadence_study_schedule', {});
+  const day = DAYS[new Date().getDay()];
+  const classes = STUDY_SLOTS.map((slot) => ({ slot, cell: schedule[day]?.[slot] })).filter((x) => x.cell?.code);
+  if (!classes.length) return <Empty text={`Nothing scheduled for ${day}.`} href="/app/study" cta="Open timetable" />;
+  return (
+    <ol className="relative space-y-3 pl-4 border-l border-white/10">
+      {classes.map(({ slot, cell }) => (
+        <li key={slot} className="relative">
+          <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full" style={{ background: cell?.color || color }} />
+          <div className="text-[11px] text-zinc-500 tabular-nums">{slot}</div>
+          <div className="text-sm font-medium text-white">{cell?.code}</div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const PIE = ['#34d399', '#60a5fa', '#a78bfa', '#fb7185', '#fb923c', '#facc15', '#2dd4bf', '#f472b6'];
+
+function BudgetWidget({ txs }: { txs: Tx[] }) {
+  const { formatCurrency } = useCurrency();
+  const ym = new Date().toISOString().slice(0, 7);
+  const month = txs.filter((t) => (t.date || '').startsWith(ym));
+  const income = month.filter((t) => t.type === 'Income').reduce((a, t) => a + t.amount, 0);
+  const spent = month.filter((t) => t.type === 'Expense').reduce((a, t) => a + t.amount, 0);
+  const byCat = Object.entries(
+    month.filter((t) => t.type === 'Expense').reduce<Record<string, number>>((acc, t) => ({ ...acc, [t.category]: (acc[t.category] || 0) + t.amount }), {})
+  ).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+  if (!month.length) return <Empty text="No transactions this month yet." href="/app/budget" cta="Log a transaction" />;
+  return (
+    <div className="flex items-center gap-5">
+      <div className="w-32 h-32 shrink-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie data={byCat.length ? byCat : [{ name: 'None', value: 1 }]} dataKey="value" innerRadius={40} outerRadius={60} paddingAngle={3} stroke="none">
+              {(byCat.length ? byCat : [{ name: 'None', value: 1 }]).map((_, i) => <Cell key={i} fill={byCat.length ? PIE[i % PIE.length] : 'rgba(255,255,255,0.08)'} />)}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="flex-1 min-w-0 space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          <div><div className="text-[11px] text-zinc-500">In</div><div className="text-lg font-semibold text-emerald-400 tabular-nums">{formatCurrency(income)}</div></div>
+          <div><div className="text-[11px] text-zinc-500">Out</div><div className="text-lg font-semibold text-rose-400 tabular-nums">{formatCurrency(spent)}</div></div>
+        </div>
+        <ul className="space-y-1">
+          {byCat.slice(0, 4).map((c, i) => (
+            <li key={c.name} className="flex items-center gap-2 text-xs">
+              <span className="w-2 h-2 rounded-full" style={{ background: PIE[i % PIE.length] }} />
+              <span className="flex-1 truncate text-zinc-300">{c.name}</span>
+              <span className="text-zinc-400 tabular-nums">{formatCurrency(c.value)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function GoalsWidget({ goals }: { goals: Goal[] }) {
+  if (!goals.length) return <Empty text="Set a goal for this month." href="/app/goals" cta="Add a goal" />;
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {goals.slice(0, 6).map((g, i) => {
+        const pct = Math.round((g.currentValue / g.targetValue) * 100);
+        const color = PIE[(i + 4) % PIE.length];
+        return (
+          <div key={g.id} className="flex items-center gap-3 p-2.5 rounded-2xl bg-black/25 border border-white/[0.05]">
+            <div className="relative">
+              <Ring pct={pct} color={color} size={52} />
+              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold text-white tabular-nums">{Math.min(100, pct)}%</span>
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm text-white leading-snug line-clamp-2">{g.title}</div>
+              <div className="text-[11px] text-zinc-500 tabular-nums">{g.currentValue}/{g.targetValue} {g.unit}</div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ReadingWidget({ books, color }: { books: Book[]; color: string }) {
+  const reading = books.filter((b) => b.status === 'Reading');
+  const finished = books.filter((b) => b.status === 'Completed').length;
+  if (!books.length) return <Empty text="Add the book you're reading." href="/app/books" cta="Add a book" />;
+  return (
+    <div className="space-y-3">
+      <div className="text-xs text-zinc-500">{finished} finished · {reading.length} in progress</div>
+      {reading.slice(0, 3).map((b) => {
+        const pct = Math.round((b.progressPages / Math.max(1, b.totalPages)) * 100);
+        return (
+          <div key={b.id}>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-sm text-white truncate">{b.title}</span>
+              <span className="text-[11px] text-zinc-500 tabular-nums">{pct}%</span>
+            </div>
+            <div className="mt-1.5 h-2 rounded-full bg-white/[0.06] overflow-hidden">
+              <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function NotesWidget() {
+  const [text, setText] = useLocal<string>('cadence_dashboard_notes', '');
+  return (
+    <textarea
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      placeholder="Jot something down…"
+      className="w-full h-full min-h-[120px] resize-none bg-black/20 rounded-xl p-3 text-sm text-zinc-200 placeholder:text-zinc-600 border border-white/[0.05] focus:outline-none focus:border-white/15"
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ page */
+
+export default function Dashboard() {
+  const { items: todos, addItem: addTodo, updateItem: updateTodo } = useCadenceModule<Todo>('todos', normTodo);
+  const { items: txs } = useCadenceModule<Tx>('budget', normTx);
+  const { items: goals } = useCadenceModule<Goal>('goals', normGoal);
+  const { items: books } = useCadenceModule<Book>('books', normBook);
+  const { habits, matrix, today } = useHabits();
+  const [schedule] = useLocal<Record<string, Record<string, { code: string }>>>('cadence_study_schedule', {});
+  const [rawLayout, setRawLayout] = useLocal<WidgetConfig[] | null>('cadence_dashboard_layout', null);
+  const layout = mergeLayout(rawLayout);
+  const [customizing, setCustomizing] = useState(false);
+
+  const save = (next: WidgetConfig[]) => setRawLayout(next);
+  const patch = (id: WidgetId, p: Partial<WidgetConfig>) => save(layout.map((w) => (w.id === id ? { ...w, ...p } : w)));
+  const move = (id: WidgetId, dir: -1 | 1) => {
+    const visible = layout.filter((w) => w.visible);
+    const i = visible.findIndex((w) => w.id === id);
+    const j = i + dir;
+    if (j < 0 || j >= visible.length) return;
+    const a = layout.indexOf(visible[i]);
+    const b = layout.indexOf(visible[j]);
+    const next = [...layout];
+    [next[a], next[b]] = [next[b], next[a]];
+    save(next);
+  };
+
+  const habitsDone = habits.filter((h) => matrix[today]?.[h.id]).length;
+  const classesToday = Object.values(schedule[DAYS[new Date().getDay()]] || {}).filter((c) => c?.code).length;
+
+  const render = (w: WidgetConfig) => {
+    switch (w.id) {
+      case 'today': return <TodayWidget todos={todos} habitsDone={habitsDone} habitsTotal={habits.length} classes={classesToday} />;
+      case 'habits': return <HabitsWidget />;
+      case 'habitChart': return <HabitChartWidget color={w.color} />;
+      case 'tasks': return <TasksWidget todos={todos} add={(t) => addTodo(t)} update={(id, p) => updateTodo(id, { ...p, completed: p.tag === 'Done' } as any)} />;
+      case 'focus': return <FocusWidget color={w.color} />;
+      case 'schedule': return <ScheduleWidget color={w.color} />;
+      case 'budget': return <BudgetWidget txs={txs} />;
+      case 'goals': return <GoalsWidget goals={goals} />;
+      case 'reading': return <ReadingWidget books={books} color={w.color} />;
+      case 'notes': return <NotesWidget />;
+    }
+  };
+
+  const hidden = layout.filter((w) => !w.visible);
+
+  return (
+    <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col gap-6">
+      <PageCover pageId="overview" title="Dashboard" subtitle="Your day at a glance.">
+        <button
+          onClick={() => setCustomizing((v) => !v)}
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition ${customizing ? 'bg-white text-black' : 'bg-white/[0.06] text-zinc-200 hover:bg-white/[0.1]'}`}
+        >
+          <SlidersHorizontal className="w-4 h-4" /> {customizing ? 'Done' : 'Customize'}
+        </button>
+      </PageCover>
+
+      {customizing && (
+        <div className="cad-card p-4 flex flex-wrap items-center gap-2" style={{ borderColor: 'rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.03)' }}>
+          <span className="text-sm text-zinc-400 mr-2">Move, resize, recolour or hide widgets.</span>
+          {hidden.length > 0 && <span className="text-sm text-zinc-500">Add:</span>}
+          {hidden.map((w) => {
+            const Icon = WIDGETS[w.id].icon;
+            return (
+              <button key={w.id} onClick={() => patch(w.id, { visible: true })} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition hover:-translate-y-0.5"
+                style={{ background: `${w.color}1a`, borderColor: `${w.color}40`, color: w.color }}>
+                <Plus className="w-3 h-3" /><Icon className="w-3.5 h-3.5" /> {WIDGETS[w.id].title}
+              </button>
+            );
+          })}
+          <button onClick={() => save(DEFAULT_LAYOUT)} className="ml-auto text-xs text-zinc-500 hover:text-white">Reset layout</button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {layout.filter((w) => w.visible).map((w) => (
+          <Card
+            key={w.id}
+            cfg={w}
+            customizing={customizing}
+            onMove={(d) => move(w.id, d)}
+            onResize={() => patch(w.id, { size: NEXT_SIZE[w.size] })}
+            onHide={() => patch(w.id, { visible: false })}
+            onColor={(color) => patch(w.id, { color })}
+          >
+            {render(w)}
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

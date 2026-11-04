@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { startSync } from '@/lib/sync';
+import { useAppearance } from '@/lib/appearance';
 import { AppSidebar } from '@/components/shell/AppSidebar';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import { CurrencyProvider } from '@/context/CurrencyContext';
@@ -14,6 +15,7 @@ export default function WorkspaceLayout({
 }) {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
+  useAppearance();
 
   useEffect(() => {
     startSync().then(async (u) => {
@@ -70,7 +72,7 @@ export default function WorkspaceLayout({
           />
 
           <main
-            className="cad-workspace flex-1 bg-black h-full overflow-y-auto overflow-x-hidden flex flex-col transition-all duration-300"
+            className="cad-workspace flex-1 h-full overflow-y-auto overflow-x-hidden flex flex-col transition-all duration-300"
           >
             {children}
           </main>

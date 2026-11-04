@@ -12,6 +12,7 @@ import {
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
+import { CHART_COLORS, ProgressRing, ChartCard, GroupedBars } from '@/components/charts/Charts';
 
 interface GoalItem {
   id: string;
@@ -155,13 +156,24 @@ export default function GoalsPage() {
             </p>
           </div>
         ) : (
+          <div className="space-y-4">
+          <ChartCard title="Progress overview" subtitle="Where each goal stands this month" color="#fbbf24">
+            <GroupedBars
+              height={180}
+              format={(v) => `${v}%`}
+              data={goals.map((g) => ({ label: g.title.length > 14 ? g.title.slice(0, 13) + '…' : g.title, progress: Math.min(100, Math.round((g.currentValue / Math.max(1, g.targetValue)) * 100)) }))}
+              series={[{ key: 'progress', label: 'Progress', color: '#fbbf24' }]}
+            />
+          </ChartCard>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {goals.map((g) => {
+            {goals.map((g, gi) => {
               const pct = Math.min(100, Math.round((g.currentValue / Math.max(1, g.targetValue)) * 100));
+              const color = CHART_COLORS[(gi + 5) % CHART_COLORS.length];
               return (
                 <div
                   key={g.id}
-                  className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4"
+                  className="cad-card p-5 hover:-translate-y-0.5 flex flex-col justify-between space-y-4"
+                  style={{ background: `linear-gradient(160deg, ${color}26, ${color}08 60%)`, borderColor: `${color}33` }}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
@@ -181,18 +193,18 @@ export default function GoalsPage() {
                       </button>
                     </div>
 
-                    <div className="mt-4 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs font-mono">
-                        <span className="text-zinc-500">Progress</span>
-                        <span className="text-zinc-200">
-                          {g.currentValue} / {g.targetValue} {g.unit} ({pct}%)
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/[0.06]">
-                        <div
-                          className="h-full bg-white transition-all duration-300"
-                          style={{ width: `${pct}%` }}
-                        />
+                    <div className="mt-4 flex items-center gap-4">
+                      <ProgressRing pct={pct} color={color} size={84} stroke={9}>
+                        <span className="text-base font-semibold text-white tabular-nums">{pct}%</span>
+                      </ProgressRing>
+                      <div>
+                        <div className="text-2xl font-semibold tabular-nums" style={{ color }}>
+                          {g.currentValue}
+                          <span className="text-sm text-zinc-500"> / {g.targetValue} {g.unit}</span>
+                        </div>
+                        <div className="text-xs text-zinc-500 mt-0.5">
+                          {pct >= 100 ? 'Completed' : `${Math.max(0, g.targetValue - g.currentValue)} ${g.unit} to go`}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -214,6 +226,7 @@ export default function GoalsPage() {
                 </div>
               );
             })}
+          </div>
           </div>
         )}
       </div>

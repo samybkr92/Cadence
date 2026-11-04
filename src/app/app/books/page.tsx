@@ -12,6 +12,7 @@ import {
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
+import { ChartCard, Donut, GroupedBars } from '@/components/charts/Charts';
 
 interface BookItem {
   id: string;
@@ -95,6 +96,35 @@ export default function BooksPage() {
           <span>Add Book</span>
         </button>
       </PageCover>
+
+      {books.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-5">
+            <ChartCard title="Your shelf" subtitle="Books by status" color="#f472b6">
+              <Donut
+                size={150}
+                centerValue={String(books.length)}
+                centerLabel="books"
+                data={(['Reading', 'Want to Read', 'Completed'] as const)
+                  .map((st) => ({ name: st, value: books.filter((b) => b.status === st).length }))
+                  .filter((d) => d.value > 0)}
+              />
+            </ChartCard>
+          </div>
+          <div className="lg:col-span-7">
+            <ChartCard title="Pages read" subtitle={`${books.reduce((a, b) => a + Math.min(b.progressPages, b.totalPages), 0)} pages so far`} color="#60a5fa">
+              <GroupedBars
+                height={170}
+                data={books.slice(0, 8).map((b) => ({ label: b.title.length > 12 ? b.title.slice(0, 11) + '…' : b.title, read: Math.min(b.progressPages, b.totalPages), left: Math.max(0, b.totalPages - b.progressPages) }))}
+                series={[
+                  { key: 'read', label: 'Read', color: '#f472b6' },
+                  { key: 'left', label: 'Remaining', color: 'rgba(255,255,255,0.12)' },
+                ]}
+              />
+            </ChartCard>
+          </div>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">

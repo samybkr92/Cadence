@@ -19,6 +19,7 @@ import {
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
+import { ChartCard, GroupedBars, Donut } from '@/components/charts/Charts';
 
 interface Transaction {
   id: string;
@@ -277,6 +278,52 @@ export default function BudgetPage() {
           </div>
         </div>
       </div>
+
+      {/* Charts */}
+      {(() => {
+        const months = Array.from({ length: 6 }, (_, i) => {
+          const d = new Date();
+          d.setDate(1);
+          d.setMonth(d.getMonth() - (5 - i));
+          const ym = d.toISOString().slice(0, 7);
+          const inMonth = transactions.filter((t) => (t.date || '').startsWith(ym));
+          return {
+            label: d.toLocaleDateString(undefined, { month: 'short' }),
+            income: inMonth.filter((t) => t.type === 'Income').reduce((a, t) => a + t.amount, 0),
+            spent: inMonth.filter((t) => t.type === 'Expense').reduce((a, t) => a + t.amount, 0),
+          };
+        });
+        const ym = new Date().toISOString().slice(0, 7);
+        const byCat = Object.entries(
+          transactions
+            .filter((t) => t.type === 'Expense' && (t.date || '').startsWith(ym))
+            .reduce<Record<string, number>>((acc, t) => ({ ...acc, [t.category]: (acc[t.category] || 0) + t.amount }), {})
+        )
+          .map(([name, value]) => ({ name, value }))
+          .sort((a, b) => b.value - a.value);
+        const spentThisMonth = byCat.reduce((a, c) => a + c.value, 0);
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-7">
+              <ChartCard title="Income vs spending" subtitle="Last 6 months" color="#34d399">
+                <GroupedBars
+                  data={months}
+                  format={(v) => formatCurrency(v)}
+                  series={[
+                    { key: 'income', label: 'Income', color: '#34d399' },
+                    { key: 'spent', label: 'Spending', color: '#fb7185' },
+                  ]}
+                />
+              </ChartCard>
+            </div>
+            <div className="lg:col-span-5">
+              <ChartCard title="Where it went" subtitle="Spending by category this month" color="#a78bfa">
+                <Donut data={byCat} format={(v) => formatCurrency(v)} centerValue={formatCurrency(spentThisMonth)} centerLabel="spent" size={170} />
+              </ChartCard>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Main Budget Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

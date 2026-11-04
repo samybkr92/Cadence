@@ -146,3 +146,16 @@ main.cad-workspace [class~="border-dashed"] {
   background: radial-gradient(120% 140% at 50% 0%, rgba(255,255,255,0.06), rgba(255,255,255,0.015) 60%);
 }
 main.cad-workspace .italic.text-zinc-600, main.cad-workspace .italic.text-zinc-500 { font-style: normal; color: #8b8b94; }
+
+/* ---------- Appearance (set from the Appearance panel) ---------- */
+:root { --accent: #60a5fa; --r-card: 28px; --r-inner: 16px; --ws-bg: #000; }
+main.cad-workspace { background-color: var(--ws-bg); }
+main.cad-workspace .rounded-2xl,
+main.cad-workspace .rounded-3xl,
+main.cad-workspace [class*="rounded-[2"] { border-radius: var(--r-card); }
+main.cad-workspace .rounded-xl { border-radius: var(--r-inner); }
+.cad-card { border-radius: var(--r-card); border: 1px solid; transition: transform .15s ease, border-color .15s ease; }
+[data-card-style="solid"] main.cad-workspace .cad-card { background: #121216 !important; border-color: rgba(255,255,255,0.06) !important; }
+[data-card-style="outline"] main.cad-workspace .cad-card { background: transparent !important; border-color: rgba(255,255,255,0.14) !important; }
+.accent-text { color: var(--accent); }
+.accent-bg { background: var(--accent); }

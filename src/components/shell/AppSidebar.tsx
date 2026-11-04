@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { CadenceLogo } from './CadenceLogo';
 import { useCurrency, CURRENCIES } from '@/context/CurrencyContext';
 import { SYNC_EVENT, SyncStatus, signOut } from '@/lib/sync';
+import { AppearancePanel } from './AppearancePanel';
 import {
   CustomPage,
   PAGES_EVENT,
@@ -40,6 +41,8 @@ import {
   EyeOff,
   X,
   LogOut,
+  Paintbrush,
+  Settings,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -138,6 +141,8 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail }: 
   const [customizing, setCustomizing] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [showAppearance, setShowAppearance] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const onSync = (e: Event) => setSyncStatus((e as CustomEvent).detail.status);
@@ -258,61 +263,48 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail }: 
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="p-3 m-3 rounded-3xl bg-white/[0.03] border border-white/[0.05] space-y-1">
-        <button
-          onClick={() => setCustomizing((v) => !v)}
-          className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] transition-colors ${
-            customizing ? 'text-white bg-white/[0.06]' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
-          }`}
-        >
-          <SlidersHorizontal className="w-4 h-4 text-zinc-500" strokeWidth={1.75} />
-          <span>{customizing ? 'Done customizing' : 'Customize sidebar'}</span>
-        </button>
-        <div className="px-2.5 py-1.5 rounded-md flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[13px] text-zinc-400">
-            <Coins className="w-4 h-4 text-zinc-500" />
-            <span>Currency</span>
+      {/* Footer: account + settings menu */}
+      <div className="relative p-2 m-3 rounded-3xl bg-white/[0.03] border border-white/[0.05]">
+        {menuOpen && (
+          <div className="absolute bottom-full left-0 right-0 mb-2 p-2 rounded-2xl bg-[#111114] border border-white/[0.08] shadow-2xl space-y-0.5 z-30">
+            <button onClick={() => { setShowAppearance(true); setMenuOpen(false); }} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
+              <Paintbrush className="w-4 h-4 text-zinc-500" /> Appearance
+            </button>
+            <button onClick={() => { setCustomizing((v) => !v); setMenuOpen(false); }} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
+              <SlidersHorizontal className="w-4 h-4 text-zinc-500" /> {customizing ? 'Done customizing sidebar' : 'Customize sidebar'}
+            </button>
+            <div className="px-2.5 py-2 rounded-xl flex items-center justify-between text-[13px] text-zinc-300">
+              <span className="flex items-center gap-2.5"><Coins className="w-4 h-4 text-zinc-500" /> Currency</span>
+              <select value={currency.code} onChange={(e) => setCurrencyCode(e.target.value)} className="bg-transparent text-xs text-zinc-300 focus:outline-none cursor-pointer">
+                {CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>
+                ))}
+              </select>
+            </div>
+            <button onClick={() => { onExportBackup(); setMenuOpen(false); }} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
+              <Download className="w-4 h-4 text-zinc-500" /> Export backup
+            </button>
+            <div className="h-px bg-white/[0.06] my-1" />
+            <button onClick={() => signOut()} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-rose-300 hover:bg-white/[0.06]">
+              <LogOut className="w-4 h-4 text-zinc-500" /> Log out
+            </button>
           </div>
-          <select
-            value={currency.code}
-            onChange={(e) => setCurrencyCode(e.target.value)}
-            className="bg-transparent text-xs text-zinc-300 hover:text-white focus:outline-none cursor-pointer"
-          >
-            {CURRENCIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code} ({c.symbol})
-              </option>
-            ))}
-          </select>
-        </div>
-        <button
-          onClick={onExportBackup}
-          className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] transition-colors"
-        >
-          <Download className="w-4 h-4 text-zinc-500" strokeWidth={1.75} />
-          <span>Export backup</span>
-        </button>
-        <div className="mt-1 pt-2 border-t border-white/[0.05] flex items-center gap-2.5 px-2.5 py-1.5">
-          <span className="w-7 h-7 rounded-full bg-white/[0.08] flex items-center justify-center text-xs font-semibold text-white uppercase shrink-0">
+        )}
+        <button onClick={() => setMenuOpen((v) => !v)} className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-2xl hover:bg-white/[0.04] transition text-left">
+          <span className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-black uppercase shrink-0" style={{ background: 'var(--accent)' }}>
             {userEmail.charAt(0)}
           </span>
-          <div className="flex-1 min-w-0">
-            <div className="text-[13px] text-zinc-200 truncate">{userEmail}</div>
-            <div className="text-[11px] text-zinc-500">
+          <span className="flex-1 min-w-0">
+            <span className="block text-[13px] text-zinc-200 truncate">{userEmail}</span>
+            <span className="block text-[11px] text-zinc-500">
               {syncStatus === 'saving' ? 'Saving…' : syncStatus === 'offline' ? 'Offline, will retry' : 'All changes saved'}
-            </div>
-          </div>
-          <button
-            onClick={() => signOut()}
-            title="Log out"
-            aria-label="Log out"
-            className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.06] transition"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
+            </span>
+          </span>
+          <Settings className="w-4 h-4 text-zinc-500 shrink-0" />
+        </button>
       </div>
+
+      {showAppearance && <AppearancePanel onClose={() => setShowAppearance(false)} />}
 
       {/* Template picker */}
       {showTemplates && (
