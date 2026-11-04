@@ -8,11 +8,15 @@ function resolveDatabaseConfig() {
   const env = process.env;
 
   // Supabase on Vercel typically populates POSTGRES_PRISMA_URL or POSTGRES_URL
+  // Accept Vercel/Supabase integration variables with any custom prefix (e.g. STORAGE_POSTGRES_PRISMA_URL)
+  const find = (suffix) => env[suffix] || (Object.entries(env).find(([k, v]) => k.endsWith(suffix) && v) || [])[1];
+  const isPg = (v) => /^postgres(ql)?:\/\//.test(v || '');
   const postgresUrl =
-    env.POSTGRES_PRISMA_URL ||
-    env.POSTGRES_URL ||
+    find('POSTGRES_PRISMA_URL') ||
+    find('POSTGRES_URL') ||
     env.SUPABASE_DATABASE_URL ||
-    env.DATABASE_URL;
+    env.DATABASE_URL ||
+    (Object.entries(env).find(([k, v]) => k.endsWith('_URL') && isPg(v)) || [])[1];
 
   const isPostgres =
     typeof postgresUrl === 'string' &&
@@ -40,7 +44,7 @@ function resolveDatabaseConfig() {
     }
 
     // Automatically synchronize schema tables with Supabase PostgreSQL on build
-    const directUrl = env.POSTGRES_URL_NON_POOLING || postgresUrl;
+    const directUrl = find('POSTGRES_URL_NON_POOLING') || postgresUrl;
     try {
       console.log('[cadence-db] Synchronizing schema tables with Supabase PostgreSQL...');
       execSync('npx prisma db push --skip-generate', {
@@ -52,6 +56,9 @@ function resolveDatabaseConfig() {
       console.warn('[cadence-db] Note on schema sync:', err.message);
     }
   } else {
+    if (process.env.VERCEL) {
+      console.warn('[cadence-db] WARNING: no Postgres connection found. Connect Supabase in Vercel > Storage; SQLite on Vercel is not persistent.');
+    }
     // Local development or SQLite mode
     if (schemaContent.includes('provider = "postgresql"')) {
       schemaContent = schemaContent.replace('provider = "postgresql"', 'provider = "sqlite"');

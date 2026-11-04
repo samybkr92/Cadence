@@ -5,11 +5,15 @@ import fs from 'fs';
 // Setup database URL with Vercel serverless /tmp fallback if using SQLite, or Supabase PostgreSQL
 function getDatabaseUrl(): string {
   const env = process.env;
+  // Accept Vercel/Supabase integration variables with any custom prefix (e.g. STORAGE_POSTGRES_PRISMA_URL)
+  const find = (suffix: string) =>
+    env[suffix] || Object.entries(env).find(([k, v]) => k.endsWith(suffix) && v)?.[1];
   const postgresUrl =
-    env.POSTGRES_PRISMA_URL ||
-    env.POSTGRES_URL ||
+    find('POSTGRES_PRISMA_URL') ||
+    find('POSTGRES_URL') ||
     env.SUPABASE_DATABASE_URL ||
-    env.DATABASE_URL;
+    env.DATABASE_URL ||
+    Object.entries(env).find(([k, v]) => k.endsWith('_URL') && /^postgres(ql)?:\/\//.test(v || ''))?.[1];
 
   if (postgresUrl && (postgresUrl.startsWith('postgresql://') || postgresUrl.startsWith('postgres://'))) {
     return postgresUrl;
