@@ -79,7 +79,14 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               />
             </label>
             <label className="block">
-              <span className="text-xs font-medium text-zinc-400">Password</span>
+              <span className="flex items-center justify-between text-xs font-medium text-zinc-400">
+                Password
+                {!isSignup && (
+                  <Link href="/forgot-password" className="text-zinc-400 hover:text-white">
+                    Forgot password?
+                  </Link>
+                )}
+              </span>
               <input
                 type="password"
                 required

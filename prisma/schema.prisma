@@ -254,3 +254,19 @@ model UserData {
   snapshot  String   @default("{}") // JSON map of the user's workspace state
   updatedAt DateTime @updatedAt
 }
+
+model PasswordResetToken {
+  id        String    @id // sha256 of the token sent by email
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
+}
