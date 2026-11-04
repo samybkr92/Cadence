@@ -22,6 +22,7 @@ import {
   BookOpen as BookOpenIcon,
 } from 'lucide-react';
 import { useHabits, iconFor, HABIT_ICONS, HABIT_COLORS, Habit } from '@/lib/habits';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
@@ -71,11 +72,12 @@ export default function HabitsPage() {
   };
 
   // Compute overall month completion %
-  const totalChecksPossible = daysInMonth * CORE_HABITS.length;
+  const daysSoFar = Math.min(daysInMonth, now.getDate());
+  const totalChecksPossible = daysSoFar * CORE_HABITS.length;
   const totalChecksDone = Object.values(monthData).reduce((acc, rec) => {
     return acc + CORE_HABITS.filter((h) => rec[h.id]).length;
   }, 0);
-  const overallMonthPct = Math.round((totalChecksDone / (totalChecksPossible || 1)) * 100);
+  const overallMonthPct = Math.min(100, Math.round((totalChecksDone / (totalChecksPossible || 1)) * 100));
 
   return (
     <div className="w-full min-h-full p-4 sm:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
@@ -111,23 +113,76 @@ export default function HabitsPage() {
       {/* Main Layout: Split into Left Habit List & Right Month Table / Gallery */}
       {viewMode === 'gallery' && (
         <div className="space-y-5">
-          <div className="flex items-end justify-between">
-            <div>
-              <div className="text-sm text-zinc-400">
-                {CORE_HABITS.filter((h) => (monthData[now.getDate()] || {})[h.id]).length} of {CORE_HABITS.length} done today
-              </div>
-            </div>
-            <button
-              onClick={() => setEditing({ id: `h_${Date.now().toString(36)}`, name: '', short: '', color: HABIT_COLORS[habits.length % HABIT_COLORS.length], icon: 'heart' })}
-              className="ml-auto mr-6 flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 transition"
-            >
-              <Plus className="w-4 h-4" /> New habit
-            </button>
-            <div className="text-right">
-              <div className="text-3xl font-semibold tracking-tight text-white tabular-nums">{overallMonthPct}%</div>
-              <div className="text-xs text-zinc-500">{MONTH_NAMES[currentMonth]} consistency</div>
-            </div>
-          </div>
+          {(() => {
+            const today = now.getDate();
+            const daily = daysArray.map((d) => {
+              const rec = monthData[d] || {};
+              const done = CORE_HABITS.filter((h) => rec[h.id]).length;
+              const pct = CORE_HABITS.length ? Math.round((done / CORE_HABITS.length) * 100) : 0;
+              const date = new Date(currentYear, currentMonth, d);
+              return { day: d, label: String(d), weekday: date.toLocaleDateString(undefined, { weekday: 'short' }), pct, future: d > today };
+            });
+            const past = daily.filter((d) => !d.future);
+            const best = past.reduce((a, b) => (b.pct > a.pct ? b : a), past[0] || daily[0]);
+            const perHabit = CORE_HABITS.map((h) => ({ h, n: past.filter((d) => monthData[d.day]?.[h.id]).length }));
+            const top = perHabit.sort((a, b) => b.n - a.n)[0];
+            const doneToday = CORE_HABITS.filter((h) => (monthData[today] || {})[h.id]).length;
+            return (
+              <section className="cad-card p-5 sm:p-6" style={{ background: 'linear-gradient(160deg, rgba(74,222,128,0.14), rgba(74,222,128,0.03) 55%, rgba(255,255,255,0.015))', borderColor: 'rgba(74,222,128,0.22)' }}>
+                <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
+                  <div>
+                    <div className="text-sm text-zinc-400">{now.toLocaleDateString(undefined, { weekday: 'long' })} {now.getDate()}</div>
+                    <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">{MONTH_NAMES[currentMonth]} {currentYear}</h2>
+                    <div className="mt-1 text-sm text-zinc-500">{doneToday} of {CORE_HABITS.length} done today</div>
+                  </div>
+                  <div className="flex items-center gap-3 sm:gap-6 flex-wrap">
+                    <div>
+                      <div className="text-[11px] text-zinc-500">Month so far</div>
+                      <div className="text-3xl font-semibold tabular-nums text-[#4ade80]">{overallMonthPct}%</div>
+                    </div>
+                    {best && best.pct > 0 && (
+                      <div>
+                        <div className="text-[11px] text-zinc-500">Best day</div>
+                        <div className="text-lg font-semibold text-white tabular-nums">{best.weekday} {best.day} · {best.pct}%</div>
+                      </div>
+                    )}
+                    {top && top.n > 0 && (
+                      <div>
+                        <div className="text-[11px] text-zinc-500">Most consistent</div>
+                        <div className="text-lg font-semibold" style={{ color: top.h.color }}>{top.h.short}</div>
+                      </div>
+                    )}
+                    <button
+                      onClick={() => setEditing({ id: `h_${Date.now().toString(36)}`, name: '', short: '', color: HABIT_COLORS[habits.length % HABIT_COLORS.length], icon: 'heart' })}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 transition"
+                    >
+                      <Plus className="w-4 h-4" /> New habit
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-5 h-44">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={daily} margin={{ top: 6, right: 0, left: -18, bottom: 0 }}>
+                      <XAxis dataKey="label" tick={{ fill: '#71717a', fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={6} />
+                      <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={{ fill: '#52525b', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}%`} />
+                      <Tooltip
+                        cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                        contentStyle={{ background: '#111114', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }}
+                        labelFormatter={(l: any, p: any) => (p?.[0] ? `${p[0].payload.weekday} ${l} ${MONTH_NAMES[currentMonth]}` : l)}
+                        formatter={(v: any) => [`${v}%`, 'Completed']}
+                      />
+                      <Bar dataKey="pct" radius={[5, 5, 2, 2]} maxBarSize={18}>
+                        {daily.map((d) => (
+                          <Cell key={d.day} fill={d.future ? 'rgba(255,255,255,0.05)' : d.day === today ? '#ffffff' : '#4ade80'} fillOpacity={d.future ? 1 : 0.35 + (d.pct / 100) * 0.65} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </section>
+            );
+          })()}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             {CORE_HABITS.map((h) => {
               const today = now.getDate();
@@ -161,7 +216,14 @@ export default function HabitsPage() {
                     </button>
                     </div>
                   </div>
+                  <div className="flex items-center justify-between -mb-2">
+                    <span className="text-[11px] text-zinc-400">{MONTH_NAMES[currentMonth]}</span>
+                    <span className="text-[11px] text-zinc-500 tabular-nums">{count}/{daysInMonth} days</span>
+                  </div>
                   <div className="grid grid-cols-7 gap-1.5">
+                    {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => (
+                      <span key={`w${i}`} className="text-center text-[10px] font-medium text-zinc-500">{w}</span>
+                    ))}
                     {cells.map((d, i) => {
                       const on = d > 0 && Boolean((monthData[d] || {})[h.id]);
                       return (
@@ -170,9 +232,11 @@ export default function HabitsPage() {
                           disabled={d === 0}
                           title={d ? `${d} ${MONTH_NAMES[currentMonth]}` : ''}
                           onClick={() => d && toggleDayHabit(d, h.id)}
-                          className={`aspect-square rounded-[7px] transition hover:opacity-80 ${d === 0 ? 'invisible' : ''} ${d === today ? 'ring-1 ring-white/60' : ''}`}
+                          className={`aspect-square rounded-[7px] flex items-center justify-center transition hover:opacity-80 ${d === 0 ? 'invisible' : ''} ${d === today ? 'ring-1 ring-white/60' : ''}`}
                           style={{ background: on ? h.color : 'rgba(255,255,255,0.06)' }}
-                        />
+                        >
+                          <span className={`text-[9px] font-medium tabular-nums ${on ? 'text-black/60' : 'text-zinc-600'}`}>{d || ''}</span>
+                        </button>
                       );
                     })}
                   </div>

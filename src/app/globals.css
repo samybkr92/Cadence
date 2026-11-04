@@ -159,3 +159,10 @@ main.cad-workspace .rounded-xl { border-radius: var(--r-inner); }
 [data-card-style="outline"] main.cad-workspace .cad-card { background: transparent !important; border-color: rgba(255,255,255,0.14) !important; }
 .accent-text { color: var(--accent); }
 .accent-bg { background: var(--accent); }
+
+/* Calm the old all-caps micro labels across pages */
+main.cad-workspace .uppercase:is(.text-\[10px\], .text-\[11px\], .text-xs) {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}

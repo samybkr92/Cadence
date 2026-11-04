@@ -120,7 +120,7 @@ export default function SkillsCertificationsPage() {
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            ⊞ Table Database
+            Table
           </button>
         </div>
 
@@ -139,8 +139,8 @@ export default function SkillsCertificationsPage() {
               {type}
             </button>
           ))}
-          <span className="text-xs font-mono text-zinc-500 ml-2">
-            {completedCount}/{skills.length} Mastered
+          <span className="text-xs font-mono text-zinc-500 ml-2 whitespace-nowrap">
+            {completedCount}/{skills.length} mastered
           </span>
         </div>
       </div>
@@ -148,16 +148,16 @@ export default function SkillsCertificationsPage() {
       {/* Quick Add Form */}
       <form
         onSubmit={handleAddSkill}
-        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-col sm:flex-row gap-3"
+        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-col lg:flex-row gap-3"
       >
         <input
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="+ Add a skill, credential, or roadmap..."
-          className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
+          className="flex-1 min-w-0 bg-transparent px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={newType}
             onChange={(e) => setNewType(e.target.value)}
@@ -172,7 +172,7 @@ export default function SkillsCertificationsPage() {
             value={newProvider}
             onChange={(e) => setNewProvider(e.target.value)}
             placeholder="Provider / Platform (optional)"
-            className="w-48 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
+            className="w-full sm:w-48 bg-[#18181c] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
           />
           <input
             type="text"

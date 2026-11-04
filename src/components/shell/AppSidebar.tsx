@@ -7,6 +7,7 @@ import { CadenceLogo } from './CadenceLogo';
 import { useCurrency, CURRENCIES } from '@/context/CurrencyContext';
 import { SYNC_EVENT, SyncStatus, signOut } from '@/lib/sync';
 import { AppearancePanel } from './AppearancePanel';
+import { useUser, displayName } from '@/context/UserContext';
 import {
   CustomPage,
   PAGES_EVENT,
@@ -43,12 +44,15 @@ import {
   LogOut,
   Paintbrush,
   Settings,
+  UserRound,
 } from 'lucide-react';
 
 interface SidebarProps {
   onOpenCommandPalette: () => void;
   onExportBackup: () => void;
   userEmail: string;
+  open: boolean;
+  onClose: () => void;
 }
 
 const NAV_GROUPS = [
@@ -131,7 +135,7 @@ function NavLink({
   );
 }
 
-export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail }: SidebarProps) {
+export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, open, onClose }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { currency, setCurrencyCode } = useCurrency();
@@ -143,6 +147,13 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail }: 
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [showAppearance, setShowAppearance] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [editingName, setEditingName] = useState<string | null>(null);
+  const { user, setName } = useUser();
+
+  useEffect(() => {
+    onClose();
+    setMenuOpen(false);
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onSync = (e: Event) => setSyncStatus((e as CustomEvent).detail.status);
@@ -170,7 +181,9 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail }: 
   };
 
   return (
-    <aside className="w-[288px] h-full bg-[#050506] border-r border-white/[0.05] flex flex-col shrink-0 select-none z-20">
+    <>
+    <div onClick={onClose} aria-hidden className={`lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} />
+    <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-[288px] max-w-[85vw] h-full bg-[#050506] border-r border-white/[0.05] flex flex-col shrink-0 select-none transition-transform duration-300 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
       {/* Brand */}
       <div className="h-[72px] px-5 flex items-center justify-between">
         <Link href="/app" className="flex items-center gap-3 group">
@@ -267,6 +280,20 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail }: 
       <div className="relative p-2 m-3 rounded-3xl bg-white/[0.03] border border-white/[0.05]">
         {menuOpen && (
           <div className="absolute bottom-full left-0 right-0 mb-2 p-2 rounded-2xl bg-[#111114] border border-white/[0.08] shadow-2xl space-y-0.5 z-30">
+            {editingName !== null ? (
+              <form
+                onSubmit={async (e) => { e.preventDefault(); await setName(editingName); setEditingName(null); }}
+                className="flex items-center gap-1.5 p-1.5 rounded-xl bg-white/[0.04]"
+              >
+                <input autoFocus value={editingName} onChange={(e) => setEditingName(e.target.value)} placeholder="Your name" maxLength={60}
+                  className="flex-1 min-w-0 bg-transparent px-1.5 text-[13px] text-white focus:outline-none" />
+                <button type="submit" className="px-2.5 py-1 rounded-lg bg-white text-black text-xs font-semibold">Save</button>
+              </form>
+            ) : (
+              <button onClick={() => setEditingName(user.name || '')} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
+                <UserRound className="w-4 h-4 text-zinc-500" /> {user.name ? 'Change your name' : 'Add your name'}
+              </button>
+            )}
             <button onClick={() => { setShowAppearance(true); setMenuOpen(false); }} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
               <Paintbrush className="w-4 h-4 text-zinc-500" /> Appearance
             </button>
@@ -290,12 +317,12 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail }: 
             </button>
           </div>
         )}
-        <button onClick={() => setMenuOpen((v) => !v)} className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-2xl hover:bg-white/[0.04] transition text-left">
+        <button onClick={() => { setMenuOpen((v) => !v); setEditingName(null); }} className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-2xl hover:bg-white/[0.04] transition text-left">
           <span className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-black uppercase shrink-0" style={{ background: 'var(--accent)' }}>
-            {userEmail.charAt(0)}
+            {(user.name || userEmail).charAt(0)}
           </span>
           <span className="flex-1 min-w-0">
-            <span className="block text-[13px] text-zinc-200 truncate">{userEmail}</span>
+            <span className="block text-[13px] text-zinc-200 truncate">{user.name || displayName(user) || userEmail}</span>
             <span className="block text-[11px] text-zinc-500">
               {syncStatus === 'saving' ? 'Saving…' : syncStatus === 'offline' ? 'Offline, will retry' : 'All changes saved'}
             </span>
@@ -338,5 +365,6 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail }: 
         </div>
       )}
     </aside>
+    </>
   );
 }

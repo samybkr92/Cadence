@@ -54,7 +54,7 @@ export async function getCurrentUser() {
     if (session) await prisma.session.delete({ where: { id: session.id } }).catch(() => {});
     return null;
   }
-  return { id: session.user.id, email: session.user.email };
+  return { id: session.user.id, email: session.user.email, name: session.user.name };
 }
 
 export function normalizeEmail(email: unknown) {
@@ -63,4 +63,8 @@ export function normalizeEmail(email: unknown) {
 
 export function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+}
+
+export function cleanName(name: unknown) {
+  return typeof name === 'string' ? name.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
 }

@@ -157,16 +157,16 @@ export default function TasksPage() {
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Add a task and press Enter"
+          placeholder="Add a task"
           className="flex-1 min-w-0 bg-transparent border-none text-sm text-white placeholder:text-zinc-500 focus:outline-none"
         />
-        <label className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs text-zinc-400 hover:bg-white/[0.05] cursor-pointer">
+        <label title="Due date" className="flex items-center gap-1.5 px-2 sm:px-3 py-2 rounded-xl text-xs text-zinc-400 hover:bg-white/[0.05] cursor-pointer">
           <Calendar className="w-3.5 h-3.5" />
           <input
             type="date"
             value={due}
             onChange={(e) => setDue(e.target.value)}
-            className="bg-transparent border-none text-xs text-zinc-300 focus:outline-none [color-scheme:dark] w-[110px]"
+            className="bg-transparent border-none text-xs text-zinc-300 focus:outline-none [color-scheme:dark] w-[22px] sm:w-[110px]"
           />
         </label>
         <button

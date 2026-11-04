@@ -44,6 +44,7 @@ import { useHabits, iconFor } from '@/lib/habits';
 import { useTimetable, todayName } from '@/lib/timetable';
 import { useCurrency } from '@/context/CurrencyContext';
 import { PageCover } from '@/components/notion/PageCover';
+import { useUser, displayName } from '@/context/UserContext';
 
 /* ------------------------------------------------------------------ data */
 
@@ -188,7 +189,7 @@ function Card({
       className={`cad-card relative col-span-1 ${SIZE_CLASS[cfg.size]} p-5 flex flex-col gap-4 min-h-[190px] ${customizing ? 'ring-1 ring-white/15' : ''}`}
       style={{ background: `linear-gradient(160deg, ${c}24, ${c}08 55%, rgba(255,255,255,0.015))`, borderColor: `${c}2e` }}
     >
-      <header className="flex items-center justify-between gap-2">
+      <header className={`flex items-center justify-between gap-2 ${cfg.id === 'today' && !customizing ? 'hidden' : ''}`}>
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${c}26`, color: c }}>
             <Icon className="w-4 h-4" />
@@ -249,18 +250,61 @@ function Ring({ pct, color, size = 64 }: { pct: number; color: string; size?: nu
 
 /* --------------------------------------------------------------- widgets */
 
+function AnalogClock({ now, size = 168 }: { now: Date | null; size?: number }) {
+  const h = now ? now.getHours() % 12 : 10;
+  const m = now ? now.getMinutes() : 10;
+  const sec = now ? now.getSeconds() : 0;
+  const hourA = (h + m / 60) * 30;
+  const minA = (m + sec / 60) * 6;
+  const secA = sec * 6;
+  const c = 100;
+  const hand = (angle: number, len: number) => {
+    const r = (angle * Math.PI) / 180;
+    return { x2: c + Math.sin(r) * len, y2: c - Math.cos(r) * len };
+  };
+  return (
+    <svg viewBox="0 0 200 200" width={size} height={size} className="shrink-0" aria-label={now ? now.toLocaleTimeString() : 'Clock'}>
+      <defs>
+        <radialGradient id="face" cx="50%" cy="35%" r="70%">
+          <stop offset="0" stopColor="rgba(255,255,255,0.10)" />
+          <stop offset="1" stopColor="rgba(255,255,255,0.02)" />
+        </radialGradient>
+      </defs>
+      <circle cx={c} cy={c} r="96" fill="url(#face)" stroke="rgba(255,255,255,0.10)" strokeWidth="1.5" />
+      {Array.from({ length: 60 }, (_, i) => {
+        const major = i % 5 === 0;
+        const r = (i * 6 * Math.PI) / 180;
+        const r1 = major ? 78 : 84;
+        return (
+          <line key={i} x1={c + Math.sin(r) * r1} y1={c - Math.cos(r) * r1} x2={c + Math.sin(r) * 89} y2={c - Math.cos(r) * 89}
+            stroke="#fff" strokeOpacity={major ? 0.85 : 0.18} strokeWidth={major ? 3 : 1.2} strokeLinecap="round" />
+        );
+      })}
+      <line x1={c} y1={c} {...hand(hourA, 44)} stroke="#fff" strokeWidth="7" strokeLinecap="round" />
+      <line x1={c} y1={c} {...hand(minA, 66)} stroke="#fff" strokeOpacity="0.9" strokeWidth="4.5" strokeLinecap="round" />
+      <line x1={c} y1={c} {...hand(secA, 74)} stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+      <line x1={c} y1={c} {...hand(secA + 180, 14)} stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+      <circle cx={c} cy={c} r="6" fill="var(--accent)" />
+      <circle cx={c} cy={c} r="2.5" fill="#000" />
+    </svg>
+  );
+}
+
 function TodayWidget({ todos, habitsDone, habitsTotal, classes }: { todos: Todo[]; habitsDone: number; habitsTotal: number; classes: number }) {
+  const { user } = useUser();
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());
-    const t = setInterval(() => setNow(new Date()), 30000);
+    const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
   const h = now?.getHours() ?? 12;
   const greet = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const GreetIcon = h < 5 || h >= 20 ? Moon : h < 12 ? Sunrise : Sun;
+  const name = displayName(user);
   const open = todos.filter((t) => t.tag !== 'Done').length;
   const overdue = todos.filter(isOverdue).length;
+  const dayPct = now ? Math.round(((now.getHours() * 60 + now.getMinutes()) / 1440) * 100) : 0;
   const stats = [
     { label: 'Open tasks', value: open, color: '#60a5fa' },
     { label: 'Overdue', value: overdue, color: '#fb7185' },
@@ -268,19 +312,32 @@ function TodayWidget({ todos, habitsDone, habitsTotal, classes }: { todos: Todo[
     { label: 'Classes', value: classes, color: '#a78bfa' },
   ];
   return (
-    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-      <div>
-        <div className="flex items-center gap-2 text-sm text-zinc-400">
-          <GreetIcon className="w-4 h-4" /> {greet}
-        </div>
-        <div className="mt-2 text-4xl sm:text-5xl font-semibold tracking-tight text-white tabular-nums">
-          {now ? now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
-        </div>
-        <div className="mt-1 text-sm text-zinc-500">
-          {now ? now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : ''}
+    <div className="flex flex-col xl:flex-row xl:items-center gap-6">
+      <div className="flex items-center gap-5 sm:gap-7 flex-1 min-w-0">
+        <div className="hidden sm:block"><AnalogClock now={now} /></div>
+        <div className="sm:hidden"><AnalogClock now={now} size={104} /></div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-sm text-zinc-400">
+            <GreetIcon className="w-4 h-4 accent-text" /> {now ? now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}
+          </div>
+          <h2 className="mt-1.5 text-2xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
+            {greet}{name ? ',' : ''} <span className="accent-text">{name}</span>
+          </h2>
+          <div className="mt-2 flex items-baseline gap-2 tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold text-white">
+              {now ? now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+            </span>
+            <span className="text-sm text-zinc-500">{now ? String(now.getSeconds()).padStart(2, '0') : '--'}s</span>
+          </div>
+          <div className="mt-3 max-w-xs">
+            <div className="flex justify-between text-[11px] text-zinc-500"><span>Day</span><span className="tabular-nums">{dayPct}%</span></div>
+            <div className="mt-1 h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+              <div className="h-full rounded-full accent-bg transition-all" style={{ width: `${dayPct}%` }} />
+            </div>
+          </div>
         </div>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 lg:w-[560px]">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 xl:w-[520px]">
         {stats.map((s) => (
           <div key={s.label} className="rounded-2xl p-3.5 bg-black/25 border border-white/[0.05]">
             <div className="text-[11px] text-zinc-500">{s.label}</div>

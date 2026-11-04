@@ -114,7 +114,7 @@ function watchWrites() {
  * Runs once when the workspace opens. Returns the signed-in user, or null if not signed in.
  * May reload the page once after restoring the account's data into this browser.
  */
-export async function startSync(): Promise<{ id: string; email: string } | null> {
+export async function startSync(): Promise<{ id: string; email: string; name: string } | null> {
   const res = await fetch('/api/sync', { cache: 'no-store' }).catch(() => null);
   if (!res) {
     watchWrites();

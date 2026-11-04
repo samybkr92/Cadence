@@ -145,7 +145,7 @@ export default function MealsPage() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] w-fit">
+      <div className="flex items-center gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] max-w-full overflow-x-auto">
         {['All', ...SLOTS].map((slot) => (
           <button
             key={slot}
@@ -205,7 +205,7 @@ export default function MealsPage() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.04]">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 text-xs font-mono">
               <span className="text-zinc-500">Cals:</span>
               <input

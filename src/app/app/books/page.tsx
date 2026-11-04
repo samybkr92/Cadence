@@ -127,8 +127,8 @@ export default function BooksPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-black/60 border border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-black/60 border border-white/10 max-w-full overflow-x-auto">
           {['All', 'Reading', 'Want to Read', 'Completed'].map((tab) => (
             <button
               key={tab}

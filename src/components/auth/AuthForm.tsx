@@ -10,6 +10,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const next = params.get('next');
   const safeNext = next && next.startsWith('/app') ? next : '/app';
 
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -25,7 +26,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       const res = await fetch(`/api/auth/${mode}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(isSignup ? { name, email, password } : { email, password }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -66,6 +67,19 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           </p>
 
           <form onSubmit={submit} className="mt-8 space-y-3">
+            {isSignup && (
+              <label className="block">
+                <span className="text-xs font-medium text-zinc-400">Your name</span>
+                <input
+                  type="text"
+                  autoComplete="given-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="What should we call you?"
+                  className="mt-1.5 w-full px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/[0.08] text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition"
+                />
+              </label>
+            )}
             <label className="block">
               <span className="text-xs font-medium text-zinc-400">Email</span>
               <input
