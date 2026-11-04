@@ -16,14 +16,14 @@ import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 // 8 Core Daily Habit Templates
 const CORE_HABITS = [
-  { id: 'sleep', name: 'Sleep 7-8 hours', icon: '🛏️', short: 'Sleep' },
-  { id: 'food', name: 'Eat healthy meals', icon: '🍽️', short: 'Diet' },
-  { id: 'screen', name: 'Social media ≤ 90min', icon: '📱', short: 'Screen' },
-  { id: 'discipline', name: 'No bad habits', icon: '🚫', short: 'Clean' },
-  { id: 'water', name: 'Drink 2L water', icon: '💧', short: 'Water' },
-  { id: 'study', name: 'Study ≥ 2 hours', icon: '💻', short: 'Study' },
-  { id: 'workout', name: 'Exercise 30 minutes', icon: '🏋️‍♂️', short: 'Gym' },
-  { id: 'read', name: 'Read 30 minutes', icon: '📖', short: 'Read' },
+  { id: 'sleep', name: 'Sleep 7-8 hours', icon: '🛏️', short: 'Sleep', color: '#8b8cf6' },
+  { id: 'food', name: 'Eat healthy meals', icon: '🍽️', short: 'Diet', color: '#4ade80' },
+  { id: 'screen', name: 'Social media ≤ 90min', icon: '📱', short: 'Screen', color: '#38bdf8' },
+  { id: 'discipline', name: 'No bad habits', icon: '🚫', short: 'Clean', color: '#f472b6' },
+  { id: 'water', name: 'Drink 2L water', icon: '💧', short: 'Water', color: '#60a5fa' },
+  { id: 'study', name: 'Study ≥ 2 hours', icon: '💻', short: 'Study', color: '#a78bfa' },
+  { id: 'workout', name: 'Exercise 30 minutes', icon: '🏋️‍♂️', short: 'Gym', color: '#fb7185' },
+  { id: 'read', name: 'Read 30 minutes', icon: '📖', short: 'Read', color: '#fb923c' },
 ] as const;
 
 const MONTH_NAMES = [
@@ -35,7 +35,7 @@ type DayHabitRecord = Record<string, boolean>; // { sleep: true, food: false, ..
 type MonthlyData = Record<number, DayHabitRecord>; // { 1: { ... }, 2: { ... } }
 
 export default function HabitsPage() {
-  const [viewMode, setViewMode] = useState<'month' | 'gallery'>('month');
+  const [viewMode, setViewMode] = useState<'month' | 'gallery' | 'year'>('gallery');
   const now = new Date();
   const currentMonth = now.getMonth(); // 0..11
   const currentYear = now.getFullYear();
@@ -107,36 +107,103 @@ export default function HabitsPage() {
         quote="Progress not Perfection"
       >
         <div className="flex items-center gap-2">
-          {/* View Mode Switcher */}
-          <div className="flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.08]">
-            <button
-              onClick={() => setViewMode('month')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition ${
-                viewMode === 'month'
-                  ? 'bg-white text-black font-semibold shadow-sm'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <TableIcon className="w-3.5 h-3.5" />
-              <span>Table</span>
-            </button>
-            <button
-              onClick={() => setViewMode('gallery')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition ${
-                viewMode === 'gallery'
-                  ? 'bg-white text-black font-semibold shadow-sm'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Gallery Overview</span>
-            </button>
+          <div className="flex items-center gap-1 bg-white/[0.05] p-1 rounded-full">
+            {([
+              ['gallery', 'Cards', LayoutGrid],
+              ['month', 'Table', TableIcon],
+              ['year', 'Year', Calendar],
+            ] as const).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                onClick={() => setViewMode(id)}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+                  viewMode === id ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
         </div>
       </PageCover>
 
       {/* Main Layout: Split into Left Habit List & Right Month Table / Gallery */}
-      {viewMode === 'month' ? (
+      {viewMode === 'gallery' && (
+        <div className="space-y-5">
+          <div className="flex items-end justify-between">
+            <div>
+              <div className="text-sm text-zinc-400">
+                {CORE_HABITS.filter((h) => (monthData[now.getDate()] || {})[h.id]).length} of {CORE_HABITS.length} done today
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-semibold tracking-tight text-white tabular-nums">{overallMonthPct}%</div>
+              <div className="text-xs text-zinc-500">{MONTH_NAMES[currentMonth]} consistency</div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {CORE_HABITS.map((h) => {
+              const today = now.getDate();
+              const doneToday = Boolean((monthData[today] || {})[h.id]);
+              const count = daysArray.filter((d) => (monthData[d] || {})[h.id]).length;
+              let streak = 0;
+              for (let d = doneToday ? today : today - 1; d >= 1 && (monthData[d] || {})[h.id]; d--) streak++;
+              const offset = (new Date(currentYear, currentMonth, 1).getDay() + 6) % 7;
+              const cells = [...Array(offset).fill(0), ...daysArray];
+              return (
+                <div
+                  key={h.id}
+                  className="rounded-[26px] p-4 flex flex-col gap-4 border transition hover:-translate-y-0.5"
+                  style={{
+                    background: `linear-gradient(160deg, ${h.color}2e, ${h.color}0d 70%)`,
+                    borderColor: `${h.color}33`,
+                  }}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-9 h-9 rounded-xl bg-black/30 flex items-center justify-center text-base shrink-0">{h.icon}</span>
+                      <span className="text-[15px] font-semibold text-white truncate">{h.short}</span>
+                    </div>
+                    <span className="flex items-center gap-1 text-xs text-zinc-300 tabular-nums">
+                      <TrendingUp className="w-3.5 h-3.5" style={{ color: h.color }} />
+                      {streak}d
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {cells.map((d, i) => {
+                      const on = d > 0 && Boolean((monthData[d] || {})[h.id]);
+                      return (
+                        <button
+                          key={i}
+                          disabled={d === 0}
+                          title={d ? `${d} ${MONTH_NAMES[currentMonth]}` : ''}
+                          onClick={() => d && toggleDayHabit(d, h.id)}
+                          className={`aspect-square rounded-[7px] transition hover:opacity-80 ${d === 0 ? 'invisible' : ''} ${d === today ? 'ring-1 ring-white/60' : ''}`}
+                          style={{ background: on ? h.color : 'rgba(255,255,255,0.06)' }}
+                        />
+                      );
+                    })}
+                  </div>
+                  <button
+                    onClick={() => toggleDayHabit(today, h.id)}
+                    className="w-full py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-1.5 transition"
+                    style={
+                      doneToday
+                        ? { background: `${h.color}40`, color: '#fff' }
+                        : { background: 'rgba(255,255,255,0.85)', color: '#111' }
+                    }
+                  >
+                    {doneToday ? (<><Check className="w-4 h-4" /> × {count}</>) : 'Check-in'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {viewMode === 'month' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: Habit Definitions List (Image 10) */}
           <div className="lg:col-span-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] p-5 space-y-4 shadow-xl">
@@ -283,8 +350,10 @@ export default function HabitsPage() {
             </div>
           </div>
         </div>
-      ) : (
-        /* View 2: Monthly Overview Gallery View (Image 9) */
+      )}
+
+      {viewMode === 'year' && (
+        /* View 3: Monthly overview */
         <div className="space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
             <h3 className="text-sm font-display-modern font-bold text-white flex items-center gap-2">

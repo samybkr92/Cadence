@@ -65,13 +65,13 @@ export default function WorkspaceLayout({
         backgroundAttachment: 'fixed',
       }
     : {
-        backgroundColor: '#0b0b0e',
+        backgroundColor: '#000',
       };
 
   return (
     <CurrencyProvider>
       <ThemeProvider>
-        <div className="w-screen h-screen overflow-hidden flex bg-[#0b0b0e] text-zinc-100">
+        <div className="w-screen h-screen overflow-hidden flex bg-black text-zinc-100">
           {/* Full-Height Left Navigation Sidebar */}
           <AppSidebar
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
