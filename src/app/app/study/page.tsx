@@ -16,20 +16,7 @@ import {
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
-
-const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const;
-const TIME_SLOTS = [
-  '08:30—10:00',
-  '10:15—11:45',
-  '12:00—13:30',
-  '14:00—15:30',
-  '15:45—17:15',
-] as const;
-
-interface TimetableCell {
-  code: string;
-  color: string;
-}
+import { Timetable } from '@/components/study/Timetable';
 
 interface ChapterItem {
   id: string;
@@ -55,16 +42,6 @@ interface RoutineRow {
 export default function StudyPage() {
   const [activeTab, setActiveTab] = useState<'schedule' | 'kanban'>('schedule');
 
-  // Timetable state
-  const [schedule, setSchedule] = useState<Record<string, Record<string, TimetableCell>>>(() => {
-    if (typeof window === 'undefined') return {};
-    try {
-      const saved = localStorage.getItem('cadence_study_schedule');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return {};
-  });
-
   // Subjects & Chapters Kanban state
   const [subjects, setSubjects] = useState<SubjectCourse[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -87,16 +64,6 @@ export default function StudyPage() {
 
   // Inputs
   const [newChapterInputs, setNewChapterInputs] = useState<Record<string, string>>({});
-  const [editingCell, setEditingCell] = useState<{ day: string; slot: string } | null>(null);
-  const [cellText, setCellText] = useState<string>('');
-
-  const saveSchedule = (updated: Record<string, Record<string, TimetableCell>>) => {
-    setSchedule(updated);
-    try {
-      localStorage.setItem('cadence_study_schedule', JSON.stringify(updated));
-    } catch (e) {}
-  };
-
   const saveSubjects = (updated: SubjectCourse[]) => {
     setSubjects(updated);
     try {
@@ -109,32 +76,6 @@ export default function StudyPage() {
     try {
       localStorage.setItem('cadence_study_routines', JSON.stringify(updated));
     } catch (e) {}
-  };
-
-  const handleCellClick = (day: string, slot: string) => {
-    const current = schedule[day]?.[slot]?.code || '';
-    setEditingCell({ day, slot });
-    setCellText(current);
-  };
-
-  const handleSaveCell = () => {
-    if (!editingCell) return;
-    const { day, slot } = editingCell;
-    const trimmed = cellText.trim();
-    const updated = { ...schedule };
-    if (!updated[day]) updated[day] = {};
-
-    if (trimmed) {
-      updated[day][slot] = {
-        code: trimmed,
-        color: 'bg-blue-600/30 text-blue-200 border-blue-500/40',
-      };
-    } else {
-      delete updated[day][slot];
-    }
-
-    saveSchedule(updated);
-    setEditingCell(null);
   };
 
   const handleAddSubject = () => {
@@ -263,77 +204,13 @@ export default function StudyPage() {
       {/* TAB 1: WEEKLY TIMETABLE */}
       {activeTab === 'schedule' && (
         <div className="space-y-6">
-          {/* Main Timetable Matrix */}
-          <div className="rounded-2xl bg-[#101014] border border-white/[0.08] shadow-2xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-display-modern font-bold text-white tracking-wide">
-                  Weekly Schedule
-                </h3>
-              </div>
-              <span className="text-xs font-mono text-zinc-500">
-                Click any slot to add or edit classes
-              </span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs font-mono">
-                <thead>
-                  <tr className="border-b border-white/[0.08] bg-white/[0.01] text-zinc-400">
-                    <th className="py-3 px-4 w-32 font-bold text-zinc-500">Day / Time</th>
-                    {TIME_SLOTS.map((slot) => (
-                      <th key={slot} className="py-3 px-3 font-semibold text-center text-zinc-300">
-                        {slot}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-white/[0.04]">
-                  {DAYS_OF_WEEK.map((day) => {
-                    const rowSlots = schedule[day] || {};
-                    return (
-                      <tr key={day} className="hover:bg-white/[0.01] transition">
-                        <td className="py-3.5 px-4 font-bold text-zinc-200 bg-white/[0.01]">
-                          {day}
-                        </td>
-                        {TIME_SLOTS.map((slot) => {
-                          const cell = rowSlots[slot];
-                          const hasContent = Boolean(cell && cell.code);
-
-                          return (
-                            <td
-                              key={slot}
-                              onClick={() => handleCellClick(day, slot)}
-                              className="py-2 px-2 text-center align-middle cursor-pointer hover:bg-white/[0.02] transition"
-                            >
-                              {hasContent ? (
-                                <div
-                                  className={`p-2 rounded-xl border text-xs font-bold shadow-sm transition hover:scale-[1.02] ${cell.color}`}
-                                >
-                                  {cell.code}
-                                </div>
-                              ) : (
-                                <div className="h-8 rounded-lg bg-white/[0.01] border border-dashed border-white/5 hover:border-white/20 flex items-center justify-center text-zinc-700 hover:text-zinc-400 transition">
-                                  +
-                                </div>
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <Timetable />
 
           {/* Evening Routine / Post-Class Focus */}
           <div className="rounded-2xl bg-[#101014] border border-white/[0.08] shadow-xl overflow-hidden p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
               <h3 className="text-sm font-display-modern font-bold text-white flex items-center gap-2">
-                <span>Evening Revision & Workout Routine</span>
+                <span>Evening routine</span>
               </h3>
               <button
                 onClick={handleAddRoutine}
@@ -600,50 +477,6 @@ export default function StudyPage() {
               );
             })
           )}
-        </div>
-      )}
-
-      {/* Edit Cell Modal */}
-      {editingCell && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-[#14141a] border border-white/15 p-6 space-y-4 shadow-2xl">
-            <h3 className="text-sm font-display-modern font-bold text-white">
-              Edit Schedule Slot ({editingCell.day} • {editingCell.slot})
-            </h3>
-            <input
-              type="text"
-              value={cellText}
-              onChange={(e) => setCellText(e.target.value)}
-              placeholder="Class, lecture, or session name..."
-              className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-white/30"
-              autoFocus
-            />
-            <div className="flex items-center justify-between pt-2">
-              <button
-                onClick={() => {
-                  setCellText('');
-                  setTimeout(handleSaveCell, 10);
-                }}
-                className="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-mono"
-              >
-                Clear Slot
-              </button>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setEditingCell(null)}
-                  className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 text-xs font-mono"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSaveCell}
-                  className="px-4 py-1.5 rounded-lg bg-white text-black font-semibold text-xs font-mono"
-                >
-                  Save
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
       )}
 

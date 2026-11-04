@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { useHabits, iconFor } from '@/lib/habits';
+import { useTimetable, todayName } from '@/lib/timetable';
 import { useCurrency } from '@/context/CurrencyContext';
 import { PageCover } from '@/components/notion/PageCover';
 
@@ -91,7 +92,6 @@ const isOverdue = (t: Todo) => {
 };
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const STUDY_SLOTS = ['08:30—10:00', '10:15—11:45', '12:00—13:30', '14:00—15:30', '15:45—17:15'];
 
 function useLocal<T>(key: string, fallback: T): [T, (v: T) => void] {
   const [v, setV] = useState<T>(fallback);
@@ -463,17 +463,17 @@ function FocusWidget({ color }: { color: string }) {
 }
 
 function ScheduleWidget({ color }: { color: string }) {
-  const [schedule] = useLocal<Record<string, Record<string, { code: string; color: string }>>>('cadence_study_schedule', {});
-  const day = DAYS[new Date().getDay()];
-  const classes = STUDY_SLOTS.map((slot) => ({ slot, cell: schedule[day]?.[slot] })).filter((x) => x.cell?.code);
+  const { todaysClasses } = useTimetable();
+  const classes = todaysClasses();
+  const day = todayName();
   if (!classes.length) return <Empty text={`Nothing scheduled for ${day}.`} href="/app/study" cta="Open timetable" />;
   return (
     <ol className="relative space-y-3 pl-4 border-l border-white/10">
       {classes.map(({ slot, cell }) => (
-        <li key={slot} className="relative">
-          <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full" style={{ background: cell?.color || color }} />
-          <div className="text-[11px] text-zinc-500 tabular-nums">{slot}</div>
-          <div className="text-sm font-medium text-white">{cell?.code}</div>
+        <li key={slot.id} className="relative">
+          <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full" style={{ background: cell.color || color }} />
+          <div className="text-[11px] text-zinc-500 tabular-nums">{slot.start} – {slot.end}{cell.room ? ` · ${cell.room}` : ''}</div>
+          <div className="text-sm font-medium text-white">{cell.code}</div>
         </li>
       ))}
     </ol>
@@ -591,7 +591,7 @@ export default function Dashboard() {
   const { items: goals } = useCadenceModule<Goal>('goals', normGoal);
   const { items: books } = useCadenceModule<Book>('books', normBook);
   const { habits, matrix, today } = useHabits();
-  const [schedule] = useLocal<Record<string, Record<string, { code: string }>>>('cadence_study_schedule', {});
+  const { todaysClasses } = useTimetable();
   const [rawLayout, setRawLayout] = useLocal<WidgetConfig[] | null>('cadence_dashboard_layout', null);
   const layout = mergeLayout(rawLayout);
   const [customizing, setCustomizing] = useState(false);
@@ -611,7 +611,7 @@ export default function Dashboard() {
   };
 
   const habitsDone = habits.filter((h) => matrix[today]?.[h.id]).length;
-  const classesToday = Object.values(schedule[DAYS[new Date().getDay()]] || {}).filter((c) => c?.code).length;
+  const classesToday = todaysClasses().length;
 
   const render = (w: WidgetConfig) => {
     switch (w.id) {
