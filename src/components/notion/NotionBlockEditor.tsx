@@ -19,6 +19,7 @@ import {
   Plus,
   Palette,
   Sparkles,
+  Lightbulb,
 } from 'lucide-react';
 
 export interface BlockItem {
@@ -88,7 +89,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
     } else if (type === 'bullet') newBlock.content = '';
     else if (type === 'quote') newBlock.content = '“Write quote here...”';
     else if (type === 'callout') {
-      newBlock.icon = '💡';
+      newBlock.icon = '';
       newBlock.content = 'Highlight key thoughts or principles here...';
       newBlock.color = 'yellow';
     } else if (type === 'image') {
@@ -474,7 +475,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
                       className={`flex items-start gap-3 p-3.5 rounded-xl border ${c.border}`}
                       style={{ backgroundColor: c.bg }}
                     >
-                      <span className="text-xl select-none shrink-0">{block.icon || '💡'}</span>
+                      <Lightbulb className="w-4 h-4 mt-0.5 text-amber-300 shrink-0" />
                       <div className="flex-1">
                         <textarea
                           rows={1}

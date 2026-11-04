@@ -82,9 +82,8 @@ export default function BooksPage() {
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
       <PageCover
         pageId="books"
-        title="Reading Shelf & Book Log"
-        subtitle="CURATED LITERATURE • NOTES • PROGRESS TRACKER"
-        icon="📚"
+        title="Reading"
+        subtitle="Books you are reading and want to read."
         coverGradient="from-[#221c2e] via-[#1c1824] to-[#121118]"
       >
         <button
@@ -121,7 +120,6 @@ export default function BooksPage() {
       {/* Books List / Grid */}
       {filteredBooks.length === 0 ? (
         <div className="py-16 text-center rounded-2xl border border-dashed border-white/10 bg-white/[0.01] flex flex-col items-center justify-center space-y-2">
-          <span className="text-3xl">📖</span>
           <div className="text-sm font-bold text-white">Your Reading Shelf is Empty</div>
           <p className="text-xs font-mono text-zinc-500">Click &quot;Add Book&quot; above to log reading.</p>
         </div>

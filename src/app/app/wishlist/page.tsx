@@ -105,11 +105,9 @@ export default function WishlistPage() {
       {/* Notion Floral Cover Header (Image 5) */}
       <PageCover
         pageId="wishlist"
-        title="My Wishlist"
-        subtitle="Curated acquisitions, intentional upgrades & savings runway"
-        icon="🌸"
+        title="Wishlist"
+        subtitle="Things you are saving for."
         coverGradient="from-[#3a2233] via-[#261822] to-[#121217]"
-        quote="Buy less, choose well, make it last."
       >
         <button
           onClick={() => setShowAddModal(true)}
@@ -171,7 +169,6 @@ export default function WishlistPage() {
         <div className="lg:col-span-9 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
             <div className="flex items-center gap-2">
-              <span className="text-base">✨</span>
               <h3 className="text-sm font-display-modern font-bold text-white tracking-wide">
                 Top Picks ({filteredWishes.length})
               </h3>

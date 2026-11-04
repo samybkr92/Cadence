@@ -29,7 +29,6 @@ const CATEGORY_SECTIONS = [
   {
     id: 'Sauces & condiments',
     name: 'Sauces & condiments',
-    icon: '🥛',
     bgColor: 'bg-[#3d271b]',
     borderColor: 'border-[#5c3c2a]',
     textColor: 'text-[#e8cbb8]',
@@ -37,7 +36,6 @@ const CATEGORY_SECTIONS = [
   {
     id: 'Cans and chocolate',
     name: 'Cans and chocolate',
-    icon: '🥫',
     bgColor: 'bg-[#3f2e24]',
     borderColor: 'border-[#5f4637]',
     textColor: 'text-[#ecd6c8]',
@@ -45,7 +43,6 @@ const CATEGORY_SECTIONS = [
   {
     id: 'Drinks',
     name: 'Drinks',
-    icon: '💧',
     bgColor: 'bg-[#3b2131]',
     borderColor: 'border-[#5f334e]',
     textColor: 'text-[#f2cbe5]',
@@ -53,7 +50,6 @@ const CATEGORY_SECTIONS = [
   {
     id: 'Eggs & dairy',
     name: 'Eggs & dairy',
-    icon: '🥚',
     bgColor: 'bg-[#38331d]',
     borderColor: 'border-[#59512e]',
     textColor: 'text-[#ede7c7]',
@@ -61,7 +57,6 @@ const CATEGORY_SECTIONS = [
   {
     id: 'Meat & seafood',
     name: 'Meat & seafood',
-    icon: '🍗',
     bgColor: 'bg-[#3d1f1f]',
     borderColor: 'border-[#623232]',
     textColor: 'text-[#f1cccc]',
@@ -69,7 +64,6 @@ const CATEGORY_SECTIONS = [
   {
     id: 'Produce & greens',
     name: 'Produce & greens',
-    icon: '🥬',
     bgColor: 'bg-[#1b3323]',
     borderColor: 'border-[#2f553b]',
     textColor: 'text-[#cbe7d3]',
@@ -77,7 +71,6 @@ const CATEGORY_SECTIONS = [
   {
     id: 'Bakery & pantry',
     name: 'Bakery & pantry',
-    icon: '🍞',
     bgColor: 'bg-[#3a2d1a]',
     borderColor: 'border-[#5a4629]',
     textColor: 'text-[#ecd9be]',
@@ -136,11 +129,9 @@ export default function GroceriesPage() {
       {/* Notion Cover Header */}
       <PageCover
         pageId="groceries"
-        title="Groceries & Pantry"
-        subtitle="Organized pantry & market shopping checklist"
-        icon="🛒"
+        title="Groceries"
+        subtitle="Your shopping list."
         coverGradient="from-[#2e1d15] via-[#1d1d23] to-[#121217]"
-        quote="“Eat clean, fuel your body, and stay organized.”"
       >
         <div className="flex items-center gap-2">
           <div className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs font-mono">
@@ -178,7 +169,7 @@ export default function GroceriesPage() {
                       <ChevronDown className="w-4 h-4" />
                     )}
                   </span>
-                  <span className="text-lg">{sec.icon}</span>
+                  
                   <h3 className={`text-base font-bold tracking-tight ${sec.textColor}`}>
                     {sec.name}
                   </h3>

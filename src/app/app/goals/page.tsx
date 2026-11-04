@@ -69,12 +69,9 @@ export default function GoalsPage() {
       {/* Notion Cover Header */}
       <PageCover
         pageId="goals"
-        title="Monthly Goals & Targets"
-        subtitle="MILESTONE TRACKING • QUANTITATIVE BENCHMARKS • KPI DRIVERS"
-        icon="🎯"
+        title="Goals"
+        subtitle="What you are working towards this month."
         coverGradient="from-[#2a1d1d] via-[#1d1616] to-[#121217]"
-        coverImage="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1600&auto=format&fit=crop"
-        quote="“Set a goal so big that you can’t achieve it until you grow into the person who can.”"
       />
 
       {/* Add Goal Bar */}

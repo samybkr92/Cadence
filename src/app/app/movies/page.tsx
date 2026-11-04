@@ -97,11 +97,9 @@ export default function MoviesPage() {
       {/* Notion Cover Header */}
       <PageCover
         pageId="movies"
-        title="Movie & TV Show"
-        subtitle="Curated watchlist, currently watching & cinema log"
-        icon="🍿"
+        title="Watchlist"
+        subtitle="Films and shows to watch."
         coverGradient="from-[#4a1515] via-[#2d1212] to-[#121217]"
-        quote="Cinema is a mirror by which we often see ourselves."
       >
         <button
           onClick={() => setShowAddModal(true)}
@@ -125,7 +123,7 @@ export default function MoviesPage() {
               className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-mono text-zinc-200 flex items-center gap-2 transition"
             >
               <Tv className="w-4 h-4 text-amber-400" />
-              <span>+ New TV Show</span>
+              <span>New show</span>
             </button>
 
             <button
@@ -136,7 +134,7 @@ export default function MoviesPage() {
               className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-mono text-zinc-200 flex items-center gap-2 transition"
             >
               <Film className="w-4 h-4 text-emerald-400" />
-              <span>+ New Movie</span>
+              <span>New movie</span>
             </button>
           </div>
 
@@ -214,7 +212,6 @@ export default function MoviesPage() {
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                <span>▶ 💛</span>
                 <span>Watching</span>
                 <span className="text-[10px] bg-black/40 px-1.5 rounded-full">
                   {movies.filter((m) => m.status === 'watching').length}
@@ -229,7 +226,6 @@ export default function MoviesPage() {
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                <span>⏸ 🧡</span>
                 <span>To Watch</span>
                 <span className="text-[10px] bg-black/40 px-1.5 rounded-full">
                   {movies.filter((m) => m.status === 'to_watch').length}

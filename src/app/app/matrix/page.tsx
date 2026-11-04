@@ -252,12 +252,9 @@ export default function TelemetryMatrixPage() {
       {/* Notion Cover Header */}
       <PageCover
         pageId="matrix"
-        title="Telemetry Matrix"
-        subtitle="12-MODULE COMMAND CENTER • LIVE XP & PERSISTENCE METRICS"
-        icon="⚡"
+        title="Overview"
+        subtitle="Activity across all your modules."
         coverGradient="from-[#1c2230] via-[#141924] to-[#121216]"
-        coverImage="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=1600&auto=format&fit=crop"
-        quote="“What gets measured gets managed. What gets tracked improves.”"
       />
 
       {/* Matrix Header */}

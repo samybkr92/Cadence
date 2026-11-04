@@ -119,12 +119,9 @@ export default function MealsPage() {
       {/* Notion Cover Header */}
       <PageCover
         pageId="meals"
-        title="Meals & Daily Macros"
-        subtitle="PRECISION FUEL PLANNER • NUTRITION • GROCERY BRIDGE"
-        icon="🍽️"
+        title="Meals"
+        subtitle="Weekly meal plan and macros."
         coverGradient="from-[#2e261d] via-[#1f1914] to-[#121216]"
-        coverImage="https://images.unsplash.com/photo-1498837167922-ddd27525d352?q=80&w=1600&auto=format&fit=crop"
-        quote="“Let food be thy medicine and medicine be thy food.”"
       />
 
       {/* Live Macro Cards */}

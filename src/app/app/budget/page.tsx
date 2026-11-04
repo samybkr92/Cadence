@@ -46,14 +46,14 @@ interface Account {
 }
 
 const CLEAN_DEFAULT_CATEGORIES: BudgetCategory[] = [
-  { id: 'groceries', name: 'Groceries', budget: 0, icon: '🛒' },
-  { id: 'rent', name: 'Housing & Rent', budget: 0, icon: '🏠' },
-  { id: 'restaurant', name: 'Dining Out', budget: 0, icon: '🍽️' },
-  { id: 'activities', name: 'Leisure & Activities', budget: 0, icon: '🎟️' },
-  { id: 'transport', name: 'Transport & Fuel', budget: 0, icon: '🚗' },
-  { id: 'shopping', name: 'Shopping & Gear', budget: 0, icon: '🛍️' },
-  { id: 'essentials', name: 'Bills & Utilities', budget: 0, icon: '⚡' },
-  { id: 'subscriptions', name: 'Subscriptions', budget: 0, icon: '🔄' },
+  { id: 'groceries', name: 'Groceries', budget: 0 , icon: '' },
+  { id: 'rent', name: 'Housing & Rent', budget: 0 , icon: '' },
+  { id: 'restaurant', name: 'Dining Out', budget: 0 , icon: '' },
+  { id: 'activities', name: 'Leisure & Activities', budget: 0 , icon: '' },
+  { id: 'transport', name: 'Transport & Fuel', budget: 0 , icon: '' },
+  { id: 'shopping', name: 'Shopping & Gear', budget: 0 , icon: '' },
+  { id: 'essentials', name: 'Bills & Utilities', budget: 0 , icon: '' },
+  { id: 'subscriptions', name: 'Subscriptions', budget: 0 , icon: '' },
 ];
 
 function normalizeTransaction(raw: any): Transaction {
@@ -143,7 +143,7 @@ export default function BudgetPage() {
   const handleAddCategory = () => {
     const name = prompt('Enter new category name:');
     if (!name || !name.trim()) return;
-    const icon = prompt('Enter category emoji (e.g. 🍽️, 📚, ✈️, 💻):', '📦') || '📦';
+    const icon = '';
     const budgetStr = prompt('Monthly Budget Target (e.g. 500, 1000):', '0');
     const budget = parseFloat(budgetStr || '0') || 0;
 
@@ -220,12 +220,9 @@ export default function BudgetPage() {
       {/* Notion Cover Header */}
       <PageCover
         pageId="budget"
-        title="Personal Budget & Finance"
-        subtitle="INCOME • EXPENSES • ACCOUNTS • MONTHLY ALLOCATION"
-        icon="💳"
+        title="Budget"
+        subtitle="Income, spending and accounts for the month."
         coverGradient="from-[#1b261e] via-[#151c17] to-[#111413]"
-        coverImage="https://images.unsplash.com/photo-1559526324-4b87b5e36e44?q=80&w=1600&auto=format&fit=crop"
-        quote="“Financial freedom is available to those who learn about it and work for it.”"
       />
 
       {/* Top Level Financial Summary Banner */}
@@ -287,7 +284,6 @@ export default function BudgetPage() {
         <div className="lg:col-span-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
             <div className="flex items-center gap-3">
-              <span className="text-xl">📊</span>
               <div>
                 <h2 className="text-base font-bold text-white">Monthly Budget Allocation</h2>
                 <p className="text-[11px] font-mono text-zinc-400">
@@ -303,7 +299,7 @@ export default function BudgetPage() {
                 className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-white flex items-center gap-1.5 transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>+ Category</span>
+                <span>Category</span>
               </button>
             </div>
           </div>
@@ -317,7 +313,7 @@ export default function BudgetPage() {
                 className="group relative p-4 rounded-2xl bg-[#121216] border border-white/[0.08] hover:border-white/20 transition-all cursor-pointer flex flex-col justify-between space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xl">{cat.icon}</span>
+                  
                   <div className="flex items-center gap-1">
                     <span
                       className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
@@ -429,13 +425,13 @@ export default function BudgetPage() {
                 className="px-2.5 py-1 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1 hover:bg-zinc-200 transition"
               >
                 <Plus className="w-3 h-3" />
-                <span>+ Transaction</span>
+                <span>Transaction</span>
               </button>
             </div>
 
             {transactions.length === 0 ? (
               <div className="py-8 text-center text-zinc-500 font-mono text-xs">
-                No transactions recorded. Click &ldquo;+ Transaction&rdquo; to log your spending or income.
+                No transactions yet.
               </div>
             ) : (
               <div className="space-y-2 max-h-80 overflow-y-auto pr-1">

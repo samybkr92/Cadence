@@ -127,12 +127,9 @@ export default function GymFitnessPage() {
       {/* Notion Cover Banner */}
       <PageCover
         pageId="gym"
-        title="Workout & Fitness Tracker"
-        subtitle="PROGRESSIVE OVERLOAD • CUSTOM SPLITS • STRENGTH & HYPERTROPHY"
-        icon="🏋️‍♂️"
+        title="Workouts"
+        subtitle="Sessions, splits and progress."
         coverGradient="from-[#2e1919] via-[#1c1417] to-[#121215]"
-        coverImage="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1600&auto=format&fit=crop"
-        quote="“Consistency beats intensity. Every rep compounds over time.”"
       />
 
       {/* Hypertrophy Metrics & Weight Progression Tracker */}
@@ -249,9 +246,9 @@ export default function GymFitnessPage() {
           </div>
 
           <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 pt-2 border-t border-white/[0.05]">
-            <span>🟩 Workout Done</span>
-            <span>🟨 Today</span>
-            <span>⬜ Rest</span>
+            <span>Workout Done</span>
+            <span>Today</span>
+            <span>Rest</span>
           </div>
         </div>
       </div>
@@ -269,7 +266,7 @@ export default function GymFitnessPage() {
                   : 'bg-white/[0.04] text-zinc-400 hover:text-white hover:bg-white/[0.08]'
               }`}
             >
-              <span>{split === 'Push' ? '🔥 Push' : split === 'Pull' ? '⚡ Pull' : split === 'Legs' ? '🦵 Legs' : '🧘 Core'}</span>
+              <span>{split === 'Push' ? 'Push' : split === 'Pull' ? 'Pull' : split === 'Legs' ? 'Legs' : 'Core'}</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/10">
                 {exercises.filter((e) => e.split === split).length}
               </span>

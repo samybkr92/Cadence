@@ -230,11 +230,9 @@ export default function StudyPage() {
       {/* Notion Cover Header */}
       <PageCover
         pageId="study"
-        title="Schedule & Study Tracker"
-        subtitle="Weekly Academic Timetable & Subject Chapter Kanban"
-        icon="🎓"
+        title="Study"
+        subtitle="Timetable and subject progress."
         coverGradient="from-[#1c2333] via-[#141a29] to-[#0c101c]"
-        quote="“First solve the problem, then write the code.”"
       >
         <div className="flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.08]">
           <button
@@ -269,7 +267,6 @@ export default function StudyPage() {
           <div className="rounded-2xl bg-[#101014] border border-white/[0.08] shadow-2xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-base">🏛️</span>
                 <h3 className="text-sm font-display-modern font-bold text-white tracking-wide">
                   Weekly Schedule
                 </h3>
@@ -336,7 +333,6 @@ export default function StudyPage() {
           <div className="rounded-2xl bg-[#101014] border border-white/[0.08] shadow-xl overflow-hidden p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
               <h3 className="text-sm font-display-modern font-bold text-white flex items-center gap-2">
-                <span>⚡</span>
                 <span>Evening Revision & Workout Routine</span>
               </h3>
               <button

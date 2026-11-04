@@ -66,12 +66,9 @@ export default function PlansPage() {
       {/* Notion Cover Header */}
       <PageCover
         pageId="plans"
-        title="Future Plans & Horizons"
-        subtitle="STRATEGIC 6-MONTH TO 5-YEAR TRAJECTORY • VISION ROADMAP"
-        icon="🧭"
+        title="Plans"
+        subtitle="Longer-term plans and milestones."
         coverGradient="from-[#1b2533] via-[#141b24] to-[#121217]"
-        coverImage="https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1600&auto=format&fit=crop"
-        quote="“The best way to predict the future is to create it.”"
       />
 
       {/* Add Plan Bar */}

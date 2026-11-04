@@ -10,20 +10,28 @@ import {
   Calendar,
   Sparkles,
   TrendingUp,
+  Moon as MoonIcon,
+  Salad as SaladIcon,
+  Smartphone as SmartphoneIcon,
+  Ban as BanIcon,
+  Droplet as DropletIcon,
+  Laptop as LaptopIcon,
+  Dumbbell as DumbbellIcon,
+  BookOpen as BookOpenIcon,
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 // 8 Core Daily Habit Templates
 const CORE_HABITS = [
-  { id: 'sleep', name: 'Sleep 7-8 hours', icon: '🛏️', short: 'Sleep', color: '#8b8cf6' },
-  { id: 'food', name: 'Eat healthy meals', icon: '🍽️', short: 'Diet', color: '#4ade80' },
-  { id: 'screen', name: 'Social media ≤ 90min', icon: '📱', short: 'Screen', color: '#38bdf8' },
-  { id: 'discipline', name: 'No bad habits', icon: '🚫', short: 'Clean', color: '#f472b6' },
-  { id: 'water', name: 'Drink 2L water', icon: '💧', short: 'Water', color: '#60a5fa' },
-  { id: 'study', name: 'Study ≥ 2 hours', icon: '💻', short: 'Study', color: '#a78bfa' },
-  { id: 'workout', name: 'Exercise 30 minutes', icon: '🏋️‍♂️', short: 'Gym', color: '#fb7185' },
-  { id: 'read', name: 'Read 30 minutes', icon: '📖', short: 'Read', color: '#fb923c' },
+  { id: 'sleep', name: 'Sleep 7-8 hours', icon: MoonIcon, short: 'Sleep', color: '#8b8cf6' },
+  { id: 'food', name: 'Eat healthy meals', icon: SaladIcon, short: 'Diet', color: '#4ade80' },
+  { id: 'screen', name: 'Social media ≤ 90min', icon: SmartphoneIcon, short: 'Screen', color: '#38bdf8' },
+  { id: 'discipline', name: 'No bad habits', icon: BanIcon, short: 'Clean', color: '#f472b6' },
+  { id: 'water', name: 'Drink 2L water', icon: DropletIcon, short: 'Water', color: '#60a5fa' },
+  { id: 'study', name: 'Study ≥ 2 hours', icon: LaptopIcon, short: 'Study', color: '#a78bfa' },
+  { id: 'workout', name: 'Exercise 30 minutes', icon: DumbbellIcon, short: 'Gym', color: '#fb7185' },
+  { id: 'read', name: 'Read 30 minutes', icon: BookOpenIcon, short: 'Read', color: '#fb923c' },
 ] as const;
 
 const MONTH_NAMES = [
@@ -100,11 +108,9 @@ export default function HabitsPage() {
       {/* Notion Cover Header */}
       <PageCover
         pageId="habits"
-        title="Habit tracker"
-        subtitle="Daily discipline, streak consistency & behavioral cadence"
-        icon="🗓️"
+        title="Habits"
+        subtitle="Check in daily and keep the streak going."
         coverGradient="from-[#1e232a] via-[#1a1c22] to-[#121217]"
-        quote="Progress not Perfection"
       >
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 bg-white/[0.05] p-1 rounded-full">
@@ -162,7 +168,7 @@ export default function HabitsPage() {
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-9 h-9 rounded-xl bg-black/30 flex items-center justify-center text-base shrink-0">{h.icon}</span>
+                      <span className="w-9 h-9 rounded-xl bg-black/30 flex items-center justify-center shrink-0" style={{ color: h.color }}><h.icon className="w-[18px] h-[18px]" /></span>
                       <span className="text-[15px] font-semibold text-white truncate">{h.short}</span>
                     </div>
                     <span className="flex items-center gap-1 text-xs text-zinc-300 tabular-nums">
@@ -208,7 +214,6 @@ export default function HabitsPage() {
           {/* Left Column: Habit Definitions List (Image 10) */}
           <div className="lg:col-span-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] p-5 space-y-4 shadow-xl">
             <div className="flex items-center gap-2 pb-3 border-b border-white/[0.08]">
-              <span className="text-base">📋</span>
               <h3 className="text-sm font-display-modern font-bold text-white tracking-tight">
                 Habit List
               </h3>
@@ -220,7 +225,7 @@ export default function HabitsPage() {
                   key={habit.id}
                   className="flex items-center gap-2.5 text-xs text-zinc-300 p-2 rounded-xl bg-white/[0.02] border border-white/[0.04]"
                 >
-                  <span className="text-base shrink-0">{habit.icon}</span>
+                  <habit.icon className="w-4 h-4 shrink-0" style={{ color: habit.color }} />
                   <span className="font-medium">{habit.name}</span>
                 </div>
               ))}
@@ -246,7 +251,6 @@ export default function HabitsPage() {
             {/* Table Header */}
             <div className="px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-base">🗓️</span>
                 <h3 className="text-sm font-display-modern font-bold text-white">
                   {MONTH_NAMES[currentMonth]} {currentYear}
                 </h3>
@@ -271,7 +275,7 @@ export default function HabitsPage() {
                         title={h.name}
                       >
                         <span className="text-sm" title={h.name}>
-                          {h.icon}
+                          <h.icon className="w-4 h-4 mx-auto" style={{ color: h.color }} />
                         </span>
                       </th>
                     ))}
@@ -357,7 +361,6 @@ export default function HabitsPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
             <h3 className="text-sm font-display-modern font-bold text-white flex items-center gap-2">
-              <span>🗓️</span>
               <span>Monthly Overview ({currentYear})</span>
             </h3>
             <span className="text-xs font-mono text-zinc-500">12 Months</span>

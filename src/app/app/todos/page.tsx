@@ -114,12 +114,9 @@ export default function TodosDashboardPage() {
       {/* Notion Cover Banner */}
       <PageCover
         pageId="todos"
-        title="Tasks & Project Dashboard"
-        subtitle="SPRINT GOALS • ACTION ITEMS • STATUS BOARD"
-        icon="💡"
+        title="Tasks"
+        subtitle="Everything on your plate."
         coverGradient="from-[#2e2620] via-[#241c19] to-[#141215]"
-        coverImage="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1600&auto=format&fit=crop"
-        quote="“strive for progress, not perfection.”"
       />
 
       {/* Main Two-Column Notion Layout */}
@@ -141,32 +138,27 @@ export default function TodosDashboardPage() {
                 href="/app/study"
                 className="flex items-center gap-3 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white transition group"
               >
-                <span className="text-base">📑</span>
                 <span className="font-medium">test schedule</span>
               </Link>
               <Link
                 href="/app/study"
                 className="flex items-center gap-3 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white transition group"
               >
-                <span className="text-base">📚</span>
                 <span className="font-medium">subjects & chapter boards</span>
               </Link>
               <Link
                 href="/app/study"
                 className="flex items-center gap-3 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white transition group"
               >
-                <span className="text-base">🗓️</span>
                 <span className="font-medium">weekly timetable (Sun–Thu)</span>
               </Link>
               <div className="flex items-center gap-3 px-3 py-2 rounded-xl bg-[#d4b483]/15 text-[#f3dfbf] font-medium border border-[#d4b483]/30">
-                <span className="text-base">📌</span>
                 <span>To do&apos;s</span>
               </div>
               <Link
                 href="/app"
                 className="flex items-center gap-3 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white transition group"
               >
-                <span className="text-base">🍅</span>
                 <span className="font-medium">pomodoro focus</span>
               </Link>
             </div>
@@ -178,7 +170,6 @@ export default function TodosDashboardPage() {
           {/* Warm Peach Notes Callout Box */}
           <div className="rounded-2xl bg-[#2e2118] border border-[#523924] p-5 shadow-md">
             <div className="flex items-center gap-2 text-[#e3a872] font-medium text-sm mb-2">
-              <span className="text-base">📝</span>
               <span className="font-semibold tracking-wide">notes:</span>
             </div>
             <textarea
@@ -274,11 +265,9 @@ export default function TodosDashboardPage() {
                     <span>Name</span>
                   </div>
                   <div className="col-span-3 flex items-center gap-1.5">
-                    <span>🏷️</span>
                     <span>Tags</span>
                   </div>
                   <div className="col-span-2 flex items-center gap-1.5">
-                    <span>📅</span>
                     <span>Due Date</span>
                   </div>
                   <div className="col-span-1 text-right"></div>
@@ -411,7 +400,7 @@ export default function TodosDashboardPage() {
                               </button>
                             </div>
                             <div className="flex items-center justify-between pt-1 text-[11px] font-mono text-zinc-400 border-t border-white/[0.04]">
-                              <span>📅 {item.dueDate}</span>
+                              <span>{item.dueDate}</span>
                               <button
                                 onClick={() => handleToggleTag(item)}
                                 className="text-zinc-500 hover:text-white transition"

@@ -93,12 +93,9 @@ export default function SkillsCertificationsPage() {
       {/* Notion Cover Banner */}
       <PageCover
         pageId="skills"
-        title="Skills & Certifications"
-        subtitle="CAREER ROADMAP • TECHNICAL CAPABILITIES • CREDENTIALS"
-        icon="💻"
+        title="Skills"
+        subtitle="Skills and certifications in progress."
         coverGradient="from-[#132238] via-[#101b2a] to-[#121216]"
-        coverImage="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=1600&auto=format&fit=crop"
-        quote="“An investment in knowledge pays the best interest.”"
       />
 
       {/* Top Action Bar & Filter Switcher */}
@@ -113,7 +110,7 @@ export default function SkillsCertificationsPage() {
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            🪪 Gallery Cards
+            Gallery Cards
           </button>
           <button
             onClick={() => setViewMode('table')}
@@ -222,8 +219,8 @@ export default function SkillsCertificationsPage() {
                   <h3 className="text-base font-semibold text-white mt-3 group-hover:text-blue-300 transition line-clamp-2">
                     {skill.name}
                   </h3>
-                  <p className="text-xs font-mono text-zinc-400 mt-1">🏛️ {skill.provider}</p>
-                  <p className="text-[11px] font-mono text-zinc-500 mt-0.5">🎯 Target: {skill.targetDate}</p>
+                  <p className="text-xs font-mono text-zinc-400 mt-1">{skill.provider}</p>
+                  <p className="text-[11px] font-mono text-zinc-500 mt-0.5">Target: {skill.targetDate}</p>
                 </div>
 
                 {/* Progress Bar & Step Controls */}

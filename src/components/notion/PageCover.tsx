@@ -7,7 +7,7 @@ interface PageCoverProps {
   pageId?: string;
   title: string;
   subtitle?: string;
-  icon: string | React.ReactNode;
+  icon?: string | React.ReactNode;
   coverImage?: string;
   coverGradient?: string;
   quote?: string;
@@ -33,7 +33,6 @@ const PRESET_WALLPAPERS = [
   { name: 'Cosmic Starfield', url: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=80&w=1800&auto=format&fit=crop' },
 ];
 
-const EMOJI_PRESETS = ['⚡', '💡', '📚', '🏋️', '🛒', '🍽️', '🎯', '🎬', '💰', '🧠', '✨', '🗓️', '🚀', '⏱️', '🧭'];
 
 export function PageCover({
   pageId,
@@ -130,112 +129,69 @@ export function PageCover({
   };
 
   return (
-    <div className="w-full relative mb-6">
-      {/* Notion Cover Banner */}
-      <div
-        className={`w-full h-36 sm:h-52 rounded-2xl relative overflow-hidden bg-gradient-to-r ${coverGradient} border border-white/[0.08] shadow-2xl group transition-all`}
-        style={coverImage ? { backgroundImage: `url('${coverImage}')`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
-      >
-        {coverImage && (
-          <div className="absolute inset-0 bg-black/25 backdrop-blur-[0.5px] pointer-events-none" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
+    <div className="w-full relative mb-2">
+      {coverImage && (
+        <div
+          className="w-full h-32 sm:h-40 rounded-3xl mb-6 bg-center bg-cover"
+          style={{ backgroundImage: `url('${coverImage}')` }}
+        />
+      )}
 
-        {/* Hover / Direct Action Controls */}
-        <div className="absolute top-3 left-3 flex items-center gap-2 z-20">
-          <button
-            type="button"
-            onClick={() => setShowCoverModal(true)}
-            className="px-3 py-1.5 rounded-xl bg-black/70 hover:bg-black/95 backdrop-blur-md border border-white/20 text-xs font-mono text-white flex items-center gap-1.5 shadow-xl transition active:scale-95 cursor-pointer"
-          >
-            <ImageIcon className="w-3.5 h-3.5 text-zinc-300" />
-            <span>Change Cover</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowBgModal(true)}
-            className="px-3 py-1.5 rounded-xl bg-black/70 hover:bg-black/95 backdrop-blur-md border border-white/20 text-xs font-mono text-zinc-300 hover:text-white flex items-center gap-1.5 shadow-xl transition active:scale-95 cursor-pointer"
-          >
-            <Palette className="w-3.5 h-3.5 text-zinc-300" />
-            <span>Page BG</span>
-          </button>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => handleTitleChange(e.target.value)}
+            placeholder="Untitled"
+            className="w-full bg-transparent border-none p-0 text-3xl sm:text-4xl font-semibold tracking-tight text-white focus:outline-none"
+          />
+          <input
+            type="text"
+            value={subtitle}
+            onChange={(e) => handleSubtitleChange(e.target.value)}
+            placeholder="Add a description"
+            className="w-full bg-transparent border-none p-0 mt-1 text-sm text-zinc-500 focus:outline-none"
+          />
+          {quote && (
+            <div className="group/quote mt-3 flex items-center gap-2 text-sm text-zinc-400">
+              <span className="italic truncate">{quote}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuote('');
+                  saveMeta({ quote: '' });
+                }}
+                title="Remove quote"
+                className="opacity-0 group-hover/quote:opacity-100 text-zinc-600 hover:text-zinc-300 transition"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-[10px] font-mono text-white/80">
-            CADENCE OS
-          </span>
+        <div className="flex items-center gap-2 shrink-0">
+          {children}
+          <div className="flex items-center gap-0.5 p-1 rounded-full bg-white/[0.05]">
+            {[
+              { label: 'Cover', Icon: ImageIcon, onClick: () => setShowCoverModal(true) },
+              { label: 'Background', Icon: Palette, onClick: () => setShowBgModal(true) },
+              { label: 'Quote', Icon: Edit3, onClick: handleEditQuote },
+            ].map(({ label, Icon, onClick }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={onClick}
+                title={label}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-white/[0.08] transition"
+              >
+                <Icon className="w-4 h-4" />
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-
-      {/* Notion Page Icon & Title Header (overlapping cover) */}
-      <div className="px-4 sm:px-8 -mt-10 sm:-mt-12 relative z-10 flex flex-col space-y-3">
-        <div className="flex items-end justify-between gap-4">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
-            {/* Notion Page Icon (Clickable Emoji) */}
-            <div
-              onClick={() => setShowEmojiModal(true)}
-              title="Click to choose icon"
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#141418] border-2 border-white/15 shadow-2xl flex items-center justify-center text-3xl sm:text-4xl select-none shrink-0 cursor-pointer hover:scale-105 hover:border-white/40 transition-transform"
-            >
-              {typeof icon === 'string' ? <span>{icon}</span> : <div className="text-white">{icon}</div>}
-            </div>
-
-            {/* Editable Title & Subtitle */}
-            <div className="flex-1 min-w-0">
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => handleTitleChange(e.target.value)}
-                placeholder="Page Title..."
-                className="w-full bg-transparent border-none text-2xl sm:text-3xl font-display-modern font-bold tracking-tight text-white focus:outline-none focus:border-b focus:border-white/30"
-              />
-              <input
-                type="text"
-                value={subtitle}
-                onChange={(e) => handleSubtitleChange(e.target.value)}
-                placeholder="Page Tagline / Subtitle..."
-                className="w-full bg-transparent border-none text-xs font-mono text-zinc-400 uppercase tracking-widest focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleEditQuote}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-mono text-zinc-300 hover:text-white transition border border-white/10"
-            >
-              <Edit3 className="w-3 h-3" />
-              <span>Quote</span>
-            </button>
-            {children}
-          </div>
-        </div>
-
-        {/* Notion Callout Quote Block */}
-        {quote && (
-          <div className="p-3 px-4 rounded-xl bg-white/[0.03] border-l-4 border-amber-400/80 border-white/[0.08] text-xs font-mono text-zinc-300 italic flex items-center justify-between gap-3 max-w-3xl group/quote">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-amber-400 font-bold not-italic">|</span>
-              <span className="truncate">&ldquo;{quote}&rdquo;</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setQuote('');
-                saveMeta({ quote: '' });
-              }}
-              title="Remove quote"
-              className="opacity-0 group-hover/quote:opacity-100 text-zinc-500 hover:text-rose-400 transition text-xs shrink-0"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-      </div>
-
       {/* Cover Image Gallery Modal */}
       {showCoverModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -382,49 +338,7 @@ export function PageCover({
         </div>
       )}
 
-      {/* Emoji Picker Modal */}
-      {showEmojiModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-sm w-full bg-[#141418] border border-white/20 rounded-2xl p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="text-sm font-bold text-white">Select Page Icon</h3>
-              <button
-                type="button"
-                onClick={() => setShowEmojiModal(false)}
-                className="text-zinc-400 hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
 
-            <div className="grid grid-cols-5 gap-2">
-              {EMOJI_PRESETS.map((em) => (
-                <button
-                  key={em}
-                  type="button"
-                  onClick={() => handleApplyEmoji(em)}
-                  className="h-12 rounded-xl bg-white/5 hover:bg-white/15 text-2xl flex items-center justify-center transition hover:scale-110 active:scale-95"
-                >
-                  {em}
-                </button>
-              ))}
-            </div>
-
-            <div className="pt-2 border-t border-white/10">
-              <button
-                type="button"
-                onClick={() => {
-                  const em = prompt('Enter any custom emoji or character:');
-                  if (em && em.trim()) handleApplyEmoji(em.trim());
-                }}
-                className="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-mono text-white transition text-center"
-              >
-                + Type Any Custom Emoji...
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

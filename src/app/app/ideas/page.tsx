@@ -58,12 +58,9 @@ export default function IdeasPage() {
       {/* Notion Cover Header */}
       <PageCover
         pageId="ideas"
-        title="Ideas & Concepts Vault"
-        subtitle="RAW EPIPHANIES • PROJECT SPARKS • CREATIVE BLUEPRINTS"
-        icon="💡"
+        title="Ideas"
+        subtitle="Notes and ideas worth keeping."
         coverGradient="from-[#2e261d] via-[#211a14] to-[#121216]"
-        coverImage="https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=1600&auto=format&fit=crop"
-        quote="“An idea that is not dangerous is unworthy of being called an idea at all.”"
       />
 
       {/* Add Idea Bar */}
