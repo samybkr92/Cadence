@@ -70,7 +70,7 @@ export default function WorkspaceLayout({
           />
 
           <main
-            className="flex-1 bg-black h-full overflow-y-auto overflow-x-hidden flex flex-col transition-all duration-300"
+            className="cad-workspace flex-1 bg-black h-full overflow-y-auto overflow-x-hidden flex flex-col transition-all duration-300"
           >
             {children}
           </main>

@@ -36,7 +36,7 @@ body {
 }
 
 .font-display-modern {
-  font-family: inherit; letter-spacing: -0.02em;
+  font-family: var(--font-syne), var(--font-inter), sans-serif;
 }
 
 .font-mono-tech {
@@ -100,49 +100,49 @@ button {
 
 
 /* ---------- Workspace refresh (applies to every page) ---------- */
-main { background-color: #000; }
+main.cad-workspace { background-color: #000; }
 
 /* Rounder, softer surfaces */
-main .rounded-2xl { border-radius: 22px; }
-main .rounded-xl { border-radius: 14px; }
-main .shadow-xl, main .shadow-2xl { box-shadow: none; }
+main.cad-workspace .rounded-2xl { border-radius: 22px; }
+main.cad-workspace .rounded-xl { border-radius: 14px; }
+main.cad-workspace .shadow-xl, main.cad-workspace .shadow-2xl { box-shadow: none; }
 
 /* Tinted glass cards instead of hard boxed panels */
-main [class~="bg-white/[0.02]"],
-main [class~="bg-white/[0.03]"],
-main [class~="bg-[#101014]"] {
+main.cad-workspace [class~="bg-white/[0.02]"],
+main.cad-workspace [class~="bg-white/[0.03]"],
+main.cad-workspace [class~="bg-[#101014]"] {
   background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.02));
 }
-main [class~="border-white/[0.08]"],
-main [class~="border-white/10"] { border-color: rgba(255,255,255,0.06); }
+main.cad-workspace [class~="border-white/[0.08]"],
+main.cad-workspace [class~="border-white/10"] { border-color: rgba(255,255,255,0.06); }
 
 /* Calmer typography: mono labels become clean tabular sans */
-main .font-mono {
+main.cad-workspace .font-mono {
   font-family: inherit;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
-main .uppercase.tracking-widest,
-main .uppercase.tracking-wider { letter-spacing: 0.04em; }
-main .font-display-modern { font-family: inherit; letter-spacing: -0.02em; }
+main.cad-workspace .uppercase.tracking-widest,
+main.cad-workspace .uppercase.tracking-wider { letter-spacing: 0.04em; }
+main.cad-workspace .font-display-modern { font-family: inherit; letter-spacing: -0.02em; }
 
 /* Inputs */
-main input:not([type="checkbox"]):not([type="range"]):not([type="color"]),
-main select, main textarea {
+main.cad-workspace input:not([type="checkbox"]):not([type="range"]):not([type="color"]),
+main.cad-workspace select, main.cad-workspace textarea {
   border-radius: 12px;
 }
-main [class~="bg-black/60"], main [class~="bg-black/40"] { background-color: rgba(255,255,255,0.05); }
+main.cad-workspace [class~="bg-black/60"], main.cad-workspace [class~="bg-black/40"] { background-color: rgba(255,255,255,0.05); }
 
 /* Primary buttons become pills */
-main button.bg-white { border-radius: 9999px; }
+main.cad-workspace button.bg-white { border-radius: 9999px; }
 
 /* Checkboxes */
-main input[type="checkbox"] { accent-color: #4ade80; border-radius: 6px; }
+main.cad-workspace input[type="checkbox"] { accent-color: #4ade80; border-radius: 6px; }
 
 /* Empty states: filled tinted panels instead of dashed holes */
-main [class~="border-dashed"] {
+main.cad-workspace [class~="border-dashed"] {
   border-style: solid;
   border-color: rgba(255,255,255,0.05);
   background: radial-gradient(120% 140% at 50% 0%, rgba(255,255,255,0.06), rgba(255,255,255,0.015) 60%);
 }
-main .italic.text-zinc-600, main .italic.text-zinc-500 { font-style: normal; color: #8b8b94; }
+main.cad-workspace .italic.text-zinc-600, main.cad-workspace .italic.text-zinc-500 { font-style: normal; color: #8b8b94; }
