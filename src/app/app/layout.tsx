@@ -59,19 +59,19 @@ export default function WorkspaceLayout({
 
   const mainStyle: React.CSSProperties = bgWallpaper
     ? {
-        backgroundImage: `linear-gradient(rgba(11, 12, 16, 0.88), rgba(11, 12, 16, 0.94)), url('${bgWallpaper}')`,
+        backgroundImage: `linear-gradient(rgba(11, 11, 14, 0.9), rgba(11, 11, 14, 0.96)), url('${bgWallpaper}')`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundAttachment: 'fixed',
       }
     : {
-        backgroundColor: '#0b0c10',
+        backgroundColor: '#0b0b0e',
       };
 
   return (
     <CurrencyProvider>
       <ThemeProvider>
-        <div className="w-screen h-screen overflow-hidden flex bg-[#09090b] text-zinc-100">
+        <div className="w-screen h-screen overflow-hidden flex bg-[#0b0b0e] text-zinc-100">
           {/* Full-Height Left Navigation Sidebar */}
           <AppSidebar
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}

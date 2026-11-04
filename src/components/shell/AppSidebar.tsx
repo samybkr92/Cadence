@@ -33,42 +33,42 @@ interface SidebarProps {
 
 const NAV_GROUPS = [
   {
-    title: 'FAVOURITES',
+    title: 'Overview',
     items: [
       { name: 'Dashboard', href: '/app', icon: LayoutDashboard },
     ],
   },
   {
-    title: 'ACADEMIC & SCHEDULE',
+    title: 'Schedule',
     items: [
-      { name: 'Tasks & To-Do', href: '/app/todos', icon: CheckSquare },
-      { name: 'Schedule & Study', href: '/app/study', icon: GraduationCap },
-      { name: 'Habit Tracker', href: '/app/habits', icon: CalendarCheck },
+      { name: 'Tasks', href: '/app/todos', icon: CheckSquare },
+      { name: 'Study', href: '/app/study', icon: GraduationCap },
+      { name: 'Habits', href: '/app/habits', icon: CalendarCheck },
     ],
   },
   {
-    title: 'HEALTH & FITNESS',
+    title: 'Health',
     items: [
-      { name: 'Workout Tracker', href: '/app/gym', icon: Dumbbell },
-      { name: 'Meal Planner', href: '/app/meals', icon: Utensils },
+      { name: 'Workouts', href: '/app/gym', icon: Dumbbell },
+      { name: 'Meals', href: '/app/meals', icon: Utensils },
       { name: 'Groceries', href: '/app/groceries', icon: ShoppingCart },
     ],
   },
   {
-    title: 'KNOWLEDGE & SKILLS',
+    title: 'Knowledge',
     items: [
-      { name: 'Skills & Certifications', href: '/app/skills', icon: Cpu },
+      { name: 'Skills', href: '/app/skills', icon: Cpu },
       { name: 'Reading List', href: '/app/books', icon: BookOpen },
-      { name: 'Ideas & Notes', href: '/app/ideas', icon: Lightbulb },
+      { name: 'Ideas', href: '/app/ideas', icon: Lightbulb },
     ],
   },
   {
-    title: 'FINANCE & GOALS',
+    title: 'Finance & Goals',
     items: [
-      { name: 'Budget & Finance', href: '/app/budget', icon: Wallet },
+      { name: 'Budget', href: '/app/budget', icon: Wallet },
       { name: 'Wishlist', href: '/app/wishlist', icon: Sparkles },
-      { name: 'Movies & Watchlist', href: '/app/movies', icon: Film },
-      { name: 'Monthly Goals', href: '/app/goals', icon: Target },
+      { name: 'Watchlist', href: '/app/movies', icon: Film },
+      { name: 'Goals', href: '/app/goals', icon: Target },
     ],
   },
 ];
@@ -81,18 +81,18 @@ export function AppSidebar({
   const { currency, setCurrencyCode } = useCurrency();
 
   return (
-    <aside className="w-64 h-full bg-[#0a0a0d] border-r border-white/[0.08] flex flex-col shrink-0 select-none z-20">
+    <aside className="w-60 h-full bg-[#0a0a0c] border-r border-white/[0.06] flex flex-col shrink-0 select-none z-20">
       {/* Brand Header */}
-      <div className="h-16 px-5 border-b border-white/[0.08] flex items-center justify-between">
+      <div className="h-14 px-4 flex items-center justify-between">
         <Link href="/app" className="flex items-center gap-3 group">
-          <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center transition group-hover:bg-white/20">
-            <CadenceLogo className="w-5 h-5 text-white" />
+          <div className="w-7 h-7 rounded-md bg-white/[0.06] flex items-center justify-center transition group-hover:bg-white/[0.1]">
+            <CadenceLogo className="w-4 h-4 text-white" />
           </div>
           <div>
-            <div className="font-display-modern font-bold text-sm tracking-wider text-white">
-              CADENCE
+            <div className="text-sm font-semibold tracking-tight text-white">
+              Cadence
             </div>
-            <div className="font-mono text-[9px] uppercase tracking-widest text-zinc-500">
+            <div className="text-[11px] text-zinc-500">
               Personal OS
             </div>
           </div>
@@ -101,17 +101,17 @@ export function AppSidebar({
         <button
           onClick={onOpenCommandPalette}
           title="Search & Quick Actions (Cmd+K)"
-          className="w-7 h-7 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-zinc-400 hover:text-white transition"
+          className="w-7 h-7 rounded-md hover:bg-white/[0.06] flex items-center justify-center text-zinc-400 hover:text-white transition"
         >
           <Search className="w-3.5 h-3.5" strokeWidth={1.75} />
         </button>
       </div>
 
       {/* Navigation Groups */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
         {NAV_GROUPS.map((group) => (
           <div key={group.title} className="space-y-1">
-            <div className="px-3 text-[10px] font-mono tracking-widest uppercase text-zinc-500 font-semibold mb-1.5">
+            <div className="px-2.5 text-[11px] font-medium text-zinc-500 mb-1">
               {group.title}
             </div>
             <div className="space-y-0.5">
@@ -122,10 +122,10 @@ export function AppSidebar({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                    className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] transition-colors ${
                       isActive
-                        ? 'bg-white text-black font-semibold shadow-sm'
-                        : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
+                        ? 'bg-white/[0.08] text-white font-medium'
+                        : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
@@ -139,17 +139,17 @@ export function AppSidebar({
       </div>
 
       {/* Bottom Utility Dock: Currency Picker & Backup */}
-      <div className="p-3 border-t border-white/[0.08] space-y-2.5 bg-[#070709]">
+      <div className="p-2.5 border-t border-white/[0.06] space-y-1">
         {/* Currency Selector */}
-        <div className="px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-            <Coins className="w-3.5 h-3.5 text-zinc-400" />
-            <span className="text-[11px] uppercase">Currency:</span>
+        <div className="px-2.5 py-1.5 rounded-md flex items-center justify-between">
+          <div className="flex items-center gap-2 text-[13px] text-zinc-400">
+            <Coins className="w-4 h-4 text-zinc-500" />
+            <span>Currency</span>
           </div>
           <select
             value={currency.code}
             onChange={(e) => setCurrencyCode(e.target.value)}
-            className="bg-black/60 border border-white/10 rounded px-2 py-0.5 text-xs font-mono font-semibold text-white focus:outline-none cursor-pointer"
+            className="bg-transparent text-xs text-zinc-300 hover:text-white focus:outline-none cursor-pointer"
           >
             {CURRENCIES.map((c) => (
               <option key={c.code} value={c.code}>
@@ -161,18 +161,18 @@ export function AppSidebar({
 
         <button
           onClick={onExportBackup}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition"
+          className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] transition-colors"
         >
-          <Download className="w-4 h-4 text-zinc-400" strokeWidth={1.75} />
-          <span>Export JSON Backup</span>
+          <Download className="w-4 h-4 text-zinc-500" strokeWidth={1.75} />
+          <span>Export backup</span>
         </button>
 
-        <div className="pt-2 px-3 flex items-center justify-between text-[10px] font-mono text-zinc-500 border-t border-white/[0.04]">
+        <div className="pt-2 px-2.5 flex items-center justify-between text-[11px] text-zinc-600">
           <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Database Online</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80" />
+            <span>Synced</span>
           </div>
-          <span className="text-zinc-600">v2.1</span>
+          <span>v2.1</span>
         </div>
       </div>
     </aside>
