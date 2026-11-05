@@ -127,16 +127,16 @@ export default function BooksPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-black/60 border border-white/10 max-w-full overflow-x-auto">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
+        <div className="shrink-0 flex items-center gap-1.5 p-1 rounded-xl bg-black/60 border border-white/10 max-w-full overflow-x-auto scrollbar-none">
           {['All', 'Reading', 'Want to Read', 'Completed'].map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setActiveTab(tab)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono transition ${
+              className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-mono transition min-h-[34px] flex items-center justify-center ${
                 activeTab === tab
-                  ? 'bg-white text-black font-semibold'
+                  ? 'bg-white text-black font-semibold shadow-sm'
                   : 'text-zinc-400 hover:text-white'
               }`}
             >

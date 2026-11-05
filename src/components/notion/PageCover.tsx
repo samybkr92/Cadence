@@ -44,7 +44,7 @@ export function PageCover({ pageId, title: defaultTitle, subtitle: defaultSubtit
   };
 
   return (
-    <header className="w-full flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-2">
+    <header className="w-full shrink-0 flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-3 pt-1 sm:pt-2">
       <div className="flex-1 min-w-0">
         <input
           type="text"
@@ -55,7 +55,7 @@ export function PageCover({ pageId, title: defaultTitle, subtitle: defaultSubtit
           }}
           aria-label="Page title"
           placeholder="Untitled"
-          className="w-full bg-transparent border-none p-0 text-3xl sm:text-4xl font-semibold tracking-tight text-white focus:outline-none"
+          className="w-full bg-transparent border-none px-0 pt-2 pb-1 text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-white leading-normal focus:outline-none transition-colors"
         />
         <input
           type="text"
@@ -66,10 +66,10 @@ export function PageCover({ pageId, title: defaultTitle, subtitle: defaultSubtit
           }}
           aria-label="Page description"
           placeholder="Add a description"
-          className="w-full bg-transparent border-none p-0 mt-1 text-sm text-zinc-500 placeholder:text-zinc-700 focus:outline-none"
+          className="w-full bg-transparent border-none px-0 py-1 mt-0.5 text-sm sm:text-base text-zinc-400 placeholder:text-zinc-600 focus:outline-none leading-relaxed"
         />
       </div>
-      {children && <div className="flex items-center gap-2 shrink-0">{children}</div>}
+      {children && <div className="flex items-center gap-2 shrink-0 self-start sm:self-end">{children}</div>}
     </header>
   );
 }

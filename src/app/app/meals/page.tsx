@@ -115,7 +115,7 @@ export default function MealsPage() {
   const filteredMeals = activeSlot === 'All' ? meals : meals.filter((m) => m.slot === activeSlot);
 
   return (
-    <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-8">
+    <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto flex flex-col space-y-6 sm:space-y-8">
       {/* Notion Cover Header */}
       <PageCover
         pageId="meals"
@@ -125,7 +125,7 @@ export default function MealsPage() {
       />
 
       {/* Live Macro Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-4 rounded-2xl bg-[#141418] border border-white/[0.08] text-left">
           <div className="text-[10px] font-mono text-zinc-500 uppercase">CALORIES</div>
           <div className="text-lg font-mono font-bold text-white mt-1">{totalCalories} kcal</div>
@@ -145,12 +145,13 @@ export default function MealsPage() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] max-w-full overflow-x-auto">
+      <div className="shrink-0 flex items-center gap-1.5 bg-white/[0.04] p-1.5 rounded-xl border border-white/[0.06] max-w-full overflow-x-auto scrollbar-none">
         {['All', ...SLOTS].map((slot) => (
           <button
             key={slot}
+            type="button"
             onClick={() => setActiveSlot(slot)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider transition ${
+            className={`shrink-0 px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all min-h-[36px] flex items-center justify-center ${
               activeSlot === slot
                 ? 'bg-white text-black font-semibold shadow-sm'
                 : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
@@ -164,15 +165,15 @@ export default function MealsPage() {
       {/* Add Meal Form */}
       <form
         onSubmit={handleAddMeal}
-        className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3"
+        className="shrink-0 p-4 sm:p-5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-4"
       >
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div className="sm:col-span-3">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Slot</label>
+            <label className="text-[10px] font-mono text-zinc-400 uppercase block mb-1">Slot</label>
             <select
               value={newSlot}
               onChange={(e) => setNewSlot(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+              className="w-full bg-[#141418] border border-white/10 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-white/30"
             >
               {SLOTS.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -181,77 +182,78 @@ export default function MealsPage() {
           </div>
 
           <div className="sm:col-span-5">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Meal Title</label>
+            <label className="text-[10px] font-mono text-zinc-400 uppercase block mb-1">Meal Title</label>
             <input
               type="text"
               required
-              placeholder="Meal title..."
+              placeholder="e.g. Grilled Chicken & Quinoa"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+              className="w-full bg-[#141418] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
             />
           </div>
 
           <div className="sm:col-span-4">
-            <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Ingredients (comma-separated)</label>
+            <label className="text-[10px] font-mono text-zinc-400 uppercase block mb-1">Ingredients (comma-separated)</label>
             <input
               type="text"
-              placeholder="Ingredients (comma-separated)..."
+              placeholder="Chicken breast, quinoa, spinach..."
               value={newIngredients}
               onChange={(e) => setNewIngredients(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+              className="w-full bg-[#141418] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
             />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.04]">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-mono">
-              <span className="text-zinc-500">Cals:</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-white/[0.06]">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-1.5 bg-[#141418] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs font-mono">
+              <span className="text-zinc-400 text-[11px]">Cals:</span>
               <input
                 type="number"
                 value={newCalories}
                 onChange={(e) => setNewCalories(Number(e.target.value))}
-                className="w-16 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white"
+                className="w-16 bg-transparent text-xs text-white font-semibold focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
+              <span className="text-zinc-500 text-[10px]">kcal</span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs font-mono">
-              <span className="text-zinc-500">P:</span>
+            <div className="flex items-center gap-1.5 bg-[#141418] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs font-mono">
+              <span className="text-zinc-400 text-[11px]">P:</span>
               <input
                 type="number"
                 value={newProtein}
                 onChange={(e) => setNewProtein(Number(e.target.value))}
-                className="w-14 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white"
+                className="w-12 bg-transparent text-xs text-emerald-400 font-semibold focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
-              <span className="text-zinc-600">g</span>
+              <span className="text-zinc-500 text-[10px]">g</span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs font-mono">
-              <span className="text-zinc-500">C:</span>
+            <div className="flex items-center gap-1.5 bg-[#141418] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs font-mono">
+              <span className="text-zinc-400 text-[11px]">C:</span>
               <input
                 type="number"
                 value={newCarbs}
                 onChange={(e) => setNewCarbs(Number(e.target.value))}
-                className="w-14 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white"
+                className="w-12 bg-transparent text-xs text-amber-400 font-semibold focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
-              <span className="text-zinc-600">g</span>
+              <span className="text-zinc-500 text-[10px]">g</span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs font-mono">
-              <span className="text-zinc-500">F:</span>
+            <div className="flex items-center gap-1.5 bg-[#141418] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs font-mono">
+              <span className="text-zinc-400 text-[11px]">F:</span>
               <input
                 type="number"
                 value={newFats}
                 onChange={(e) => setNewFats(Number(e.target.value))}
-                className="w-14 bg-black/50 border border-white/10 rounded px-2 py-1 text-xs text-white"
+                className="w-12 bg-transparent text-xs text-sky-400 font-semibold focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
-              <span className="text-zinc-600">g</span>
+              <span className="text-zinc-500 text-[10px]">g</span>
             </div>
           </div>
 
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white text-black font-semibold text-xs flex items-center justify-center gap-2 hover:bg-zinc-200 active:scale-95 transition shadow-lg shrink-0"
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+            <Plus className="w-4 h-4" strokeWidth={2.5} />
             <span>Add Meal</span>
           </button>
         </div>

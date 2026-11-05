@@ -178,7 +178,7 @@ export default function LandingPage() {
               <CadenceLogo className="w-12 h-12" inverted={false} />
             </div>
 
-            <h1 className="text-[11.5vw] leading-none sm:text-7xl lg:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white">CADENCE</h1>
+            <h1 className="text-5xl sm:text-7xl lg:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white max-w-full text-center leading-none">CADENCE</h1>
 
             <p className="text-[11px] sm:text-sm font-mono tracking-[0.2em] sm:tracking-widest uppercase mb-10 max-w-[18rem] sm:max-w-md text-zinc-400">
               Minimalist Personal Operating System & Life Planner
@@ -302,15 +302,15 @@ export default function LandingPage() {
       </section>
 
       {/* ------------------------------------------------ Final CTA */}
-      <section className="relative px-6 py-32 text-center overflow-hidden">
-        <div className="relative z-10 flex flex-col items-center">
+      <section className="relative px-4 sm:px-6 py-24 sm:py-32 text-center overflow-hidden">
+        <div className="relative z-10 flex flex-col items-center max-w-5xl mx-auto w-full">
           <h2
-            className="font-display-modern font-extrabold tracking-tight text-[15vw] sm:text-[10vw] leading-none text-transparent select-none"
+            className="font-display-modern font-extrabold tracking-tight sm:tracking-tighter text-4xl sm:text-7xl md:text-8xl lg:text-[10vw] leading-none text-transparent select-none max-w-full text-center"
             style={{ WebkitTextStroke: '1px rgba(255,255,255,0.25)' }}
           >
             CADENCE
           </h2>
-          <p className="mt-4 font-mono text-xs tracking-widest uppercase text-zinc-500">Set up in under a minute.</p>
+          <p className="mt-4 font-mono text-xs sm:text-sm tracking-widest uppercase text-zinc-500">Set up in under a minute.</p>
           <Link
             href="/signup"
             className="group mt-8 px-7 py-3.5 rounded-2xl bg-white text-black font-semibold text-sm tracking-wide flex items-center gap-3 transition-all hover:bg-zinc-200 hover:scale-[1.02] shadow-2xl shadow-white/20"

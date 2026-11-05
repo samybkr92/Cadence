@@ -62,7 +62,7 @@
           </svg>
         </div>
 
-        <h1 class="text-6xl sm:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white">
+        <h1 class="text-4xl sm:text-7xl md:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white">
           CADENCE
         </h1>
         <p class="text-xs sm:text-sm font-mono-tech tracking-widest uppercase mb-10 max-w-md text-zinc-400">
@@ -1117,14 +1117,14 @@
                 value="${escapeHtml(title)}"
                 onchange="updatePageMeta('${pageId}', 'title', this.value)"
                 placeholder="Page Title..."
-                class="w-full bg-transparent border-none text-2xl sm:text-3xl font-display-modern font-bold text-white tracking-tight focus:outline-none focus:border-b focus:border-white/30"
+                class="w-full bg-transparent border-none py-1 text-2xl sm:text-3xl font-display-modern font-bold text-white tracking-tight leading-normal focus:outline-none focus:border-b focus:border-white/30"
               />
               <input
                 type="text"
                 value="${escapeHtml(subtitle)}"
                 onchange="updatePageMeta('${pageId}', 'subtitle', this.value)"
                 placeholder="Page Subtitle / Tagline..."
-                class="w-full bg-transparent border-none text-xs font-mono-tech text-zinc-400 uppercase tracking-widest focus:outline-none"
+                class="w-full bg-transparent border-none py-0.5 text-xs font-mono-tech text-zinc-400 uppercase tracking-widest focus:outline-none leading-relaxed"
               />
             </div>
 
@@ -1946,7 +1946,7 @@
                   </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                   ${state.money.categories.map(cat => {
                     const spent = categorySpentMap[cat.name] || 0;
                     const pct = cat.budget > 0 ? Math.min(100, Math.round((spent / cat.budget) * 100)) : 0;
@@ -1963,8 +1963,9 @@
                         </div>
                         <div>
                           <div class="text-xs font-bold text-white group-hover:text-amber-300 transition">${cat.name}</div>
-                          <div class="text-xs font-mono-tech text-zinc-300 mt-0.5">
-                            ${formatCurrency(spent)} <span class="text-zinc-500">${cat.budget > 0 ? `/ ${formatCurrency(cat.budget)}` : '/ Set target'}</span>
+                          <div class="text-xs font-mono-tech text-zinc-300 mt-0.5 flex flex-wrap items-baseline justify-between gap-1">
+                            <span class="whitespace-nowrap">${formatCurrency(spent)}</span>
+                            <span class="text-zinc-500 whitespace-nowrap">${cat.budget > 0 ? `/ ${formatCurrency(cat.budget)}` : '/ Set target'}</span>
                           </div>
                         </div>
                         <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">

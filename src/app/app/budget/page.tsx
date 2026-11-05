@@ -351,8 +351,8 @@ export default function BudgetPage() {
             </div>
           </div>
 
-          {/* Clean 4-column cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {/* Clean responsive category cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5">
             {categorySpending.map((cat) => (
               <div
                 key={cat.id}
@@ -391,9 +391,9 @@ export default function BudgetPage() {
                   <h4 className="text-xs font-semibold text-white group-hover:text-amber-300 transition line-clamp-1">
                     {cat.name}
                   </h4>
-                  <div className="mt-1 flex items-baseline justify-between text-[11px] font-mono">
-                    <span className="text-zinc-200">{formatCurrency(cat.spent)}</span>
-                    <span className="text-zinc-500">
+                  <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1 text-[11px] font-mono">
+                    <span className="text-zinc-200 whitespace-nowrap">{formatCurrency(cat.spent)}</span>
+                    <span className="text-zinc-500 whitespace-nowrap">
                       {cat.budget > 0 ? `/ ${formatCurrency(cat.budget)}` : '/ Set target'}
                     </span>
                   </div>
