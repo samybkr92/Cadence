@@ -3,7 +3,7 @@ import { Inter, Syne, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
-const syne = Syne({ subsets: ['latin'], weight: ['700', '800'], display: 'swap', variable: '--font-syne' });
+const syne = Syne({ subsets: ['latin'], weight: ['700'], display: 'swap', variable: '--font-syne' });
 const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap', variable: '--font-mono' });
 
 export const metadata: Metadata = {

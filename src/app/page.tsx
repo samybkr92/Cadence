@@ -85,13 +85,13 @@ function TryHabits() {
               </span>
               <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{count}/21</span>
             </div>
-            <div className="grid grid-cols-[repeat(21,minmax(0,1fr))] gap-1">
+            <div className="grid grid-cols-[repeat(21,minmax(0,1fr))] gap-0.5 sm:gap-1">
               {grid[hi].map((on, d) => (
                 <button
                   key={d}
                   aria-label={`${h.name} day ${d + 1}`}
                   onClick={() => toggle(hi, d)}
-                  className="aspect-square rounded-[4px] transition hover:scale-110"
+                  className="aspect-square rounded-[3px] sm:rounded-[4px] transition hover:scale-110"
                   style={{ background: on ? h.color : 'rgba(255,255,255,0.07)' }}
                 />
               ))}
@@ -157,31 +157,33 @@ export default function LandingPage() {
   return (
     <main className="relative w-full bg-[#040406] text-white overflow-x-hidden">
       {/* ------------------------------------------------ Hero (original) */}
-      <section className="relative w-full h-screen overflow-hidden flex items-center justify-center">
+      <section className="relative w-full min-h-[100dvh] sm:h-screen overflow-hidden flex items-center justify-center">
         <PixelLandingCanvas isLightMode={false} />
 
-        <nav className="absolute top-0 inset-x-0 z-20 px-6 sm:px-10 h-20 flex items-center justify-between pointer-events-none">
+        <nav className="absolute top-0 inset-x-0 z-20 px-4 sm:px-10 h-16 sm:h-20 flex items-center justify-between pointer-events-none">
           <span />
           <div className="flex items-center gap-2 pointer-events-auto">
-            <Link href="/login" className="px-4 py-2 font-mono text-xs tracking-widest uppercase text-zinc-300 hover:text-white transition">
+            <Link href="/login" className="px-3.5 sm:px-4 py-2 font-mono text-xs tracking-widest uppercase text-zinc-300 hover:text-white transition">
               Log in
             </Link>
-            <Link href="/signup" className="px-4 py-2 rounded-xl border border-white/20 bg-black/60 backdrop-blur-md font-mono text-xs tracking-widest uppercase text-white hover:bg-white hover:text-black transition">
+            <Link href="/signup" className="px-3.5 sm:px-4 py-2 rounded-xl border border-white/20 bg-black/60 backdrop-blur-md font-mono text-xs tracking-widest uppercase text-white hover:bg-white hover:text-black transition">
               Sign up
             </Link>
           </div>
         </nav>
 
-        <div className="relative z-10 flex flex-col items-center justify-center text-center px-6 pointer-events-none">
+        <div className="relative z-10 flex flex-col items-center justify-center text-center px-4 sm:px-6 pointer-events-none">
           <div className="pointer-events-auto flex flex-col items-center max-w-2xl">
-            <div className="w-20 h-20 rounded-2xl flex items-center justify-center mb-8 border backdrop-blur-md transition-all shadow-2xl bg-black/70 border-white/20 text-white">
-              <CadenceLogo className="w-12 h-12" inverted={false} />
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center mb-6 sm:mb-8 border backdrop-blur-md transition-all shadow-2xl bg-black/70 border-white/20 text-white">
+              <CadenceLogo className="w-10 h-10 sm:w-12 sm:h-12" inverted={false} />
             </div>
 
-            <h1 className="text-5xl sm:text-7xl lg:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white max-w-full text-center leading-none">CADENCE</h1>
+            <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-display-modern font-bold tracking-tight mb-4 text-white max-w-full text-center leading-none">
+              CADENCE
+            </h1>
 
-            <p className="text-[11px] sm:text-sm font-mono tracking-[0.2em] sm:tracking-widest uppercase mb-10 max-w-[18rem] sm:max-w-md text-zinc-400">
-              Minimalist Personal Operating System & Life Planner
+            <p className="text-xs sm:text-sm font-mono tracking-wider sm:tracking-widest uppercase mb-8 sm:mb-10 max-w-sm sm:max-w-xl text-zinc-400 text-balance leading-relaxed">
+              Minimalist Personal Operating System &amp; Life Planner
             </p>
 
             <Link
@@ -194,21 +196,21 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <a href="#inside" className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 font-mono text-[10px] tracking-[0.3em] uppercase text-zinc-500 hover:text-white transition">
+        <a href="#inside" className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1.5 sm:gap-2 font-mono text-[10px] tracking-[0.3em] uppercase text-zinc-500 hover:text-white transition">
           Scroll
           <ArrowDown className="w-4 h-4 animate-bounce" />
         </a>
       </section>
 
       {/* ------------------------------------------------ Try it */}
-      <section id="inside" className="relative max-w-6xl mx-auto px-6 py-28 grid lg:grid-cols-2 gap-14 items-center">
+      <section id="inside" className="relative max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
         <div>
           <Label>01 / Try it here</Label>
-          <h2 className="mt-5 font-display-modern font-extrabold text-4xl sm:text-6xl leading-[0.95] tracking-tight">
+          <h2 className="mt-5 font-display-modern font-bold text-3xl sm:text-5xl lg:text-6xl leading-[0.95] tracking-tight">
             One square
             <br />a day.
           </h2>
-          <p className="mt-6 text-zinc-400 max-w-md leading-relaxed">
+          <p className="mt-6 text-zinc-400 max-w-md leading-relaxed text-sm sm:text-base">
             Every habit gets its own colour and a grid for the month. Tap a square when you do it. Streaks and totals count
             themselves. Go on, tap a few.
           </p>
@@ -217,33 +219,33 @@ export default function LandingPage() {
       </section>
 
       {/* ------------------------------------------------ Modules */}
-      <section className="relative max-w-6xl mx-auto px-6 py-28">
+      <section className="relative max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
         <Label>02 / Ready to use</Label>
         <div className="mt-5 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <h2 className="font-display-modern font-extrabold text-4xl sm:text-6xl leading-[0.95] tracking-tight">
+          <h2 className="font-display-modern font-bold text-3xl sm:text-5xl lg:text-6xl leading-[0.95] tracking-tight">
             Twelve spaces.
             <br />
             <span className="text-zinc-600">Zero setup.</span>
           </h2>
-          <p className="text-zinc-400 max-w-sm leading-relaxed">
+          <p className="text-zinc-400 max-w-sm leading-relaxed text-sm sm:text-base">
             Each space is built for one part of life and works the moment you sign up. Hide the ones you don&apos;t need.
           </p>
         </div>
-        <div className="mt-14 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="mt-10 sm:mt-14 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
           {MODULES.map((m, i) => (
             <div
               key={m.name}
-              className="group relative rounded-[22px] p-5 border overflow-hidden transition hover:-translate-y-1"
+              className="group relative rounded-[22px] p-4 sm:p-5 border overflow-hidden transition hover:-translate-y-1"
               style={{ background: `linear-gradient(160deg, ${m.color}22, ${m.color}05 70%)`, borderColor: `${m.color}26` }}
             >
               <div className="flex items-start justify-between">
-                <span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${m.color}22`, color: m.color }}>
-                  <m.icon className="w-5 h-5" />
+                <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center" style={{ background: `${m.color}22`, color: m.color }}>
+                  <m.icon className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
                 <span className="font-mono text-[10px] text-zinc-600">{String(i + 1).padStart(2, '0')}</span>
               </div>
-              <div className="mt-6 font-semibold text-white">{m.name}</div>
-              <div className="mt-1 text-sm text-zinc-500 leading-snug">{m.desc}</div>
+              <div className="mt-4 sm:mt-6 font-semibold text-white text-sm sm:text-base">{m.name}</div>
+              <div className="mt-1 text-xs sm:text-sm text-zinc-500 leading-snug">{m.desc}</div>
               <div className="absolute -right-3 -bottom-3 grid grid-cols-4 gap-1 opacity-30 group-hover:opacity-60 transition" aria-hidden>
                 {Array.from({ length: 16 }, (_, k) => (
                   <span key={k} className="w-2 h-2 rounded-[2px]" style={{ background: (k + i) % 3 ? m.color : 'transparent' }} />
@@ -255,18 +257,18 @@ export default function LandingPage() {
       </section>
 
       {/* ------------------------------------------------ Make it yours */}
-      <section className="relative max-w-6xl mx-auto px-6 py-28 grid lg:grid-cols-2 gap-14 items-center">
+      <section className="relative max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
         <div className="order-2 lg:order-1">
           <TryAppearance />
         </div>
         <div className="order-1 lg:order-2">
           <Label>03 / Make it yours</Label>
-          <h2 className="mt-5 font-display-modern font-extrabold text-4xl sm:text-6xl leading-[0.95] tracking-tight">
+          <h2 className="mt-5 font-display-modern font-bold text-3xl sm:text-5xl lg:text-6xl leading-[0.95] tracking-tight">
             Your colours.
             <br />
             Your shapes.
           </h2>
-          <p className="mt-6 text-zinc-400 max-w-md leading-relaxed">
+          <p className="mt-6 text-zinc-400 max-w-md leading-relaxed text-sm sm:text-base">
             Pick an accent, card shape, card style, background and text size. Rearrange, resize and recolour every dashboard
             widget. Rename any page.
           </p>
@@ -274,7 +276,7 @@ export default function LandingPage() {
             <Label>Start a page from a template</Label>
             <div className="mt-3 flex flex-wrap gap-2">
               {TEMPLATES.map((t) => (
-                <span key={t} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-sm text-zinc-300">
+                <span key={t} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-xs sm:text-sm text-zinc-300">
                   <FileText className="w-3.5 h-3.5 text-zinc-500" /> {t}
                 </span>
               ))}
@@ -284,28 +286,28 @@ export default function LandingPage() {
       </section>
 
       {/* ------------------------------------------------ Private */}
-      <section className="relative max-w-6xl mx-auto px-6 py-28">
+      <section className="relative max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
         <Label>04 / Yours, privately</Label>
-        <div className="mt-10 grid md:grid-cols-3 gap-3">
+        <div className="mt-8 sm:mt-10 grid sm:grid-cols-2 md:grid-cols-3 gap-3">
           {[
             { icon: RefreshCw, title: 'Saved to your account', body: 'Every change is saved as you go and comes back on any device you log in from.' },
             { icon: Lock, title: 'Locked down', body: 'Passwords are hashed, sessions are secure cookies, and your data is only readable through your account.' },
             { icon: Download, title: 'Always exportable', body: 'Download everything you have put in, as one file, whenever you want.' },
           ].map((f) => (
-            <div key={f.title} className="rounded-[22px] p-6 border border-white/[0.08] bg-white/[0.02]">
+            <div key={f.title} className="rounded-[22px] p-5 sm:p-6 border border-white/[0.08] bg-white/[0.02]">
               <f.icon className="w-5 h-5 text-zinc-300" />
-              <div className="mt-5 font-semibold text-white">{f.title}</div>
-              <div className="mt-1.5 text-sm text-zinc-500 leading-relaxed">{f.body}</div>
+              <div className="mt-4 sm:mt-5 font-semibold text-white text-sm sm:text-base">{f.title}</div>
+              <div className="mt-1.5 text-xs sm:text-sm text-zinc-500 leading-relaxed">{f.body}</div>
             </div>
           ))}
         </div>
       </section>
 
       {/* ------------------------------------------------ Final CTA */}
-      <section className="relative px-4 sm:px-6 py-24 sm:py-32 text-center overflow-hidden">
+      <section className="relative px-4 sm:px-6 py-20 sm:py-32 text-center overflow-hidden">
         <div className="relative z-10 flex flex-col items-center max-w-5xl mx-auto w-full">
           <h2
-            className="font-display-modern font-extrabold tracking-tight sm:tracking-tighter text-4xl sm:text-7xl md:text-8xl lg:text-[10vw] leading-none text-transparent select-none max-w-full text-center"
+            className="font-display-modern font-bold tracking-tight text-3xl sm:text-6xl md:text-7xl lg:text-8xl leading-none text-transparent select-none max-w-full text-center"
             style={{ WebkitTextStroke: '1px rgba(255,255,255,0.25)' }}
           >
             CADENCE

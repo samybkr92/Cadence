@@ -6,7 +6,7 @@
   <title>CADENCE — Personal Operating System</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -39,14 +39,14 @@
   <!-- ========================================================================= -->
   <!-- 1. INTERACTIVE PIXEL-SQUARE GRID LANDING PAGE                             -->
   <!-- ========================================================================= -->
-  <section id="landing-page" class="relative w-full h-screen overflow-hidden flex items-center justify-center bg-[#040406]">
+  <section id="landing-page" class="relative w-full min-h-[100dvh] sm:h-screen overflow-hidden flex items-center justify-center bg-[#040406]">
     <canvas id="pixel-grid-canvas" class="absolute inset-0 w-full h-full pointer-events-auto z-0"></canvas>
 
-    <div class="relative z-10 flex flex-col items-center justify-center text-center px-6 pointer-events-none">
+    <div class="relative z-10 flex flex-col items-center justify-center text-center px-4 sm:px-6 pointer-events-none">
       <div class="pointer-events-auto flex flex-col items-center max-w-2xl">
         <!-- 8-Ray Geometric Star Emblem -->
-        <div class="w-20 h-20 rounded-2xl flex items-center justify-center mb-8 border backdrop-blur-md transition-all shadow-2xl bg-black/70 border-white/20 text-white">
-          <svg viewBox="0 0 200 200" class="w-12 h-12" fill="none">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center mb-6 sm:mb-8 border backdrop-blur-md transition-all shadow-2xl bg-black/70 border-white/20 text-white">
+          <svg viewBox="0 0 200 200" class="w-10 h-10 sm:w-12 sm:h-12" fill="none">
             <line x1="100" y1="0" x2="100" y2="200" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
             <line x1="0" y1="100" x2="200" y2="100" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
             <line x1="0" y1="0" x2="200" y2="200" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
@@ -62,10 +62,10 @@
           </svg>
         </div>
 
-        <h1 class="text-4xl sm:text-7xl md:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white">
+        <h1 class="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-display-modern font-bold tracking-tight mb-4 text-white text-center leading-none">
           CADENCE
         </h1>
-        <p class="text-xs sm:text-sm font-mono-tech tracking-widest uppercase mb-10 max-w-md text-zinc-400">
+        <p class="text-xs sm:text-sm font-mono-tech tracking-wider sm:tracking-widest uppercase mb-8 sm:mb-10 max-w-sm sm:max-w-xl text-zinc-400 text-center leading-relaxed">
           Minimalist Personal Operating System &amp; Life Planner
         </p>
 
