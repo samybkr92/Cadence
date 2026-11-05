@@ -178,7 +178,7 @@ export default function LandingPage() {
               <CadenceLogo className="w-10 h-10 sm:w-12 sm:h-12" inverted={false} />
             </div>
 
-            <h1 className="text-5xl sm:text-7xl lg:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white max-w-full text-center leading-none">
+            <h1 className="text-[10vw] sm:text-7xl lg:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white max-w-full text-center leading-none">
               CADENCE
             </h1>
 
@@ -307,7 +307,7 @@ export default function LandingPage() {
       <section className="relative px-4 sm:px-6 py-20 sm:py-32 text-center overflow-hidden">
         <div className="relative z-10 flex flex-col items-center max-w-5xl mx-auto w-full">
           <h2
-            className="font-display-modern font-extrabold tracking-tight sm:tracking-tighter text-3xl sm:text-6xl md:text-7xl lg:text-8xl leading-none text-transparent select-none max-w-full text-center"
+            className="font-display-modern font-extrabold tracking-tight sm:tracking-tighter text-[8.5vw] sm:text-6xl md:text-7xl lg:text-8xl leading-none text-transparent select-none max-w-full text-center"
             style={{ WebkitTextStroke: '1px rgba(255,255,255,0.25)' }}
           >
             CADENCE
