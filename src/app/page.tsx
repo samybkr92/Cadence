@@ -178,7 +178,7 @@ export default function LandingPage() {
               <CadenceLogo className="w-10 h-10 sm:w-12 sm:h-12" inverted={false} />
             </div>
 
-            <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-display-modern font-bold tracking-tight mb-4 text-white max-w-full text-center leading-none">
+            <h1 className="text-5xl sm:text-7xl lg:text-8xl font-display-modern font-extrabold tracking-tight mb-4 text-white max-w-full text-center leading-none">
               CADENCE
             </h1>
 
@@ -206,7 +206,7 @@ export default function LandingPage() {
       <section id="inside" className="relative max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
         <div>
           <Label>01 / Try it here</Label>
-          <h2 className="mt-5 font-display-modern font-bold text-3xl sm:text-5xl lg:text-6xl leading-[0.95] tracking-tight">
+          <h2 className="mt-5 font-display-modern font-extrabold text-4xl sm:text-6xl leading-[0.95] tracking-tight">
             One square
             <br />a day.
           </h2>
@@ -222,7 +222,7 @@ export default function LandingPage() {
       <section className="relative max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
         <Label>02 / Ready to use</Label>
         <div className="mt-5 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <h2 className="font-display-modern font-bold text-3xl sm:text-5xl lg:text-6xl leading-[0.95] tracking-tight">
+          <h2 className="font-display-modern font-extrabold text-4xl sm:text-6xl leading-[0.95] tracking-tight">
             Twelve spaces.
             <br />
             <span className="text-zinc-600">Zero setup.</span>
@@ -263,7 +263,7 @@ export default function LandingPage() {
         </div>
         <div className="order-1 lg:order-2">
           <Label>03 / Make it yours</Label>
-          <h2 className="mt-5 font-display-modern font-bold text-3xl sm:text-5xl lg:text-6xl leading-[0.95] tracking-tight">
+          <h2 className="mt-5 font-display-modern font-extrabold text-4xl sm:text-6xl leading-[0.95] tracking-tight">
             Your colours.
             <br />
             Your shapes.
@@ -307,7 +307,7 @@ export default function LandingPage() {
       <section className="relative px-4 sm:px-6 py-20 sm:py-32 text-center overflow-hidden">
         <div className="relative z-10 flex flex-col items-center max-w-5xl mx-auto w-full">
           <h2
-            className="font-display-modern font-bold tracking-tight text-3xl sm:text-6xl md:text-7xl lg:text-8xl leading-none text-transparent select-none max-w-full text-center"
+            className="font-display-modern font-extrabold tracking-tight sm:tracking-tighter text-3xl sm:text-6xl md:text-7xl lg:text-8xl leading-none text-transparent select-none max-w-full text-center"
             style={{ WebkitTextStroke: '1px rgba(255,255,255,0.25)' }}
           >
             CADENCE

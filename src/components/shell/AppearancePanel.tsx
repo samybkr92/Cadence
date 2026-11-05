@@ -139,7 +139,7 @@ export function AppearancePanel({ onClose }: { onClose: () => void }) {
             onChange={(font) => update({ font })}
             options={[
               { id: 'inter', label: 'Clean', preview: <span className="text-lg font-semibold" style={{ fontFamily: 'var(--font-inter)' }}>Ag</span> },
-              { id: 'display', label: 'Display', preview: <span className="text-lg font-bold" style={{ fontFamily: 'var(--font-syne)' }}>Ag</span> },
+              { id: 'display', label: 'Display', preview: <span className="text-lg font-extrabold" style={{ fontFamily: 'var(--font-syne)' }}>Ag</span> },
               { id: 'mono', label: 'Mono', preview: <span className="text-lg font-semibold" style={{ fontFamily: 'var(--font-mono)' }}>Ag</span> },
             ]}
           />
