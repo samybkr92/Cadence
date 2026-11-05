@@ -173,7 +173,7 @@ export default function LandingPage() {
         </nav>
 
         <div className="relative z-10 flex flex-col items-center justify-center text-center px-4 sm:px-6 pointer-events-none">
-          <div className="pointer-events-auto flex flex-col items-center max-w-2xl">
+          <div className="pointer-events-auto flex flex-col items-center w-full max-w-5xl">
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center mb-6 sm:mb-8 border backdrop-blur-md transition-all shadow-2xl bg-black/70 border-white/20 text-white">
               <CadenceLogo className="w-10 h-10 sm:w-12 sm:h-12" inverted={false} />
             </div>
