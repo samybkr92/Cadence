@@ -58,8 +58,21 @@ export default function SkillsCertificationsPage() {
   // Input states
   const [newName, setNewName] = useState<string>('');
   const [newType, setNewType] = useState<string>('Certification');
-  const [newProvider, setNewProvider] = useState<string>('AWS');
-  const [newTargetDate, setNewTargetDate] = useState<string>('Q4 2026');
+  const [newProvider, setNewProvider] = useState<string>('');
+  const [newTargetDate, setNewTargetDate] = useState<string>('');
+  const nameRef = React.useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    const focus = () => nameRef.current?.focus();
+    const onQuick = (e: Event) => {
+      if ((e as CustomEvent).detail?.module === 'skill') focus();
+    };
+    window.addEventListener('cadence:quick-create', onQuick);
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
+      setTimeout(focus, 50);
+    }
+    return () => window.removeEventListener('cadence:quick-create', onQuick);
+  }, []);
 
   const handleAddSkill = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -69,12 +82,14 @@ export default function SkillsCertificationsPage() {
       name: newName.trim(),
       type: newType,
       provider: newProvider.trim() || 'Self-Paced',
-      targetDate: newTargetDate.trim() || '2026',
+      targetDate: newTargetDate.trim() || 'Flexible',
       progressPct: 0,
       status: 'Not started',
     });
 
     setNewName('');
+    setNewProvider('');
+    setNewTargetDate('');
   };
 
   const handleStepProgress = async (id: string, delta: number) => {
@@ -151,6 +166,7 @@ export default function SkillsCertificationsPage() {
         className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-col lg:flex-row gap-3"
       >
         <input
+          ref={nameRef}
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
@@ -210,7 +226,7 @@ export default function SkillsCertificationsPage() {
                     </div>
                     <button
                       onClick={() => deleteItem(skill.id)}
-                      className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition"
+                      className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-rose-400 transition"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -317,7 +333,7 @@ export default function SkillsCertificationsPage() {
                   <div className="col-span-1 text-right">
                     <button
                       onClick={() => deleteItem(skill.id)}
-                      className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition"
+                      className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-rose-400 transition"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

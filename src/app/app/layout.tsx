@@ -10,13 +10,34 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { UserProvider, type AppUser } from '@/context/UserContext';
 import { CadenceLogo } from '@/components/shell/CadenceLogo';
 import { Menu, Search } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
+
+const QUICK_CREATE_ROUTES: Record<string, string> = {
+  todo: '/app/todos',
+  habit: '/app/habits',
+  gym: '/app/gym',
+  meal: '/app/meals',
+  grocery: '/app/groceries',
+  study: '/app/study',
+  skill: '/app/skills',
+  book: '/app/books',
+  movie: '/app/movies',
+  finance: '/app/budget',
+  wishlist: '/app/wishlist',
+  goal: '/app/goals',
+  future: '/app/plans',
+  idea: '/app/ideas',
+  achievement: '/app/matrix',
+};
 
 export default function WorkspaceLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
   const [user, setUser] = useState<AppUser | null>(null);
   const [navOpen, setNavOpen] = useState(false);
@@ -29,6 +50,17 @@ export default function WorkspaceLayout({
       await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
       window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
     });
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   const handleExportBackup = async () => {
@@ -52,6 +84,11 @@ export default function WorkspaceLayout({
   };
 
   const handleQuickCreate = (module: string) => {
+    const target = QUICK_CREATE_ROUTES[module];
+    if (target && pathname !== target) {
+      router.push(`${target}?quick=1`);
+      return;
+    }
     window.dispatchEvent(
       new CustomEvent('cadence:quick-create', { detail: { module } })
     );

@@ -57,10 +57,19 @@ function useNow() {
 }
 
 export function Timetable() {
-  const { config, schedule, setConfig, setCell } = useTimetable();
+  const { config, schedule, setConfig, setCell, setCells } = useTimetable();
   const [editLayout, setEditLayout] = useState(false);
   const [editing, setEditing] = useState<{ day: Day; slot: Slot; cell: Cell } | null>(null);
   const now = useNow();
+
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEditing(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing]);
 
   const slots = useMemo(() => sortSlots(config.slots), [config.slots]);
   const days = ALL_DAYS.filter((d) => config.days.includes(d));
@@ -133,7 +142,7 @@ export function Timetable() {
     if (!cell.code) {
       setCell(editing.day, editing.slot.id, null);
     } else if (fillWeek) {
-      days.forEach((d) => setCell(d, editing.slot.id, cell));
+      setCells(days.map((d) => ({ day: d, slotId: editing.slot.id, cell })));
     } else {
       setCell(editing.day, editing.slot.id, cell);
     }

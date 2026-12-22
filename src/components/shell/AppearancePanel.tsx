@@ -47,6 +47,14 @@ function Segmented<T extends string>({
 export function AppearancePanel({ onClose }: { onClose: () => void }) {
   const { appearance: a, update, reset } = useAppearance();
 
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]" onClick={onClose}>
       <aside

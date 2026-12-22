@@ -65,6 +65,26 @@ export default function MoviesPage() {
   const [newStatus, setNewStatus] = useState<'watching' | 'to_watch' | 'watched'>('watching');
   const [newPosterUrl, setNewPosterUrl] = useState<string>('');
 
+  React.useEffect(() => {
+    const onQuick = (e: Event) => {
+      if ((e as CustomEvent).detail?.module === 'movie') setShowAddModal(true);
+    };
+    window.addEventListener('cadence:quick-create', onQuick);
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
+      setShowAddModal(true);
+    }
+    return () => window.removeEventListener('cadence:quick-create', onQuick);
+  }, []);
+
+  React.useEffect(() => {
+    if (!showAddModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowAddModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showAddModal]);
+
   const handleCreateTitle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
@@ -318,7 +338,7 @@ export default function MoviesPage() {
 
                       <button
                         onClick={() => deleteItem(item.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
+                        className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -333,8 +353,14 @@ export default function MoviesPage() {
 
       {/* Add Title Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#14141a] border border-white/15 p-6 space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowAddModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-[#14141a] border border-white/15 p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <h3 className="text-base font-display-modern font-bold text-white">
                 Add Movie or TV Show
@@ -351,6 +377,7 @@ export default function MoviesPage() {
               <div>
                 <label className="text-zinc-400 block mb-1">Title</label>
                 <input
+                  autoFocus
                   type="text"
                   required
                   placeholder="Title of movie or series..."

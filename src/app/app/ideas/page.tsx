@@ -33,10 +33,29 @@ function normalizeIdea(raw: any): IdeaItem {
 }
 
 export default function IdeasPage() {
-  const { items: ideas, loading, addItem, deleteItem } = useCadenceModule<IdeaItem>('ideas', normalizeIdea);
+  const { items: ideas, loading, addItem, deleteItem, updateItem } = useCadenceModule<IdeaItem>('ideas', normalizeIdea);
   const [newTitle, setNewTitle] = useState<string>('');
   const [newCategory, setNewCategory] = useState<string>('Concept');
   const [newDetails, setNewDetails] = useState<string>('');
+  const titleRef = React.useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    const focus = () => titleRef.current?.focus();
+    const onQuick = (e: Event) => {
+      if ((e as CustomEvent).detail?.module === 'idea') focus();
+    };
+    window.addEventListener('cadence:quick-create', onQuick);
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
+      setTimeout(focus, 50);
+    }
+    return () => window.removeEventListener('cadence:quick-create', onQuick);
+  }, []);
+
+  const cycleStatus = (item: IdeaItem) => {
+    const order = ['Draft', 'Active', 'Archived'];
+    const next = order[(order.indexOf(item.status) + 1) % order.length];
+    updateItem(item.id, { status: next });
+  };
 
   const handleAddIdea = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -72,6 +91,7 @@ export default function IdeasPage() {
           <div className="sm:col-span-8">
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Concept Headline</label>
             <input
+              ref={titleRef}
               type="text"
               required
               placeholder="Concept or project headline..."
@@ -142,9 +162,25 @@ export default function IdeasPage() {
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                        {item.category}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
+                          {item.category}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => cycleStatus(item)}
+                          title="Click to cycle status"
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase border transition ${
+                            item.status === 'Active'
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25'
+                              : item.status === 'Archived'
+                              ? 'bg-zinc-800/70 text-zinc-500 border-white/5'
+                              : 'bg-amber-500/15 text-amber-300 border-amber-500/25'
+                          }`}
+                        >
+                          {item.status}
+                        </button>
+                      </div>
                       <h3 className="text-base font-semibold text-white mt-1.5">{item.title}</h3>
                     </div>
 

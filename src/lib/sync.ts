@@ -47,10 +47,15 @@ function applySnapshot(snapshot: Record<string, string>) {
 let timer: ReturnType<typeof setTimeout> | null = null;
 let patched = false;
 let pushing = false;
+let pendingPush = false;
 
 async function push() {
-  if (pushing) return;
+  if (pushing) {
+    pendingPush = true;
+    return;
+  }
   pushing = true;
+  pendingPush = false;
   emit('saving');
   try {
     localStorage.setItem(DIRTY_KEY, '0');
@@ -67,18 +72,24 @@ async function push() {
     if (!res.ok) throw new Error('sync failed');
     const { updatedAt } = await res.json();
     localStorage.setItem(SYNCED_AT_KEY, updatedAt);
-    emit('saved');
+    if (!pendingPush && localStorage.getItem(DIRTY_KEY) !== '1') {
+      emit('saved');
+    }
   } catch {
     localStorage.setItem(DIRTY_KEY, '1');
     emit('offline');
   } finally {
     pushing = false;
+    if (pendingPush || localStorage.getItem(DIRTY_KEY) === '1') {
+      pendingPush = false;
+      schedulePush(600);
+    }
   }
 }
 
-function schedulePush() {
+function schedulePush(delay = 1200) {
   if (timer) clearTimeout(timer);
-  timer = setTimeout(push, 1500);
+  timer = setTimeout(push, delay);
 }
 
 /** Watch localStorage writes so any change is saved to the account shortly after. */
@@ -89,15 +100,17 @@ function watchWrites() {
   const set = proto.setItem;
   const remove = proto.removeItem;
   proto.setItem = function (k: string, v: string) {
+    const prev = this === localStorage ? localStorage.getItem(k) : null;
     set.call(this, k, v);
-    if (this === localStorage && isWorkspaceKey(k)) {
+    if (this === localStorage && isWorkspaceKey(k) && prev !== v) {
       set.call(this, DIRTY_KEY, '1');
       schedulePush();
     }
   };
   proto.removeItem = function (k: string) {
+    const had = this === localStorage ? localStorage.getItem(k) !== null : false;
     remove.call(this, k);
-    if (this === localStorage && isWorkspaceKey(k)) {
+    if (this === localStorage && isWorkspaceKey(k) && had) {
       set.call(this, DIRTY_KEY, '1');
       schedulePush();
     }
@@ -107,6 +120,9 @@ function watchWrites() {
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && localStorage.getItem(DIRTY_KEY) === '1') push();
+  });
+  window.addEventListener('pagehide', () => {
+    if (localStorage.getItem(DIRTY_KEY) === '1') push();
   });
 }
 

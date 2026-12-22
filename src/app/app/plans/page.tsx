@@ -40,6 +40,19 @@ export default function PlansPage() {
   const { items: plans, loading, addItem, deleteItem, updateItem } = useCadenceModule<PlanItem>('futureplans', normalizePlan);
   const [newTitle, setNewTitle] = useState<string>('');
   const [newHorizon, setNewHorizon] = useState<string>('Next 6 Months');
+  const titleRef = React.useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    const focus = () => titleRef.current?.focus();
+    const onQuick = (e: Event) => {
+      if ((e as CustomEvent).detail?.module === 'future') focus();
+    };
+    window.addEventListener('cadence:quick-create', onQuick);
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
+      setTimeout(focus, 50);
+    }
+    return () => window.removeEventListener('cadence:quick-create', onQuick);
+  }, []);
 
   const handleAddPlan = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -80,6 +93,7 @@ export default function PlansPage() {
           <div className="sm:col-span-8">
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Vision / Trajectory</label>
             <input
+              ref={titleRef}
               type="text"
               required
               placeholder="Vision or strategic initiative..."

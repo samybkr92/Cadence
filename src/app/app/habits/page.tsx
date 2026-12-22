@@ -12,6 +12,8 @@ import {
   TrendingUp,
   Pencil,
   X,
+  ChevronLeft,
+  ChevronRight,
   Moon as MoonIcon,
   Salad as SaladIcon,
   Smartphone as SmartphoneIcon,
@@ -21,7 +23,17 @@ import {
   Dumbbell as DumbbellIcon,
   BookOpen as BookOpenIcon,
 } from 'lucide-react';
-import { useHabits, iconFor, HABIT_ICONS, HABIT_COLORS, Habit } from '@/lib/habits';
+import {
+  useHabits,
+  iconFor,
+  HABIT_ICONS,
+  HABIT_COLORS,
+  Habit,
+  readMatrix,
+  writeMatrix,
+  computeHabitStreak,
+  computeMonthPct,
+} from '@/lib/habits';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
@@ -31,7 +43,7 @@ import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
+  'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
 type DayHabitRecord = Record<string, boolean>; // { sleep: true, food: false, ... }
@@ -40,12 +52,63 @@ type MonthlyData = Record<number, DayHabitRecord>; // { 1: { ... }, 2: { ... } }
 export default function HabitsPage() {
   const [viewMode, setViewMode] = useState<'month' | 'gallery' | 'year'>('gallery');
   const now = new Date();
-  const currentMonth = now.getMonth(); // 0..11
-  const currentYear = now.getFullYear();
+  const realMonth = now.getMonth();
+  const realYear = now.getFullYear();
 
-  const { habits, matrix: monthData, toggle, setHabits } = useHabits();
+  const [selectedYear, setSelectedYear] = useState(realYear);
+  const [selectedMonth, setSelectedMonth] = useState(realMonth);
+  const [viewedMatrix, setViewedMatrix] = useState<MonthlyData>({});
+
+  const { habits, matrix: currentMonthMatrix, toggle: toggleCurrent, setHabits } = useHabits();
+  const isCurrentMonth = selectedYear === realYear && selectedMonth === realMonth;
+  const currentMonth = selectedMonth;
+  const currentYear = selectedYear;
+  const monthData = isCurrentMonth ? currentMonthMatrix : viewedMatrix;
+
+  useEffect(() => {
+    if (isCurrentMonth) return;
+    const load = () => setViewedMatrix(readMatrix(selectedYear, selectedMonth));
+    load();
+    window.addEventListener('cadence:habits-change', load);
+    return () => window.removeEventListener('cadence:habits-change', load);
+  }, [isCurrentMonth, selectedYear, selectedMonth]);
+
   const CORE_HABITS = habits.map((h) => ({ ...h, icon: iconFor(h) }));
   const [editing, setEditing] = useState<Habit | null>(null);
+
+  useEffect(() => {
+    const openNew = () =>
+      setEditing({
+        id: `h_${Date.now().toString(36)}`,
+        name: '',
+        short: '',
+        color: HABIT_COLORS[habits.length % HABIT_COLORS.length],
+        icon: 'heart',
+      });
+    const onQuick = (e: Event) => {
+      if ((e as CustomEvent).detail?.module === 'habit') openNew();
+    };
+    window.addEventListener('cadence:quick-create', onQuick);
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
+      openNew();
+    }
+    return () => window.removeEventListener('cadence:quick-create', onQuick);
+  }, [habits.length]);
+
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEditing(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing]);
+
+  const shiftMonth = (delta: number) => {
+    const d = new Date(selectedYear, selectedMonth + delta, 1);
+    setSelectedYear(d.getFullYear());
+    setSelectedMonth(d.getMonth());
+  };
 
   const saveHabit = (h: Habit) => {
     const exists = habits.some((x) => x.id === h.id);
@@ -61,7 +124,15 @@ export default function HabitsPage() {
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const daysArray = Array.from({ length: daysInMonth }, (_, i) => i + 1);
 
-  const toggleDayHabit = (day: number, habitId: string) => toggle(day, habitId);
+  const toggleDayHabit = (day: number, habitId: string) => {
+    if (isCurrentMonth) {
+      toggleCurrent(day, habitId);
+      return;
+    }
+    const cur = readMatrix(currentYear, currentMonth);
+    const rec = cur[day] || {};
+    writeMatrix(currentYear, currentMonth, { ...cur, [day]: { ...rec, [habitId]: !rec[habitId] } });
+  };
 
   // Compute progress for a specific day
   const getDayProgress = (day: number): number => {
@@ -72,12 +143,13 @@ export default function HabitsPage() {
   };
 
   // Compute overall month completion %
-  const daysSoFar = Math.min(daysInMonth, now.getDate());
+  const isFutureMonth = currentYear > realYear || (currentYear === realYear && currentMonth > realMonth);
+  const daysSoFar = isFutureMonth ? 0 : isCurrentMonth ? Math.min(daysInMonth, now.getDate()) : daysInMonth;
   const totalChecksPossible = daysSoFar * CORE_HABITS.length;
   const totalChecksDone = Object.values(monthData).reduce((acc, rec) => {
     return acc + CORE_HABITS.filter((h) => rec[h.id]).length;
   }, 0);
-  const overallMonthPct = Math.min(100, Math.round((totalChecksDone / (totalChecksPossible || 1)) * 100));
+  const overallMonthPct = totalChecksPossible > 0 ? Math.min(100, Math.round((totalChecksDone / totalChecksPossible) * 100)) : 0;
 
   return (
     <div className="w-full min-h-full p-4 sm:p-8 max-w-7xl mx-auto flex flex-col space-y-6">
@@ -114,30 +186,42 @@ export default function HabitsPage() {
       {viewMode === 'gallery' && (
         <div className="space-y-5">
           {(() => {
-            const today = now.getDate();
+            const today = isCurrentMonth ? now.getDate() : isFutureMonth ? 0 : daysInMonth + 1;
             const daily = daysArray.map((d) => {
               const rec = monthData[d] || {};
               const done = CORE_HABITS.filter((h) => rec[h.id]).length;
               const pct = CORE_HABITS.length ? Math.round((done / CORE_HABITS.length) * 100) : 0;
               const date = new Date(currentYear, currentMonth, d);
-              return { day: d, label: String(d), weekday: date.toLocaleDateString(undefined, { weekday: 'short' }), pct, future: d > today };
+              return { day: d, label: String(d), weekday: date.toLocaleDateString(undefined, { weekday: 'short' }), pct, future: isFutureMonth || (isCurrentMonth && d > today) };
             });
             const past = daily.filter((d) => !d.future);
-            const best = past.reduce((a, b) => (b.pct > a.pct ? b : a), past[0] || daily[0]);
+            const best = past.length ? past.reduce((a, b) => (b.pct > a.pct ? b : a), past[0]) : undefined;
             const perHabit = CORE_HABITS.map((h) => ({ h, n: past.filter((d) => monthData[d.day]?.[h.id]).length }));
             const top = perHabit.sort((a, b) => b.n - a.n)[0];
-            const doneToday = CORE_HABITS.filter((h) => (monthData[today] || {})[h.id]).length;
+            const doneToday = isCurrentMonth ? CORE_HABITS.filter((h) => (monthData[now.getDate()] || {})[h.id]).length : 0;
             return (
               <section className="cad-card p-5 sm:p-6" style={{ background: 'linear-gradient(160deg, rgba(74,222,128,0.14), rgba(74,222,128,0.03) 55%, rgba(255,255,255,0.015))', borderColor: 'rgba(74,222,128,0.22)' }}>
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
                   <div>
-                    <div className="text-sm text-zinc-400">{now.toLocaleDateString(undefined, { weekday: 'long' })} {now.getDate()}</div>
-                    <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">{MONTH_NAMES[currentMonth]} {currentYear}</h2>
-                    <div className="mt-1 text-sm text-zinc-500">{doneToday} of {CORE_HABITS.length} done today</div>
+                    <div className="text-sm text-zinc-400">
+                      {isCurrentMonth ? `${now.toLocaleDateString(undefined, { weekday: 'long' })} ${now.getDate()}` : `${currentYear} Archive`}
+                    </div>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <button onClick={() => shiftMonth(-1)} aria-label="Previous month" className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition">
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">{MONTH_NAMES[currentMonth]} {currentYear}</h2>
+                      <button onClick={() => shiftMonth(1)} aria-label="Next month" className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition">
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+                    </div>
+                    <div className="mt-1 text-sm text-zinc-500">
+                      {isCurrentMonth ? `${doneToday} of ${CORE_HABITS.length} done today` : `${CORE_HABITS.length} habits tracked`}
+                    </div>
                   </div>
                   <div className="flex items-center gap-3 sm:gap-6 flex-wrap">
                     <div>
-                      <div className="text-[11px] text-zinc-500">Month so far</div>
+                      <div className="text-[11px] text-zinc-500">{isCurrentMonth ? 'Month so far' : 'Month total'}</div>
                       <div className="text-3xl font-semibold tabular-nums text-[#4ade80]">{overallMonthPct}%</div>
                     </div>
                     {best && best.pct > 0 && (
@@ -173,7 +257,7 @@ export default function HabitsPage() {
                       />
                       <Bar dataKey="pct" radius={[5, 5, 2, 2]} maxBarSize={18}>
                         {daily.map((d) => (
-                          <Cell key={d.day} fill={d.future ? 'rgba(255,255,255,0.05)' : d.day === today ? '#ffffff' : '#4ade80'} fillOpacity={d.future ? 1 : 0.35 + (d.pct / 100) * 0.65} />
+                          <Cell key={d.day} fill={d.future ? 'rgba(255,255,255,0.05)' : isCurrentMonth && d.day === now.getDate() ? '#ffffff' : '#4ade80'} fillOpacity={d.future ? 1 : 0.35 + (d.pct / 100) * 0.65} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -186,10 +270,10 @@ export default function HabitsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             {CORE_HABITS.map((h) => {
               const today = now.getDate();
-              const doneToday = Boolean((monthData[today] || {})[h.id]);
+              const checkDay = isCurrentMonth ? today : daysInMonth;
+              const doneToday = isCurrentMonth && Boolean((monthData[today] || {})[h.id]);
               const count = daysArray.filter((d) => (monthData[d] || {})[h.id]).length;
-              let streak = 0;
-              for (let d = doneToday ? today : today - 1; d >= 1 && (monthData[d] || {})[h.id]; d--) streak++;
+              const streak = computeHabitStreak(h.id, now);
               const offset = (new Date(currentYear, currentMonth, 1).getDay() + 6) % 7;
               const cells = [...Array(offset).fill(0), ...daysArray];
               return (
@@ -232,7 +316,7 @@ export default function HabitsPage() {
                           disabled={d === 0}
                           title={d ? `${d} ${MONTH_NAMES[currentMonth]}` : ''}
                           onClick={() => d && toggleDayHabit(d, h.id)}
-                          className={`cad-cell aspect-square rounded-[7px] flex items-center justify-center transition hover:opacity-80 ${d === 0 ? 'invisible' : ''} ${d === today ? 'ring-1 ring-white/60' : ''}`}
+                          className={`cad-cell aspect-square rounded-[7px] flex items-center justify-center transition hover:opacity-80 ${d === 0 ? 'invisible' : ''} ${isCurrentMonth && d === today ? 'ring-1 ring-white/60' : ''}`}
                           style={{ background: on ? h.color : 'rgba(255,255,255,0.06)' }}
                         >
                           <span className={`text-[9px] font-medium tabular-nums ${on ? 'text-black/60' : 'text-zinc-600'}`}>{d || ''}</span>
@@ -241,7 +325,7 @@ export default function HabitsPage() {
                     })}
                   </div>
                   <button
-                    onClick={() => toggleDayHabit(today, h.id)}
+                    onClick={() => toggleDayHabit(checkDay, h.id)}
                     className="w-full py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-1.5 transition"
                     style={
                       doneToday
@@ -249,7 +333,7 @@ export default function HabitsPage() {
                         : { background: 'rgba(255,255,255,0.85)', color: '#111' }
                     }
                   >
-                    {doneToday ? (<><Check className="w-4 h-4" /> × {count}</>) : 'Check-in'}
+                    {doneToday ? (<><Check className="w-4 h-4" /> × {count}</>) : isCurrentMonth ? 'Check-in' : `${count}/${daysInMonth} days`}
                   </button>
                 </div>
               );
@@ -300,13 +384,19 @@ export default function HabitsPage() {
             {/* Table Header */}
             <div className="px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between">
               <div className="flex items-center gap-2">
+                <button onClick={() => shiftMonth(-1)} aria-label="Previous month" className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition">
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
                 <h3 className="text-sm font-display-modern font-bold text-white">
                   {MONTH_NAMES[currentMonth]} {currentYear}
                 </h3>
+                <button onClick={() => shiftMonth(1)} aria-label="Next month" className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition">
+                  <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
 
               <div className="text-xs font-mono text-zinc-400">
-                8 Habits / Day
+                {CORE_HABITS.length} Habit{CORE_HABITS.length === 1 ? '' : 's'} / Day
               </div>
             </div>
 
@@ -334,7 +424,7 @@ export default function HabitsPage() {
                 <tbody className="divide-y divide-white/[0.04]">
                   {daysArray.map((day) => {
                     const pct = getDayProgress(day);
-                    const isToday = day === now.getDate();
+                    const isToday = isCurrentMonth && day === now.getDate();
                     const dayRecord = monthData[day] || {};
 
                     return (
@@ -409,21 +499,34 @@ export default function HabitsPage() {
         /* View 3: Monthly overview */
         <div className="space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
-            <h3 className="text-sm font-display-modern font-bold text-white flex items-center gap-2">
-              <span>Monthly Overview ({currentYear})</span>
-            </h3>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setSelectedYear((y) => y - 1)} aria-label="Previous year" className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition">
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <h3 className="text-sm font-display-modern font-bold text-white flex items-center gap-2">
+                <span>Monthly Overview ({currentYear})</span>
+              </h3>
+              <button onClick={() => setSelectedYear((y) => y + 1)} aria-label="Next year" className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition">
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
             <span className="text-xs font-mono text-zinc-500">12 Months</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {MONTH_NAMES.map((name, idx) => {
-              const isCurrent = idx === currentMonth;
-              const pct = isCurrent ? overallMonthPct : 0;
+              const isCurrent = currentYear === realYear && idx === realMonth;
+              const pct = computeMonthPct(currentYear, idx, habits);
 
               return (
-                <div
+                <button
                   key={name}
-                  className={`p-6 rounded-2xl bg-white/[0.03] border transition hover:border-white/20 space-y-4 shadow-xl ${
+                  type="button"
+                  onClick={() => {
+                    setSelectedMonth(idx);
+                    setViewMode('gallery');
+                  }}
+                  className={`text-left p-6 rounded-2xl bg-white/[0.03] border transition hover:border-white/20 space-y-4 shadow-xl ${
                     isCurrent ? 'border-emerald-500/30' : 'border-white/[0.08]'
                   }`}
                 >
@@ -444,12 +547,12 @@ export default function HabitsPage() {
 
                     <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className="h-full bg-white transition-all rounded-full"
+                        className={`h-full transition-all rounded-full ${isCurrent ? 'bg-emerald-400' : 'bg-white'}`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>

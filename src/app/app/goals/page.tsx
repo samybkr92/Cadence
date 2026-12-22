@@ -40,8 +40,23 @@ export default function GoalsPage() {
   const { items: goals, loading, addItem, deleteItem, updateItem } = useCadenceModule<GoalItem>('goals', normalizeGoal);
   const [newTitle, setNewTitle] = useState<string>('');
   const [newCategory, setNewCategory] = useState<string>('Personal');
-  const [newTarget, setNewTarget] = useState<number>(10);
+  const [newTarget, setNewTarget] = useState<string>('10');
   const [newUnit, setNewUnit] = useState<string>('sessions');
+  const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
+  const [editingGoalVal, setEditingGoalVal] = useState<string>('');
+  const titleRef = React.useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    const focus = () => titleRef.current?.focus();
+    const onQuick = (e: Event) => {
+      if ((e as CustomEvent).detail?.module === 'goal') focus();
+    };
+    window.addEventListener('cadence:quick-create', onQuick);
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
+      setTimeout(focus, 50);
+    }
+    return () => window.removeEventListener('cadence:quick-create', onQuick);
+  }, []);
 
   const handleAddGoal = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -51,7 +66,7 @@ export default function GoalsPage() {
       title: newTitle.trim(),
       category: newCategory,
       currentValue: 0,
-      targetValue: Number(newTarget) || 10,
+      targetValue: Math.max(1, Number(newTarget) || 10),
       unit: newUnit.trim() || 'units',
     });
 
@@ -63,6 +78,13 @@ export default function GoalsPage() {
     if (!g) return;
     const newVal = Math.max(0, g.currentValue + delta);
     await updateItem(id, { currentValue: newVal });
+  };
+
+  const commitGoalValue = () => {
+    if (!editingGoalId) return;
+    const val = parseFloat(editingGoalVal);
+    if (!isNaN(val) && val >= 0) updateItem(editingGoalId, { currentValue: val });
+    setEditingGoalId(null);
   };
 
   return (
@@ -84,6 +106,7 @@ export default function GoalsPage() {
           <div className="sm:col-span-6">
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Goal Title</label>
             <input
+              ref={titleRef}
               type="text"
               required
               placeholder="Goal or milestone title..."
@@ -111,9 +134,10 @@ export default function GoalsPage() {
             <label className="text-[10px] font-mono text-zinc-500 uppercase block mb-1">Target Number</label>
             <input
               type="number"
+              min="1"
               placeholder="10"
               value={newTarget}
-              onChange={(e) => setNewTarget(Number(e.target.value))}
+              onChange={(e) => setNewTarget(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
             />
           </div>
@@ -198,10 +222,42 @@ export default function GoalsPage() {
                         <span className="text-base font-semibold text-white tabular-nums">{pct}%</span>
                       </ProgressRing>
                       <div>
-                        <div className="text-2xl font-semibold tabular-nums" style={{ color }}>
-                          {g.currentValue}
-                          <span className="text-sm text-zinc-500"> / {g.targetValue} {g.unit}</span>
-                        </div>
+                        {editingGoalId === g.id ? (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              commitGoalValue();
+                            }}
+                            className="flex items-center gap-1.5"
+                          >
+                            <input
+                              autoFocus
+                              type="number"
+                              step="any"
+                              min="0"
+                              value={editingGoalVal}
+                              onChange={(e) => setEditingGoalVal(e.target.value)}
+                              onBlur={commitGoalValue}
+                              onKeyDown={(e) => { if (e.key === 'Escape') setEditingGoalId(null); }}
+                              className="w-20 bg-black/50 border border-white/20 rounded-lg px-2 py-1 text-lg font-semibold text-white focus:outline-none"
+                            />
+                            <span className="text-sm text-zinc-500">/ {g.targetValue} {g.unit}</span>
+                          </form>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingGoalId(g.id);
+                              setEditingGoalVal(String(g.currentValue));
+                            }}
+                            title="Click to edit progress"
+                            className="text-2xl font-semibold tabular-nums text-left hover:opacity-80 transition"
+                            style={{ color }}
+                          >
+                            {g.currentValue}
+                            <span className="text-sm text-zinc-500"> / {g.targetValue} {g.unit}</span>
+                          </button>
+                        )}
                         <div className="text-xs text-zinc-500 mt-0.5">
                           {pct >= 100 ? 'Completed' : `${Math.max(0, g.targetValue - g.currentValue)} ${g.unit} to go`}
                         </div>

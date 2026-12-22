@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Plus, Trash2, Check, List, Columns3, Calendar, Circle, CircleDot } from 'lucide-react';
+import { Plus, Trash2, Check, List, Columns3, Calendar, Circle, CircleDot, Pencil } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
+import { daysUntil, parseLocalDate } from '@/lib/dates';
 
 type Status = 'To do' | 'In progress' | 'Done';
 
@@ -42,11 +43,9 @@ function normalizeTodo(raw: any): TodoItem {
 
 function formatDue(due: string) {
   if (!due) return '';
-  const d = new Date(due);
-  if (isNaN(d.getTime())) return due;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const diff = Math.round((d.getTime() - today.getTime()) / 86400000);
+  const d = parseLocalDate(due);
+  if (!d) return due;
+  const diff = daysUntil(due);
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Tomorrow';
   if (diff === -1) return 'Yesterday';
@@ -55,11 +54,8 @@ function formatDue(due: string) {
 
 function isOverdue(t: TodoItem) {
   if (!t.dueDate || t.tag === 'Done') return false;
-  const d = new Date(t.dueDate);
-  if (isNaN(d.getTime())) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return d.getTime() < today.getTime();
+  const diff = daysUntil(t.dueDate);
+  return diff !== null && diff < 0;
 }
 
 export default function TasksPage() {
@@ -72,6 +68,23 @@ export default function TasksPage() {
   const [filter, setFilter] = useState<'All' | Status>('All');
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropCol, setDropCol] = useState<Status | null>(null);
+  const inputRef = React.useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    const focusInput = () => inputRef.current?.focus();
+    const onQuick = (e: Event) => {
+      if ((e as CustomEvent).detail?.module === 'todo') focusInput();
+    };
+    window.addEventListener('cadence:quick-create', onQuick);
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
+      setTimeout(focusInput, 50);
+    }
+    return () => window.removeEventListener('cadence:quick-create', onQuick);
+  }, []);
 
   const counts = useMemo(() => {
     const c: Record<Status, number> = { 'To do': 0, 'In progress': 0, Done: 0 };
@@ -86,7 +99,10 @@ export default function TasksPage() {
     const order: Record<Status, number> = { 'In progress': 0, 'To do': 1, Done: 2 };
     return todos
       .filter((t) => filter === 'All' || t.tag === filter)
-      .sort((a, b) => order[a.tag] - order[b.tag]);
+      .sort((a, b) => {
+        if (order[a.tag] !== order[b.tag]) return order[a.tag] - order[b.tag];
+        return (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99');
+      });
   }, [todos, filter]);
 
   const add = async (e: React.FormEvent) => {
@@ -95,6 +111,14 @@ export default function TasksPage() {
     await addItem({ title: title.trim(), tag: 'To do', dueDate: due, completed: false });
     setTitle('');
     setDue('');
+  };
+
+  const commitRename = () => {
+    if (!editingId) return;
+    const clean = editingTitle.trim();
+    if (clean) updateItem(editingId, { title: clean });
+    setEditingId(null);
+    setEditingTitle('');
   };
 
   const setStatus = (t: TodoItem, tag: Status) => updateItem(t.id, { tag, completed: tag === 'Done' });
@@ -155,6 +179,7 @@ export default function TasksPage() {
       >
         <Plus className="w-4 h-4 text-zinc-500 shrink-0" />
         <input
+          ref={inputRef}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Add a task"
@@ -218,6 +243,7 @@ export default function TasksPage() {
               {visible.map((t) => {
                 const done = t.tag === 'Done';
                 const late = isOverdue(t);
+                const isEditing = editingId === t.id;
                 return (
                   <li key={t.id} className="group flex items-center gap-3 px-4 py-3 hover:bg-white/[0.02] transition">
                     <button
@@ -229,9 +255,40 @@ export default function TasksPage() {
                     >
                       {done && <Check className="w-3 h-3 text-black" strokeWidth={3} />}
                     </button>
-                    <span className={`flex-1 min-w-0 truncate text-sm ${done ? 'text-zinc-500 line-through' : 'text-zinc-100'}`}>
-                      {t.title}
-                    </span>
+                    {isEditing ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          commitRename();
+                        }}
+                        className="flex-1 min-w-0"
+                      >
+                        <input
+                          autoFocus
+                          value={editingTitle}
+                          onChange={(e) => setEditingTitle(e.target.value)}
+                          onBlur={commitRename}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              setEditingId(null);
+                              setEditingTitle('');
+                            }
+                          }}
+                          className="w-full bg-black/40 border border-white/20 rounded-lg px-2.5 py-1 text-sm text-white focus:outline-none"
+                        />
+                      </form>
+                    ) : (
+                      <span
+                        onDoubleClick={() => {
+                          setEditingId(t.id);
+                          setEditingTitle(t.title);
+                        }}
+                        title="Double-click to rename"
+                        className={`flex-1 min-w-0 truncate text-sm ${done ? 'text-zinc-500 line-through' : 'text-zinc-100'}`}
+                      >
+                        {t.title}
+                      </span>
+                    )}
                     {t.dueDate && (
                       <span className={`text-xs tabular-nums ${late ? 'text-rose-400' : 'text-zinc-500'}`}>
                         {formatDue(t.dueDate)}
@@ -250,9 +307,19 @@ export default function TasksPage() {
                       ))}
                     </select>
                     <button
+                      onClick={() => {
+                        setEditingId(t.id);
+                        setEditingTitle(t.title);
+                      }}
+                      aria-label="Rename task"
+                      className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.05] transition"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
                       onClick={() => deleteItem(t.id)}
                       aria-label="Delete task"
-                      className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-white/[0.05] transition"
+                      className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-white/[0.05] transition"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -268,8 +335,32 @@ export default function TasksPage() {
             const col = todos.filter((t) => t.tag === s);
             const { color } = STATUS_STYLE[s];
             const Icon = s === 'Done' ? Check : s === 'In progress' ? CircleDot : Circle;
+            const isDrop = dropCol === s && draggingId !== null;
             return (
-              <div key={s} className="rounded-[24px] p-3 bg-white/[0.025] border border-white/[0.06] flex flex-col gap-2 min-h-[260px]">
+              <div
+                key={s}
+                onDragOver={(e) => {
+                  if (draggingId) {
+                    e.preventDefault();
+                    if (dropCol !== s) setDropCol(s);
+                  }
+                }}
+                onDragLeave={() => {
+                  if (dropCol === s) setDropCol(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (draggingId) {
+                    const target = todos.find((t) => t.id === draggingId);
+                    if (target && target.tag !== s) setStatus(target, s);
+                  }
+                  setDraggingId(null);
+                  setDropCol(null);
+                }}
+                className={`rounded-[24px] p-3 border flex flex-col gap-2 min-h-[260px] transition ${
+                  isDrop ? 'bg-white/[0.05] border-white/30' : 'bg-white/[0.025] border-white/[0.06]'
+                }`}
+              >
                 <div className="flex items-center justify-between px-2 py-1">
                   <span className="flex items-center gap-2 text-sm font-medium text-white">
                     <Icon className="w-4 h-4" style={{ color }} />
@@ -283,11 +374,22 @@ export default function TasksPage() {
                   </div>
                 )}
                 {col.map((t) => (
-                  <div key={t.id} className="group rounded-2xl p-3 bg-white/[0.04] hover:bg-white/[0.06] transition">
+                  <div
+                    key={t.id}
+                    draggable
+                    onDragStart={() => setDraggingId(t.id)}
+                    onDragEnd={() => {
+                      setDraggingId(null);
+                      setDropCol(null);
+                    }}
+                    className={`group rounded-2xl p-3 bg-white/[0.04] hover:bg-white/[0.06] transition cursor-grab active:cursor-grabbing ${
+                      draggingId === t.id ? 'opacity-50' : ''
+                    }`}
+                  >
                     <div className={`text-sm ${s === 'Done' ? 'text-zinc-500 line-through' : 'text-zinc-100'}`}>{t.title}</div>
                     <div className="mt-2 flex items-center justify-between">
                       <span className={`text-xs ${isOverdue(t) ? 'text-rose-400' : 'text-zinc-500'}`}>{formatDue(t.dueDate)}</span>
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition">
                         {STATUSES.filter((x) => x !== s).map((x) => (
                           <button
                             key={x}

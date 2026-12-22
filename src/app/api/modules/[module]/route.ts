@@ -96,6 +96,9 @@ function normalizePayload(modelKey: string, raw: any) {
 
   if (modelKey === 'movieItem') {
     if (data.type && !data.genre) data.genre = data.type;
+    if (data.genre === undefined && Array.isArray(data.genres) && data.genres.length > 0) {
+      data.genre = data.genres.join(', ');
+    }
     if (data.rating !== undefined) data.rating = Math.round(Number(data.rating) || 5);
   }
 
@@ -106,7 +109,10 @@ function normalizePayload(modelKey: string, raw: any) {
 
   if (modelKey === 'wishlistItem') {
     if (data.estimatedPrice !== undefined && data.price === undefined) data.price = Number(data.estimatedPrice) || 0;
+    if (data.availableAmount !== undefined && data.savedAmount === undefined) data.savedAmount = Number(data.availableAmount) || 0;
+    if (data.urgency !== undefined && data.priority === undefined) data.priority = String(data.urgency);
     if (data.price !== undefined) data.price = Number(data.price) || 0;
+    if (data.savedAmount !== undefined) data.savedAmount = Number(data.savedAmount) || 0;
   }
 
   if (modelKey === 'monthlyGoal') {
@@ -179,6 +185,9 @@ function formatItemOutput(modelKey: string, item: any) {
     out.milestones = item.milestonesJson || '[]';
   } else if (modelKey === 'financeTransaction') {
     out.description = item.title;
+  } else if (modelKey === 'wishlistItem') {
+    out.availableAmount = item.savedAmount ?? 0;
+    out.urgency = item.priority || 'Medium';
   }
   return out;
 }

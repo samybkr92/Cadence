@@ -91,9 +91,13 @@ export default function GroceriesPage() {
     setInlineInputs((prev) => ({ ...prev, [catName]: '' }));
   };
 
+  const categoryNames = new Set<string>(CATEGORY_SECTIONS.map((c) => c.name.toLowerCase()));
   const totalItems = items.length;
   const completedItems = items.filter((i) => i.completed).length;
-  const pendingItems = totalItems - completedItems;
+
+  const handleClearCompleted = () => {
+    items.filter((i) => i.completed).forEach((i) => deleteItem(i.id));
+  };
 
   return (
     <div className="w-full min-h-full p-4 sm:p-8 max-w-5xl mx-auto flex flex-col space-y-6">
@@ -105,6 +109,15 @@ export default function GroceriesPage() {
         coverGradient="from-[#2e1d15] via-[#1d1d23] to-[#121217]"
       >
         <div className="flex items-center gap-2">
+          {completedItems > 0 && (
+            <button
+              type="button"
+              onClick={handleClearCompleted}
+              className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 border border-white/[0.08] text-xs font-mono text-zinc-400 hover:text-rose-300 transition"
+            >
+              Clear done
+            </button>
+          )}
           <div className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs font-mono">
             <span className="text-zinc-400">Items: </span>
             <span className="text-emerald-400 font-bold">{completedItems}</span>
@@ -117,9 +130,11 @@ export default function GroceriesPage() {
       {/* Notion Collapsible Colored Category Boxes */}
       <div className="space-y-4">
         {CATEGORY_SECTIONS.map((sec) => {
-          const secItems = items.filter(
-            (i) => (i.category || '').toLowerCase() === sec.name.toLowerCase()
-          );
+          const secItems = items.filter((i) => {
+            const cat = (i.category || '').toLowerCase();
+            if (cat === sec.name.toLowerCase()) return true;
+            return sec.id === 'Pantry' && !categoryNames.has(cat);
+          });
           const isCollapsed = Boolean(collapsed[sec.id]);
 
           return (
@@ -187,7 +202,7 @@ export default function GroceriesPage() {
 
                         <button
                           onClick={() => deleteItem(item.id)}
-                          className="opacity-0 group-hover:opacity-100 p-1 text-white/40 hover:text-rose-400 rounded transition"
+                          className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1 text-white/40 hover:text-rose-400 rounded transition"
                           title="Delete item"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

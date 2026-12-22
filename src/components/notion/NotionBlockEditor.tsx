@@ -56,6 +56,8 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
   const storageKey = `cadence_blocks_${pageId}`;
   const [blocks, setBlocks] = useState<BlockItem[]>([]);
   const [mounted, setMounted] = useState<boolean>(false);
+  const [addingImage, setAddingImage] = useState<boolean>(false);
+  const [imageUrlDraft, setImageUrlDraft] = useState<string>('');
 
   useEffect(() => {
     setMounted(true);
@@ -65,14 +67,29 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) setBlocks(parsed);
       }
-    } catch (e) {}
+    } catch {}
   }, [storageKey]);
 
-  const saveBlocks = (next: BlockItem[]) => {
-    setBlocks(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch (e) {}
+  const updateBlocks = (updater: (prev: BlockItem[]) => BlockItem[]) => {
+    setBlocks((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const saveBlocks = (next: BlockItem[]) => updateBlocks(() => next);
+
+  const handleAddImageBlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    const url = imageUrlDraft.trim();
+    if (!url) return;
+    const id = `blk_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    updateBlocks((prev) => [...prev, { id, type: 'image', color: 'default', url, caption: '' }]);
+    setImageUrlDraft('');
+    setAddingImage(false);
   };
 
   const handleAddBlock = (type: BlockItem['type']) => {
@@ -93,24 +110,22 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
       newBlock.content = 'Highlight key thoughts or principles here...';
       newBlock.color = 'yellow';
     } else if (type === 'image') {
-      const url = prompt('Image URL:');
-      if (!url || !url.trim()) return;
-      newBlock.url = url.trim();
-      newBlock.caption = '';
+      setAddingImage((v) => !v);
+      return;
     } else if (type === 'table') {
       newBlock.headers = ['Name', 'Category', 'Status', 'Notes'];
       newBlock.rows = [['', '', '', '']];
     }
 
-    saveBlocks([...blocks, newBlock]);
+    updateBlocks((prev) => [...prev, newBlock]);
   };
 
   const handleUpdateContent = (id: string, content: string) => {
-    saveBlocks(blocks.map((b) => (b.id === id ? { ...b, content } : b)));
+    updateBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, content } : b)));
   };
 
   const handleUpdateColor = (id: string, color: string) => {
-    saveBlocks(blocks.map((b) => (b.id === id ? { ...b, color } : b)));
+    updateBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, color } : b)));
   };
 
   const handleToggleTodo = (id: string) => {
@@ -299,6 +314,45 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
         </div>
       </div>
 
+      {addingImage && (
+        <form
+          onSubmit={handleAddImageBlock}
+          className="flex items-center gap-2 p-2.5 rounded-xl bg-black/50 border border-white/15"
+        >
+          <input
+            autoFocus
+            type="url"
+            value={imageUrlDraft}
+            onChange={(e) => setImageUrlDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setAddingImage(false);
+                setImageUrlDraft('');
+              }
+            }}
+            placeholder="Paste image URL (https://...)"
+            className="flex-1 bg-transparent text-xs text-white placeholder:text-zinc-500 focus:outline-none px-1.5"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setAddingImage(false);
+              setImageUrlDraft('');
+            }}
+            className="px-2.5 py-1 rounded-lg text-xs text-zinc-400 hover:text-white"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={!imageUrlDraft.trim()}
+            className="px-3 py-1 rounded-lg bg-white text-black text-xs font-semibold disabled:opacity-40"
+          >
+            Add
+          </button>
+        </form>
+      )}
+
       {/* Blocks List */}
       <div className={blocks.length ? 'space-y-2' : 'hidden'}>
         {blocks.length === 0 ? null : (
@@ -395,6 +449,12 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
 
                   {block.type === 'text' && (
                     <textarea
+                      ref={(el) => {
+                        if (el) {
+                          el.style.height = '';
+                          el.style.height = `${el.scrollHeight}px`;
+                        }
+                      }}
                       rows={1}
                       value={block.content || ''}
                       onChange={(e) => handleUpdateContent(block.id, e.target.value)}
@@ -446,6 +506,12 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
                   {block.type === 'quote' && (
                     <div className="border-l-2 border-white/40 pl-4 py-1">
                       <textarea
+                        ref={(el) => {
+                          if (el) {
+                            el.style.height = '';
+                            el.style.height = `${el.scrollHeight}px`;
+                          }
+                        }}
                         rows={1}
                         value={block.content || ''}
                         onChange={(e) => handleUpdateContent(block.id, e.target.value)}
@@ -468,6 +534,12 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
                       <Lightbulb className="w-4 h-4 mt-0.5 text-amber-300 shrink-0" />
                       <div className="flex-1">
                         <textarea
+                          ref={(el) => {
+                            if (el) {
+                              el.style.height = '';
+                              el.style.height = `${el.scrollHeight}px`;
+                            }
+                          }}
                           rows={1}
                           value={block.content || ''}
                           onChange={(e) => handleUpdateContent(block.id, e.target.value)}
@@ -498,7 +570,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
                         value={block.caption || ''}
                         onChange={(e) => {
                           const caption = e.target.value;
-                          saveBlocks(blocks.map((b) => (b.id === block.id ? { ...b, caption } : b)));
+                          updateBlocks((prev) => prev.map((b) => (b.id === block.id ? { ...b, caption } : b)));
                         }}
                         placeholder="Write a caption (optional)..."
                         className="w-full bg-transparent text-center text-xs text-zinc-400 placeholder:text-zinc-600 focus:outline-none font-mono"
@@ -571,7 +643,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteTableRow(block.id, rIdx)}
-                                    className="opacity-0 group-hover/row:opacity-100 text-zinc-500 hover:text-rose-400 transition text-[10px]"
+                                    className="opacity-0 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-rose-400 transition text-[10px]"
                                     title="Delete row"
                                   >
                                     ✕

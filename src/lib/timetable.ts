@@ -123,6 +123,17 @@ export function useTimetable() {
     setSchedule(next);
   };
 
+  const setCells = (entries: { day: string; slotId: string; cell: Cell | null }[]) => {
+    if (!entries.length) return;
+    const next: Schedule = JSON.parse(JSON.stringify(readSchedule()));
+    for (const { day, slotId, cell } of entries) {
+      if (!next[day]) next[day] = {};
+      if (cell) next[day][slotId] = cell;
+      else delete next[day][slotId];
+    }
+    setSchedule(next);
+  };
+
   /** Today's classes in time order, for the dashboard. */
   const todaysClasses = () => {
     const day = todayName();
@@ -131,5 +142,5 @@ export function useTimetable() {
       .map((s) => ({ slot: s, cell: schedule[day][s.id] }));
   };
 
-  return { config, schedule, setConfig, setSchedule, setCell, todaysClasses };
+  return { config, schedule, setConfig, setSchedule, setCell, setCells, todaysClasses };
 }

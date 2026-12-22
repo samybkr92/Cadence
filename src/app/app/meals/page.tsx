@@ -11,7 +11,7 @@ import {
   Layers,
   ArrowRight,
 } from 'lucide-react';
-import { useCadenceModule } from '@/lib/useCadenceModule';
+import { useCadenceModule, appendModuleItem } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 
@@ -48,15 +48,29 @@ function normalizeMeal(raw: any): MealItem {
 export default function MealsPage() {
   const { items: meals, loading, addItem, deleteItem } = useCadenceModule<MealItem>('meals', normalizeMeal);
   const [activeSlot, setActiveSlot] = useState<string>('All');
+  const [pushedInfo, setPushedInfo] = useState<Record<string, string>>({});
+  const titleInputRef = React.useRef<HTMLInputElement | null>(null);
 
   // Input states
   const [newSlot, setNewSlot] = useState<string>('Breakfast');
   const [newName, setNewName] = useState<string>('');
-  const [newCalories, setNewCalories] = useState<number>(500);
-  const [newProtein, setNewProtein] = useState<number>(35);
-  const [newCarbs, setNewCarbs] = useState<number>(45);
-  const [newFats, setNewFats] = useState<number>(15);
+  const [newCalories, setNewCalories] = useState<string>('500');
+  const [newProtein, setNewProtein] = useState<string>('35');
+  const [newCarbs, setNewCarbs] = useState<string>('45');
+  const [newFats, setNewFats] = useState<string>('15');
   const [newIngredients, setNewIngredients] = useState<string>('');
+
+  React.useEffect(() => {
+    const focus = () => titleInputRef.current?.focus();
+    const onQuick = (e: Event) => {
+      if ((e as CustomEvent).detail?.module === 'meal') focus();
+    };
+    window.addEventListener('cadence:quick-create', onQuick);
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
+      setTimeout(focus, 50);
+    }
+    return () => window.removeEventListener('cadence:quick-create', onQuick);
+  }, []);
 
   const handleAddMeal = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -65,10 +79,10 @@ export default function MealsPage() {
     await addItem({
       slot: newSlot,
       name: newName.trim(),
-      calories: Number(newCalories) || 0,
-      protein: Number(newProtein) || 0,
-      carbs: Number(newCarbs) || 0,
-      fats: Number(newFats) || 0,
+      calories: Math.max(0, Number(newCalories) || 0),
+      protein: Math.max(0, Number(newProtein) || 0),
+      carbs: Math.max(0, Number(newCarbs) || 0),
+      fats: Math.max(0, Number(newFats) || 0),
       ingredients: newIngredients.trim(),
     });
 
@@ -77,33 +91,34 @@ export default function MealsPage() {
   };
 
   const handlePushToGroceries = async (meal: MealItem) => {
-    if (!meal.ingredients) {
-      alert('Add comma-separated ingredients to this meal first.');
-      return;
-    }
-    const items = meal.ingredients
+    const items = (meal.ingredients || '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
+    if (!items.length) return;
 
-    try {
-      for (const item of items) {
-        await fetch('/api/modules/groceries', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: item,
-            category: 'Produce',
-            quantity: '1 unit',
-            price: 0,
-            checked: false,
-          }),
-        });
-      }
-      alert(`Pushed ${items.length} ingredients to Groceries.`);
-    } catch (err) {
-      console.error(err);
-    }
+    setPushedInfo((prev) => ({ ...prev, [meal.id]: `Sending ${items.length}...` }));
+    await Promise.all(
+      items.map((item) =>
+        appendModuleItem('groceries', {
+          name: item,
+          category: 'Pantry',
+          quantity: '1 unit',
+          price: 0,
+          estimatedPrice: 0,
+          checked: false,
+          completed: false,
+        })
+      )
+    );
+    setPushedInfo((prev) => ({ ...prev, [meal.id]: `Added ${items.length}` }));
+    setTimeout(() => {
+      setPushedInfo((prev) => {
+        const next = { ...prev };
+        delete next[meal.id];
+        return next;
+      });
+    }, 2200);
   };
 
   // Live macro calculation
@@ -184,6 +199,7 @@ export default function MealsPage() {
           <div className="sm:col-span-5">
             <label className="text-[10px] font-mono text-zinc-400 uppercase block mb-1">Meal Title</label>
             <input
+              ref={titleInputRef}
               type="text"
               required
               placeholder="e.g. Grilled Chicken & Quinoa"
@@ -212,7 +228,7 @@ export default function MealsPage() {
               <input
                 type="number"
                 value={newCalories}
-                onChange={(e) => setNewCalories(Number(e.target.value))}
+                onChange={(e) => setNewCalories(e.target.value)}
                 className="w-16 bg-transparent text-xs text-white font-semibold focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <span className="text-zinc-500 text-[10px]">kcal</span>
@@ -222,7 +238,7 @@ export default function MealsPage() {
               <input
                 type="number"
                 value={newProtein}
-                onChange={(e) => setNewProtein(Number(e.target.value))}
+                onChange={(e) => setNewProtein(e.target.value)}
                 className="w-12 bg-transparent text-xs text-emerald-400 font-semibold focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <span className="text-zinc-500 text-[10px]">g</span>
@@ -232,7 +248,7 @@ export default function MealsPage() {
               <input
                 type="number"
                 value={newCarbs}
-                onChange={(e) => setNewCarbs(Number(e.target.value))}
+                onChange={(e) => setNewCarbs(e.target.value)}
                 className="w-12 bg-transparent text-xs text-amber-400 font-semibold focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <span className="text-zinc-500 text-[10px]">g</span>
@@ -242,7 +258,7 @@ export default function MealsPage() {
               <input
                 type="number"
                 value={newFats}
-                onChange={(e) => setNewFats(Number(e.target.value))}
+                onChange={(e) => setNewFats(e.target.value)}
                 className="w-12 bg-transparent text-xs text-sky-400 font-semibold focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <span className="text-zinc-500 text-[10px]">g</span>
@@ -325,11 +341,15 @@ export default function MealsPage() {
                     </span>
                     <button
                       onClick={() => handlePushToGroceries(meal)}
-                      className="px-2.5 py-1 rounded-md text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 flex items-center gap-1 transition"
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-mono flex items-center gap-1 transition shrink-0 ${
+                        pushedInfo[meal.id]
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300'
+                      }`}
                       title="Send ingredients to groceries checklist"
                     >
                       <ShoppingCart className="w-3 h-3" strokeWidth={1.5} />
-                      <span>Push to Groceries</span>
+                      <span>{pushedInfo[meal.id] || 'Push to Groceries'}</span>
                     </button>
                   </div>
                 )}

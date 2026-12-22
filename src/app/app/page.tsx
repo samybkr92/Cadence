@@ -45,6 +45,7 @@ import { useTimetable, todayName } from '@/lib/timetable';
 import { useCurrency } from '@/context/CurrencyContext';
 import { PageCover } from '@/components/notion/PageCover';
 import { useUser, displayName } from '@/context/UserContext';
+import { localDateKey, localYearMonth, parseLocalDate } from '@/lib/dates';
 
 /* ------------------------------------------------------------------ data */
 
@@ -86,10 +87,11 @@ const normBook = (r: any): Book => ({
 
 const isOverdue = (t: Todo) => {
   if (!t.dueDate || t.tag === 'Done') return false;
-  const d = new Date(t.dueDate);
+  const d = parseLocalDate(t.dueDate);
+  if (!d) return false;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  return !isNaN(d.getTime()) && d < today;
+  return d < today;
 };
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -400,7 +402,7 @@ function HabitsWidget() {
 }
 
 function HabitChartWidget({ color }: { color: string }) {
-  const { habits } = useHabits();
+  const { habits, matrix } = useHabits();
   const data = useMemo(() => {
     const out: { label: string; pct: number }[] = [];
     if (typeof window === 'undefined' || !habits.length) return out;
@@ -417,7 +419,7 @@ function HabitChartWidget({ color }: { color: string }) {
       out.push({ label: `${d.getDate()}/${d.getMonth() + 1}`, pct: Math.round((done / habits.length) * 100) });
     }
     return out;
-  }, [habits]);
+  }, [habits, matrix]);
   const avg = data.length ? Math.round(data.reduce((a, b) => a + b.pct, 0) / data.length) : 0;
   return (
     <div className="h-full flex flex-col gap-3">
@@ -481,28 +483,102 @@ function TasksWidget({ todos, add, update }: { todos: Todo[]; add: (t: Partial<T
   );
 }
 
+function playFocusChime() {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 528;
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.9);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.95);
+    osc.onended = () => ctx.close().catch(() => {});
+  } catch {}
+}
+
 function FocusWidget({ color }: { color: string }) {
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = localDateKey();
   const [log, setLog] = useLocal<Record<string, number>>('cadence_focus_log', {});
   const [length, setLength] = useLocal<number>('cadence_focus_length', 25);
   const [left, setLeft] = useState(length * 60);
   const [running, setRunning] = useState(false);
   const ref = useRef<ReturnType<typeof setInterval> | null>(null);
+  const endRef = useRef<number | null>(null);
+  const logRef = useRef(log);
+  logRef.current = log;
 
-  useEffect(() => { if (!running) setLeft(length * 60); }, [length]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Restore active timer when navigating back to the dashboard
+  useEffect(() => {
+    try {
+      const savedEnd = Number(localStorage.getItem('cadence_focus_end') || 0);
+      if (savedEnd > Date.now()) {
+        endRef.current = savedEnd;
+        setLeft(Math.max(1, Math.ceil((savedEnd - Date.now()) / 1000)));
+        setRunning(true);
+      } else if (savedEnd > 0) {
+        localStorage.removeItem('cadence_focus_end');
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!running && !endRef.current) setLeft(length * 60);
+  }, [length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!running) return;
-    ref.current = setInterval(() => setLeft((s) => s - 1), 1000);
+    if (!endRef.current) {
+      endRef.current = Date.now() + left * 1000;
+      try { localStorage.setItem('cadence_focus_end', String(endRef.current)); } catch {}
+    }
+    const tick = () => {
+      if (!endRef.current) return;
+      const remaining = Math.max(0, Math.ceil((endRef.current - Date.now()) / 1000));
+      setLeft(remaining);
+    };
+    tick();
+    ref.current = setInterval(tick, 500);
     return () => { if (ref.current) clearInterval(ref.current); };
-  }, [running]);
-  useEffect(() => {
-    if (left > 0) return;
-    setRunning(false);
-    setLog({ ...log, [todayKey]: (log[todayKey] || 0) + 1 });
-    setLeft(length * 60);
-  }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pct = 100 - (left / (length * 60)) * 100;
+  useEffect(() => {
+    if (left > 0 || !running) return;
+    endRef.current = null;
+    try { localStorage.removeItem('cadence_focus_end'); } catch {}
+    setRunning(false);
+    playFocusChime();
+    const latest = logRef.current;
+    setLog({ ...latest, [todayKey]: (latest[todayKey] || 0) + 1 });
+    setLeft(length * 60);
+  }, [left, running]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggleRunning = () => {
+    if (running) {
+      endRef.current = null;
+      try { localStorage.removeItem('cadence_focus_end'); } catch {}
+      setRunning(false);
+    } else {
+      endRef.current = Date.now() + Math.max(1, left) * 1000;
+      try { localStorage.setItem('cadence_focus_end', String(endRef.current)); } catch {}
+      setRunning(true);
+    }
+  };
+
+  const resetTimer = () => {
+    endRef.current = null;
+    try { localStorage.removeItem('cadence_focus_end'); } catch {}
+    setRunning(false);
+    setLeft(length * 60);
+  };
+
+  const pct = 100 - (left / Math.max(1, length * 60)) * 100;
   const mm = String(Math.floor(left / 60)).padStart(2, '0');
   const ss = String(left % 60).padStart(2, '0');
   const sessions = log[todayKey] || 0;
@@ -516,14 +592,26 @@ function FocusWidget({ color }: { color: string }) {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <button onClick={() => setRunning((r) => !r)} className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold text-black" style={{ background: color }}>
+        <button onClick={toggleRunning} className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold text-black" style={{ background: color }}>
           {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />} {running ? 'Pause' : 'Start'}
         </button>
-        <button onClick={() => { setRunning(false); setLeft(length * 60); }} aria-label="Reset" className="p-2 rounded-full bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]"><RotateCcw className="w-4 h-4" /></button>
+        <button onClick={resetTimer} aria-label="Reset" className="p-2 rounded-full bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]"><RotateCcw className="w-4 h-4" /></button>
       </div>
       <div className="flex gap-1">
         {[15, 25, 50].map((m) => (
-          <button key={m} onClick={() => setLength(m)} className={`px-2.5 py-1 rounded-full text-[11px] ${length === m ? 'bg-white/[0.14] text-white' : 'text-zinc-500 hover:text-white'}`}>{m}m</button>
+          <button
+            key={m}
+            onClick={() => {
+              endRef.current = null;
+              try { localStorage.removeItem('cadence_focus_end'); } catch {}
+              setRunning(false);
+              setLength(m);
+              setLeft(m * 60);
+            }}
+            className={`px-2.5 py-1 rounded-full text-[11px] ${length === m ? 'bg-white/[0.14] text-white' : 'text-zinc-500 hover:text-white'}`}
+          >
+            {m}m
+          </button>
         ))}
       </div>
     </div>
@@ -552,7 +640,7 @@ const PIE = ['#34d399', '#60a5fa', '#a78bfa', '#fb7185', '#fb923c', '#facc15', '
 
 function BudgetWidget({ txs }: { txs: Tx[] }) {
   const { formatCurrency } = useCurrency();
-  const ym = new Date().toISOString().slice(0, 7);
+  const ym = localYearMonth();
   const month = txs.filter((t) => (t.date || '').startsWith(ym));
   const income = month.filter((t) => t.type === 'Income').reduce((a, t) => a + t.amount, 0);
   const spent = month.filter((t) => t.type === 'Expense').reduce((a, t) => a + t.amount, 0);

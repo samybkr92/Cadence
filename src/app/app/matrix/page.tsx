@@ -16,8 +16,10 @@ import {
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
+import { useCurrency } from '@/context/CurrencyContext';
 
 export default function TelemetryMatrixPage() {
+  const { formatCurrency } = useCurrency();
   const [loading, setLoading] = useState<boolean>(true);
 
   // Module Counts & Stats
@@ -42,6 +44,22 @@ export default function TelemetryMatrixPage() {
     totalXp: 0,
   });
 
+  const safeFetch = (url: string) =>
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => []);
+
+  const readLocalArrLen = (key: string): number => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.length : 0;
+    } catch {
+      return 0;
+    }
+  };
+
   const fetchStats = async () => {
     setLoading(true);
     try {
@@ -62,44 +80,52 @@ export default function TelemetryMatrixPage() {
         ideas,
         achievements,
       ] = await Promise.all([
-        fetch('/api/modules/todos').then((r) => r.json()),
-        fetch('/api/modules/habits').then((r) => r.json()),
-        fetch('/api/modules/gym').then((r) => r.json()),
-        fetch('/api/modules/meals').then((r) => r.json()),
-        fetch('/api/modules/groceries').then((r) => r.json()),
-        fetch('/api/modules/studies').then((r) => r.json()),
-        fetch('/api/modules/skills').then((r) => r.json()),
-        fetch('/api/modules/books').then((r) => r.json()),
-        fetch('/api/modules/movies').then((r) => r.json()),
-        fetch('/api/modules/finance').then((r) => r.json()),
-        fetch('/api/modules/wishlist').then((r) => r.json()),
-        fetch('/api/modules/goals').then((r) => r.json()),
-        fetch('/api/modules/future').then((r) => r.json()),
-        fetch('/api/modules/ideas').then((r) => r.json()),
-        fetch('/api/modules/achievements').then((r) => r.json()),
+        safeFetch('/api/modules/todos'),
+        safeFetch('/api/modules/habits'),
+        safeFetch('/api/modules/gym'),
+        safeFetch('/api/modules/meals'),
+        safeFetch('/api/modules/groceries'),
+        safeFetch('/api/modules/studies'),
+        safeFetch('/api/modules/skills'),
+        safeFetch('/api/modules/books'),
+        safeFetch('/api/modules/movies'),
+        safeFetch('/api/modules/finance'),
+        safeFetch('/api/modules/wishlist'),
+        safeFetch('/api/modules/goals'),
+        safeFetch('/api/modules/future'),
+        safeFetch('/api/modules/ideas'),
+        safeFetch('/api/modules/achievements'),
       ]);
 
       let exp = 0;
       let inc = 0;
       if (Array.isArray(finance)) {
         finance.forEach((t) => {
-          if (t.type === 'expense') exp += t.amount || 0;
-          else inc += t.amount || 0;
+          const kind = String(t?.type || '').toLowerCase();
+          if (kind === 'expense') exp += Number(t.amount) || 0;
+          else if (kind === 'income') inc += Number(t.amount) || 0;
         });
       }
 
       let xp = 0;
       if (Array.isArray(achievements)) {
-        xp = achievements.reduce((a, b) => a + (b.xp || 500), 0);
+        xp = achievements.reduce((a, b) => a + (Number(b.xp) || 500), 0);
       }
+
+      const apiStudies = Array.isArray(studies) ? studies.length : 0;
+      const localStudies = readLocalArrLen('cadence_study_subjects');
+      const apiHabits = Array.isArray(habits) ? habits.length : 0;
+      const localHabits = readLocalArrLen('cadence_habits_list');
+      const apiGym = Array.isArray(gym) ? gym.length : 0;
+      const localGym = readLocalArrLen('cadence_gym_exercises');
 
       setStats({
         todosCount: Array.isArray(todos) ? todos.length : 0,
-        habitsCount: Array.isArray(habits) ? habits.length : 0,
-        gymCount: Array.isArray(gym) ? gym.length : 0,
+        habitsCount: Math.max(apiHabits, localHabits),
+        gymCount: Math.max(apiGym, localGym),
         mealsCount: Array.isArray(meals) ? meals.length : 0,
         groceriesCount: Array.isArray(groceries) ? groceries.length : 0,
-        studiesCount: Array.isArray(studies) ? studies.length : 0,
+        studiesCount: Math.max(apiStudies, localStudies),
         skillsCount: Array.isArray(skills) ? skills.length : 0,
         booksCount: Array.isArray(books) ? books.length : 0,
         moviesCount: Array.isArray(movies) ? movies.length : 0,
@@ -113,7 +139,7 @@ export default function TelemetryMatrixPage() {
         totalIncome: inc,
         totalXp: xp,
       });
-    } catch (e) {
+    } catch {
     } finally {
       setLoading(false);
     }
@@ -150,7 +176,7 @@ export default function TelemetryMatrixPage() {
       title: 'WEEKLY TO-DO',
       subtitle: 'EXECUTION BURNDOWN',
       metric: `${stats.todosCount} ITEMS`,
-      submetric: 'EMPTY MATRIX READY',
+      submetric: stats.todosCount > 0 ? 'TRACKING LIVE' : 'EMPTY MATRIX READY',
       type: 'waveform',
       progress: stats.todosCount > 0 ? 80 : 0,
       accent: '#ffffff',
@@ -179,10 +205,10 @@ export default function TelemetryMatrixPage() {
       id: '06',
       title: 'MONEY ORGANIZER',
       subtitle: 'NET CASHFLOW TELEMETRY',
-      metric: `$${(stats.totalIncome - stats.totalExpenses).toFixed(0)} NET`,
-      submetric: `$${stats.totalExpenses.toFixed(0)} EXP • $${stats.totalIncome.toFixed(0)} INC`,
+      metric: `${formatCurrency(stats.totalIncome - stats.totalExpenses)} NET`,
+      submetric: `${formatCurrency(stats.totalExpenses)} EXP • ${formatCurrency(stats.totalIncome)} INC`,
       type: 'ecg',
-      progress: 75,
+      progress: stats.financeCount > 0 ? 75 : 0,
       accent: '#ff4522',
     },
     {

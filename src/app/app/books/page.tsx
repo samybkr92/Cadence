@@ -44,36 +44,71 @@ export default function BooksPage() {
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [newTitle, setNewTitle] = useState<string>('');
   const [newAuthor, setNewAuthor] = useState<string>('');
-  const [newTotalPages, setNewTotalPages] = useState<number>(300);
+  const [newTotalPages, setNewTotalPages] = useState<string>('300');
   const [newStatus, setNewStatus] = useState<'Reading' | 'Want to Read' | 'Completed'>('Reading');
+  const [editingPageId, setEditingPageId] = useState<string | null>(null);
+  const [editingPageVal, setEditingPageVal] = useState<string>('');
+
+  React.useEffect(() => {
+    const onQuick = (e: Event) => {
+      if ((e as CustomEvent).detail?.module === 'book') setShowAddModal(true);
+    };
+    window.addEventListener('cadence:quick-create', onQuick);
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
+      setShowAddModal(true);
+    }
+    return () => window.removeEventListener('cadence:quick-create', onQuick);
+  }, []);
+
+  React.useEffect(() => {
+    if (!showAddModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowAddModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showAddModal]);
 
   const handleAddBook = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
+    const total = Math.max(1, parseInt(newTotalPages, 10) || 300);
 
     await addItem({
       title: newTitle.trim(),
       author: newAuthor.trim() || 'Unknown Author',
-      totalPages: Number(newTotalPages) || 300,
-      progressPages: newStatus === 'Completed' ? Number(newTotalPages) || 300 : 0,
+      totalPages: total,
+      progressPages: newStatus === 'Completed' ? total : 0,
       status: newStatus,
     });
 
     setNewTitle('');
     setNewAuthor('');
+    setNewTotalPages('300');
     setShowAddModal(false);
+  };
+
+  const handleSetPages = async (id: string, targetPage: number) => {
+    const book = books.find((b) => b.id === id);
+    if (!book) return;
+    const total = Math.max(1, Number(book.totalPages) || 300);
+    const newPages = Math.min(total, Math.max(0, Math.round(targetPage)));
+    const nextStatus: 'Reading' | 'Want to Read' | 'Completed' =
+      newPages >= total ? 'Completed' : newPages === 0 ? 'Want to Read' : 'Reading';
+    await updateItem(id, { progressPages: newPages, status: nextStatus });
   };
 
   const handleStepPages = async (id: string, delta: number) => {
     const book = books.find((b) => b.id === id);
     if (!book) return;
-    const current = Number(book.progressPages) || 0;
-    const total = Math.max(1, Number(book.totalPages) || 300);
-    const newPages = Math.min(total, Math.max(0, current + delta));
-    const nextStatus: 'Reading' | 'Want to Read' | 'Completed' =
-      newPages >= total ? 'Completed' : newPages === 0 ? 'Want to Read' : 'Reading';
+    await handleSetPages(id, (Number(book.progressPages) || 0) + delta);
+  };
 
-    await updateItem(id, { progressPages: newPages, status: nextStatus });
+  const commitPageEdit = () => {
+    if (!editingPageId) return;
+    const parsed = parseInt(editingPageVal, 10);
+    if (!isNaN(parsed)) handleSetPages(editingPageId, parsed);
+    setEditingPageId(null);
   };
 
   const filteredBooks =
@@ -183,7 +218,40 @@ export default function BooksPage() {
                 </div>
                 <div className="space-y-1">
                   <div className="flex justify-between text-[11px] font-mono text-zinc-400">
-                    <span>{book.progressPages}/{book.totalPages} p.</span>
+                    {editingPageId === book.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          commitPageEdit();
+                        }}
+                        className="flex items-center gap-1"
+                      >
+                        <input
+                          autoFocus
+                          type="number"
+                          min="0"
+                          max={book.totalPages}
+                          value={editingPageVal}
+                          onChange={(e) => setEditingPageVal(e.target.value)}
+                          onBlur={commitPageEdit}
+                          onKeyDown={(e) => { if (e.key === 'Escape') setEditingPageId(null); }}
+                          className="w-14 bg-black/50 border border-white/20 rounded px-1.5 py-0.5 text-[11px] text-white focus:outline-none"
+                        />
+                        <span>/{book.totalPages} p.</span>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingPageId(book.id);
+                          setEditingPageVal(String(book.progressPages));
+                        }}
+                        title="Click to jump to a page"
+                        className="hover:text-white transition"
+                      >
+                        {book.progressPages}/{book.totalPages} p.
+                      </button>
+                    )}
                     <span className="font-bold text-emerald-400">{pct}%</span>
                   </div>
                   <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
@@ -217,8 +285,14 @@ export default function BooksPage() {
 
       {/* Add Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-[#141418] border border-white/20 rounded-2xl p-6 space-y-4">
+        <div
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setShowAddModal(false)}
+        >
+          <div
+            className="max-w-md w-full bg-[#141418] border border-white/20 rounded-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white">Add Book</h3>
               <button
@@ -233,6 +307,7 @@ export default function BooksPage() {
               <div>
                 <label className="text-zinc-400 block mb-1">Title</label>
                 <input
+                  autoFocus
                   type="text"
                   required
                   placeholder="e.g. Sapiens"
@@ -256,8 +331,10 @@ export default function BooksPage() {
                   <label className="text-zinc-400 block mb-1">Pages</label>
                   <input
                     type="number"
-                    value={newTotalPages || ''}
-                    onChange={(e) => setNewTotalPages(parseInt(e.target.value) || 300)}
+                    min="1"
+                    value={newTotalPages}
+                    onChange={(e) => setNewTotalPages(e.target.value)}
+                    placeholder="300"
                     className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
                   />
                 </div>

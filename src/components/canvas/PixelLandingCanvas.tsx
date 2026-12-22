@@ -24,7 +24,7 @@ const PIXEL_GAP = 3;
 const STEP = PIXEL_SIZE + PIXEL_GAP;
 const RADIUS = 4;
 
-/** Dark pixel grid; the cursor leaves a fading, multicolour trail. */
+/** Dark pixel grid; the cursor leaves a fading, multicolour trail. Sleeps when idle/off-screen. */
 export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -35,12 +35,60 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
     if (!ctx) return;
 
     let raf = 0;
+    let running = false;
+    let visible = true;
     let cols = 0;
     let rows = 0;
     let energy = new Float32Array(0);
     let colour = new Uint8Array(0);
     let hueShift = 0;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+    const drawFrame = () => {
+      raf = 0;
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+      ctx.fillStyle = '#040406';
+      ctx.fillRect(0, 0, w, h);
+
+      let anyActive = false;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i = r * cols + c;
+          let v = energy[i];
+          if (v > 0.004) {
+            energy[i] = v * 0.95;
+            anyActive = true;
+          } else if (v !== 0) {
+            v = energy[i] = 0;
+          }
+          if (v === 0) {
+            ctx.fillStyle = `rgb(${BASE[0]},${BASE[1]},${BASE[2]})`;
+          } else {
+            const [pr, pg, pb] = PALETTE[colour[i]];
+            const k = v * 0.85;
+            ctx.fillStyle = `rgb(${Math.round(BASE[0] + (pr - BASE[0]) * k)},${Math.round(BASE[1] + (pg - BASE[1]) * k)},${Math.round(BASE[2] + (pb - BASE[2]) * k)})`;
+          }
+          ctx.beginPath();
+          ctx.roundRect(c * STEP, r * STEP, PIXEL_SIZE, PIXEL_SIZE, 4);
+          ctx.fill();
+        }
+      }
+
+      if (anyActive && visible) {
+        running = true;
+        raf = requestAnimationFrame(drawFrame);
+      } else {
+        running = false;
+      }
+    };
+
+    const kick = () => {
+      if (!running && visible && !raf) {
+        running = true;
+        raf = requestAnimationFrame(drawFrame);
+      }
+    };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -51,9 +99,19 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
       rows = Math.ceil(rect.height / STEP);
       energy = new Float32Array(cols * rows);
       colour = new Uint8Array(cols * rows);
+      drawFrame();
     };
     resize();
     window.addEventListener('resize', resize);
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            if (visible && energy.some((v) => v > 0.004)) kick();
+          })
+        : null;
+    observer?.observe(canvas);
 
     const stamp = (x: number, y: number) => {
       const col = Math.floor(x / STEP);
@@ -67,7 +125,6 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
           const v = 1 - d / (RADIUS + 0.5);
           if (v > energy[i]) {
             energy[i] = v;
-            // Colour drifts along the trail and varies a little per cell
             colour[i] = Math.floor(hueShift + (c + r) * 0.15) % PALETTE.length;
           }
         }
@@ -76,7 +133,7 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
 
     let last: { x: number; y: number } | null = null;
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+      if (!visible || e.pointerType !== 'mouse') return;
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
@@ -84,7 +141,6 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
         last = null;
         return;
       }
-      // Fill the gap between two mouse events so fast moves draw a continuous trail, not separate circles
       const from = last || { x, y };
       const dist = Math.hypot(x - from.x, y - from.y);
       const steps = Math.max(1, Math.ceil(dist / (STEP * 0.5)));
@@ -93,42 +149,21 @@ export const PixelLandingCanvas: React.FC<PixelLandingCanvasProps> = () => {
         stamp(from.x + ((x - from.x) * k) / steps, from.y + ((y - from.y) * k) / steps);
       }
       last = { x, y };
+      kick();
     };
     const onLeave = () => {
       last = null;
     };
-    // The trail is a desktop effect: only with a real mouse
+
     const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (desktop) {
       window.addEventListener('pointermove', onMove, { passive: true });
       document.addEventListener('mouseleave', onLeave);
     }
 
-    const draw = () => {
-      const w = canvas.width / dpr;
-      const h = canvas.height / dpr;
-      ctx.fillStyle = '#040406';
-      ctx.fillRect(0, 0, w, h);
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const i = r * cols + c;
-          let v = energy[i];
-          if (v > 0.004) energy[i] = v * 0.95;
-          else v = energy[i] = 0;
-          const [pr, pg, pb] = PALETTE[colour[i]];
-          const k = v * 0.85;
-          ctx.fillStyle = `rgb(${Math.round(BASE[0] + (pr - BASE[0]) * k)},${Math.round(BASE[1] + (pg - BASE[1]) * k)},${Math.round(BASE[2] + (pb - BASE[2]) * k)})`;
-          ctx.beginPath();
-          ctx.roundRect(c * STEP, r * STEP, PIXEL_SIZE, PIXEL_SIZE, 4);
-          ctx.fill();
-        }
-      }
-      raf = requestAnimationFrame(draw);
-    };
-    draw();
-
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
+      observer?.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('mouseleave', onLeave);

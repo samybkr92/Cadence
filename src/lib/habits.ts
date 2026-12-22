@@ -110,6 +110,47 @@ export function writeMatrix(year: number, month: number, data: MonthMatrix) {
   window.dispatchEvent(new CustomEvent(EVENT));
 }
 
+/** Compute consecutive completed days walking backward across month boundaries. */
+export function computeHabitStreak(habitId: string, refDate: Date = new Date()): number {
+  const cursor = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+  const cache = new Map<string, MonthMatrix>();
+  const getMat = (d: Date) => {
+    const k = `${d.getFullYear()}_${d.getMonth()}`;
+    if (!cache.has(k)) cache.set(k, readMatrix(d.getFullYear(), d.getMonth()));
+    return cache.get(k)!;
+  };
+  const todayDone = Boolean(getMat(cursor)[cursor.getDate()]?.[habitId]);
+  if (!todayDone) cursor.setDate(cursor.getDate() - 1);
+
+  let s = 0;
+  for (let i = 0; i < 366; i++) {
+    const mat = getMat(cursor);
+    if (!mat[cursor.getDate()]?.[habitId]) break;
+    s++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return s;
+}
+
+/** Completion percentage for a given month (uses elapsed days for current month). */
+export function computeMonthPct(year: number, month: number, habitsList: Habit[]): number {
+  if (!habitsList.length) return 0;
+  const now = new Date();
+  const isCurrent = year === now.getFullYear() && month === now.getMonth();
+  const isFuture = year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth());
+  if (isFuture) return 0;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysConsidered = isCurrent ? Math.min(daysInMonth, now.getDate()) : daysInMonth;
+  const mat = readMatrix(year, month);
+  let done = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const rec = mat[d];
+    if (!rec) continue;
+    done += habitsList.filter((h) => rec[h.id]).length;
+  }
+  return Math.min(100, Math.round((done / Math.max(1, daysConsidered * habitsList.length)) * 100));
+}
+
 /** Current habit list and this month's check-ins, kept in sync across the app. */
 export function useHabits() {
   const now = new Date();
@@ -134,12 +175,7 @@ export function useHabits() {
     writeMatrix(year, month, { ...current, [day]: { ...rec, [habitId]: !rec[habitId] } });
   };
 
-  const streak = (habitId: string) => {
-    const today = now.getDate();
-    let s = 0;
-    for (let d = matrix[today]?.[habitId] ? today : today - 1; d >= 1 && matrix[d]?.[habitId]; d--) s++;
-    return s;
-  };
+  const streak = (habitId: string) => computeHabitStreak(habitId, now);
 
   return { habits, matrix, year, month, today: now.getDate(), toggle, streak, setHabits: writeHabits };
 }

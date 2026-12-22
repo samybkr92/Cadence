@@ -20,6 +20,7 @@ import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 import { ChartCard, GroupedBars, Donut } from '@/components/charts/Charts';
+import { localDateKey, localYearMonth } from '@/lib/dates';
 
 interface Transaction {
   id: string;
@@ -46,6 +47,11 @@ interface Account {
   type: string;
 }
 
+const DEFAULT_ACCOUNTS: Account[] = [
+  { id: 'acc_main', name: 'Main Account', balance: 0, type: 'Checking' },
+  { id: 'acc_cash', name: 'Cash Reserve', balance: 0, type: 'Cash' },
+];
+
 const CLEAN_DEFAULT_CATEGORIES: BudgetCategory[] = [
   { id: 'groceries', name: 'Groceries', budget: 0 , icon: '' },
   { id: 'rent', name: 'Housing & Rent', budget: 0 , icon: '' },
@@ -64,7 +70,7 @@ function normalizeTransaction(raw: any): Transaction {
     amount: Math.max(0, Number(raw.amount) || 0),
     type: raw.type === 'Income' ? 'Income' : 'Expense',
     category: raw.category || 'General',
-    date: raw.date || new Date().toISOString().split('T')[0],
+    date: raw.date || localDateKey(),
     notes: raw.notes || '',
     createdAt: raw.createdAt,
   };
@@ -72,144 +78,206 @@ function normalizeTransaction(raw: any): Transaction {
 
 export default function BudgetPage() {
   const { currency, formatCurrency } = useCurrency();
-  const { items: transactions, loading, addItem, deleteItem } = useCadenceModule<Transaction>(
+  const { items: transactions, loading, addItem, deleteItem, updateItem } = useCadenceModule<Transaction>(
     'budget',
     normalizeTransaction
   );
 
-  // Accounts state
-  const [accounts, setAccounts] = useState<Account[]>(() => {
-    if (typeof window === 'undefined') return [];
+  // Accounts state (hydrated safely after mount)
+  const [accounts, setAccounts] = useState<Account[]>(DEFAULT_ACCOUNTS);
+  const [categories, setCategories] = useState<BudgetCategory[]>(CLEAN_DEFAULT_CATEGORIES);
+
+  // Inline states (replacing browser prompt() / confirm())
+  const [addingAccount, setAddingAccount] = useState(false);
+  const [accNameDraft, setAccNameDraft] = useState('');
+  const [accBalanceDraft, setAccBalanceDraft] = useState('');
+  const [editingAccId, setEditingAccId] = useState<string | null>(null);
+  const [editingAccBalance, setEditingAccBalance] = useState('');
+
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [catNameDraft, setCatNameDraft] = useState('');
+  const [catBudgetDraft, setCatBudgetDraft] = useState('');
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editingCatBudget, setEditingCatBudget] = useState('');
+
+  useEffect(() => {
     try {
-      // Purge legacy mock caches
       localStorage.removeItem('cadence_budget_accounts');
-      const saved = localStorage.getItem('cadence_budget_accounts_v11');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return [
-      { id: 'acc_main', name: 'Main Account', balance: 0, type: 'Checking' },
-      { id: 'acc_cash', name: 'Cash Reserve', balance: 0, type: 'Cash' },
-    ];
-  });
+      const savedAcc = localStorage.getItem('cadence_budget_accounts_v11');
+      if (savedAcc) {
+        const parsed = JSON.parse(savedAcc);
+        if (Array.isArray(parsed)) setAccounts(parsed);
+      }
+      localStorage.removeItem('cadence_budget_categories');
+      localStorage.removeItem('cadence_budget_categories_v10');
+      const savedCat = localStorage.getItem('cadence_budget_categories_v11');
+      if (savedCat) {
+        const parsed = JSON.parse(savedCat);
+        if (Array.isArray(parsed) && parsed.length > 0) setCategories(parsed);
+      }
+    } catch {}
+  }, []);
 
   const saveAccounts = (updated: Account[]) => {
     setAccounts(updated);
     try {
       localStorage.setItem('cadence_budget_accounts_v11', JSON.stringify(updated));
-    } catch (e) {}
+    } catch {}
   };
 
-  const handleAddAccount = () => {
-    const name = prompt('Account Name (e.g. Main Checking, Savings, Cash):');
-    if (!name || !name.trim()) return;
-    const balanceStr = prompt('Starting Balance:', '0');
-    const balance = parseFloat(balanceStr || '0') || 0;
+  const handleAddAccount = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!accNameDraft.trim()) return;
+    const balance = parseFloat(accBalanceDraft) || 0;
     const newAcc: Account = {
-      id: `acc_${Date.now()}`,
-      name: name.trim(),
+      id: `acc_${Date.now().toString(36)}`,
+      name: accNameDraft.trim(),
       balance,
       type: 'Account',
     };
     saveAccounts([...accounts, newAcc]);
+    setAccNameDraft('');
+    setAccBalanceDraft('');
+    setAddingAccount(false);
+  };
+
+  const commitAccountBalance = () => {
+    if (!editingAccId) return;
+    const val = parseFloat(editingAccBalance);
+    if (!isNaN(val)) {
+      saveAccounts(accounts.map((a) => (a.id === editingAccId ? { ...a, balance: val } : a)));
+    }
+    setEditingAccId(null);
   };
 
   const handleDeleteAccount = (id: string) => {
     saveAccounts(accounts.filter((a) => a.id !== id));
   };
 
-  // Customizable Budget Categories State (stored in localStorage)
-  const [categories, setCategories] = useState<BudgetCategory[]>(() => {
-    if (typeof window === 'undefined') return CLEAN_DEFAULT_CATEGORIES;
-    try {
-      // Purge legacy mock categories with 300/800/150 limits
-      localStorage.removeItem('cadence_budget_categories');
-      localStorage.removeItem('cadence_budget_categories_v10');
-
-      const saved = localStorage.getItem('cadence_budget_categories_v11');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (e) {}
-    return CLEAN_DEFAULT_CATEGORIES;
-  });
-
   const saveCategories = (updated: BudgetCategory[]) => {
     setCategories(updated);
     try {
       localStorage.setItem('cadence_budget_categories_v11', JSON.stringify(updated));
-    } catch (e) {}
+    } catch {}
   };
 
-  const handleAddCategory = () => {
-    const name = prompt('Enter new category name:');
-    if (!name || !name.trim()) return;
-    const icon = '';
-    const budgetStr = prompt('Monthly Budget Target (e.g. 500, 1000):', '0');
-    const budget = parseFloat(budgetStr || '0') || 0;
-
+  const handleAddCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!catNameDraft.trim()) return;
+    const budget = Math.max(0, parseFloat(catBudgetDraft) || 0);
     const newCat: BudgetCategory = {
-      id: `cat_${Date.now()}`,
-      name: name.trim(),
+      id: `cat_${Date.now().toString(36)}`,
+      name: catNameDraft.trim(),
       budget,
-      icon: icon.trim(),
+      icon: '',
     };
     saveCategories([...categories, newCat]);
+    setCatNameDraft('');
+    setCatBudgetDraft('');
+    setAddingCategory(false);
   };
 
-  const handleEditCategoryBudget = (cat: BudgetCategory) => {
-    const nextStr = prompt(`Set Monthly Budget Target for ${cat.name} (${currency.code}):`, String(cat.budget));
-    if (nextStr === null) return;
-    const nextVal = Math.max(0, parseFloat(nextStr) || 0);
-    const updated = categories.map((c) => (c.id === cat.id ? { ...c, budget: nextVal } : c));
-    saveCategories(updated);
+  const commitCategoryBudget = () => {
+    if (!editingCatId) return;
+    const nextVal = Math.max(0, parseFloat(editingCatBudget) || 0);
+    saveCategories(categories.map((c) => (c.id === editingCatId ? { ...c, budget: nextVal } : c)));
+    setEditingCatId(null);
   };
 
   const handleDeleteCategory = (id: string) => {
-    if (confirm('Delete this budget category?')) {
-      saveCategories(categories.filter((c) => c.id !== id));
-    }
+    saveCategories(categories.filter((c) => c.id !== id));
   };
 
-  // Quick Add Transaction Modal
+  // Add / Edit Transaction Modal
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [editingTxId, setEditingTxId] = useState<string | null>(null);
   const [newDesc, setNewDesc] = useState<string>('');
-  const [newAmount, setNewAmount] = useState<number>(0);
+  const [newAmount, setNewAmount] = useState<string>('');
   const [newType, setNewType] = useState<'Expense' | 'Income'>('Expense');
   const [newCategory, setNewCategory] = useState<string>('Groceries');
-  const [newDate, setNewDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [newDate, setNewDate] = useState<string>(() => localDateKey());
+
+  const openNewTransaction = () => {
+    setEditingTxId(null);
+    setNewDesc('');
+    setNewAmount('');
+    setNewType('Expense');
+    setNewCategory(categories[0]?.name || 'Groceries');
+    setNewDate(localDateKey());
+    setShowAddModal(true);
+  };
+
+  const openEditTransaction = (tx: Transaction) => {
+    setEditingTxId(tx.id);
+    setNewDesc(tx.description);
+    setNewAmount(String(tx.amount));
+    setNewType(tx.type);
+    setNewCategory(tx.category);
+    setNewDate(tx.date || localDateKey());
+    setShowAddModal(true);
+  };
+
+  useEffect(() => {
+    const onQuick = (e: Event) => {
+      if ((e as CustomEvent).detail?.module === 'finance') openNewTransaction();
+    };
+    window.addEventListener('cadence:quick-create', onQuick);
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
+      openNewTransaction();
+    }
+    return () => window.removeEventListener('cadence:quick-create', onQuick);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!showAddModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowAddModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showAddModal]);
 
   const handleAddTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newDesc.trim() || newAmount <= 0) return;
+    const amt = parseFloat(newAmount);
+    if (!newDesc.trim() || isNaN(amt) || amt <= 0) return;
 
-    await addItem({
+    const payload = {
       description: newDesc.trim(),
-      amount: Number(newAmount),
+      amount: amt,
       type: newType,
       category: newCategory,
       date: newDate,
-    });
+    };
+    if (editingTxId) {
+      await updateItem(editingTxId, payload);
+    } else {
+      await addItem(payload);
+    }
 
+    setEditingTxId(null);
     setNewDesc('');
-    setNewAmount(0);
+    setNewAmount('');
     setShowAddModal(false);
   };
 
-  // Calculations
-  const totalIncome = transactions
+  // Calculations (current month for monthly view & allocation)
+  const currentYm = localYearMonth();
+  const currentMonthTx = transactions.filter((t) => (t.date || '').startsWith(currentYm));
+
+  const totalIncome = currentMonthTx
     .filter((t) => t.type === 'Income')
     .reduce((sum, t) => sum + (t.amount || 0), 0);
 
-  const totalExpense = transactions
+  const totalExpense = currentMonthTx
     .filter((t) => t.type === 'Expense')
     .reduce((sum, t) => sum + (t.amount || 0), 0);
 
   const netBalance = totalIncome - totalExpense;
 
-  // Category spending
+  // Category spending for the current month
   const categorySpending = categories.map((cat) => {
-    const spent = transactions
+    const spent = currentMonthTx
       .filter((t) => t.type === 'Expense' && t.category.toLowerCase() === cat.name.toLowerCase())
       .reduce((sum, t) => sum + (t.amount || 0), 0);
     const pct = cat.budget > 0 ? Math.min(100, Math.round((spent / cat.budget) * 100)) : 0;
@@ -285,7 +353,7 @@ export default function BudgetPage() {
           const d = new Date();
           d.setDate(1);
           d.setMonth(d.getMonth() - (5 - i));
-          const ym = d.toISOString().slice(0, 7);
+          const ym = localYearMonth(d);
           const inMonth = transactions.filter((t) => (t.date || '').startsWith(ym));
           return {
             label: d.toLocaleDateString(undefined, { month: 'short' }),
@@ -293,7 +361,7 @@ export default function BudgetPage() {
             spent: inMonth.filter((t) => t.type === 'Expense').reduce((a, t) => a + t.amount, 0),
           };
         });
-        const ym = new Date().toISOString().slice(0, 7);
+        const ym = localYearMonth();
         const byCat = Object.entries(
           transactions
             .filter((t) => t.type === 'Expense' && (t.date || '').startsWith(ym))
@@ -342,78 +410,141 @@ export default function BudgetPage() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleAddCategory}
+                onClick={() => setAddingCategory((v) => !v)}
                 className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-white flex items-center gap-1.5 transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Category</span>
+                <span>{addingCategory ? 'Cancel' : 'Category'}</span>
               </button>
             </div>
           </div>
 
+          {addingCategory && (
+            <form
+              onSubmit={handleAddCategory}
+              className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-col sm:flex-row gap-2.5 text-xs font-mono"
+            >
+              <input
+                autoFocus
+                required
+                value={catNameDraft}
+                onChange={(e) => setCatNameDraft(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') setAddingCategory(false); }}
+                placeholder="Category name (e.g. Travel)"
+                className="flex-1 bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-white/30"
+              />
+              <input
+                type="number"
+                step="any"
+                min="0"
+                value={catBudgetDraft}
+                onChange={(e) => setCatBudgetDraft(e.target.value)}
+                placeholder={`Monthly target (${currency.code})`}
+                className="sm:w-44 bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-white/30"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-white text-black font-semibold hover:bg-zinc-200 transition shrink-0"
+              >
+                Add
+              </button>
+            </form>
+          )}
+
           {/* Clean responsive category cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5">
-            {categorySpending.map((cat) => (
-              <div
-                key={cat.id}
-                onClick={() => handleEditCategoryBudget(cat)}
-                className="group relative p-4 rounded-2xl bg-[#121216] border border-white/[0.08] hover:border-white/20 transition-all cursor-pointer flex flex-col justify-between space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  
-                  <div className="flex items-center gap-1">
-                    <span
-                      className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+            {categorySpending.map((cat) => {
+              const isEditingThis = editingCatId === cat.id;
+              return (
+                <div
+                  key={cat.id}
+                  onClick={() => {
+                    if (!isEditingThis) {
+                      setEditingCatId(cat.id);
+                      setEditingCatBudget(cat.budget > 0 ? String(cat.budget) : '');
+                    }
+                  }}
+                  className="group relative p-4 rounded-2xl bg-[#121216] border border-white/[0.08] hover:border-white/20 transition-all cursor-pointer flex flex-col justify-between space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1">
+                      <span
+                        className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                          cat.pct > 90
+                            ? 'bg-rose-500/10 text-rose-400'
+                            : cat.pct > 70
+                            ? 'bg-amber-500/10 text-amber-400'
+                            : 'bg-white/5 text-zinc-400'
+                        }`}
+                      >
+                        {cat.pct}%
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteCategory(cat.id);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
+                        title="Delete category"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 className="text-xs font-semibold text-white group-hover:text-amber-300 transition line-clamp-1">
+                      {cat.name}
+                    </h4>
+                    {isEditingThis ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          commitCategoryBudget();
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-1.5 flex items-center gap-1.5"
+                      >
+                        <input
+                          autoFocus
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={editingCatBudget}
+                          onChange={(e) => setEditingCatBudget(e.target.value)}
+                          onBlur={commitCategoryBudget}
+                          onKeyDown={(e) => { if (e.key === 'Escape') setEditingCatId(null); }}
+                          placeholder={`Target (${currency.code})`}
+                          className="w-full bg-black/60 border border-white/20 rounded-lg px-2 py-1 text-[11px] font-mono text-white focus:outline-none"
+                        />
+                      </form>
+                    ) : (
+                      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1 text-[11px] font-mono">
+                        <span className="text-zinc-200 whitespace-nowrap">{formatCurrency(cat.spent)}</span>
+                        <span className="text-zinc-500 whitespace-nowrap">
+                          {cat.budget > 0 ? `/ ${formatCurrency(cat.budget)}` : '/ Set target'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Progress bar */}
+                  <div className="w-full h-1.5 rounded-full bg-white/5 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
                         cat.pct > 90
-                          ? 'bg-rose-500/10 text-rose-400'
+                          ? 'bg-rose-500'
                           : cat.pct > 70
-                          ? 'bg-amber-500/10 text-amber-400'
-                          : 'bg-white/5 text-zinc-400'
+                          ? 'bg-amber-400'
+                          : 'bg-emerald-400'
                       }`}
-                    >
-                      {cat.pct}%
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteCategory(cat.id);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
-                      title="Delete category"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
+                      style={{ width: `${cat.pct}%` }}
+                    />
                   </div>
                 </div>
-
-                <div>
-                  <h4 className="text-xs font-semibold text-white group-hover:text-amber-300 transition line-clamp-1">
-                    {cat.name}
-                  </h4>
-                  <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1 text-[11px] font-mono">
-                    <span className="text-zinc-200 whitespace-nowrap">{formatCurrency(cat.spent)}</span>
-                    <span className="text-zinc-500 whitespace-nowrap">
-                      {cat.budget > 0 ? `/ ${formatCurrency(cat.budget)}` : '/ Set target'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Progress bar */}
-                <div className="w-full h-1.5 rounded-full bg-white/5 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${
-                      cat.pct > 90
-                        ? 'bg-rose-500'
-                        : cat.pct > 70
-                        ? 'bg-amber-400'
-                        : 'bg-emerald-400'
-                    }`}
-                    style={{ width: `${Math.max(4, cat.pct)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -430,33 +561,93 @@ export default function BudgetPage() {
               </div>
               <button
                 type="button"
-                onClick={handleAddAccount}
+                onClick={() => setAddingAccount((v) => !v)}
                 className="text-xs font-mono text-zinc-400 hover:text-white transition flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" />
-                <span>Add</span>
+                <span>{addingAccount ? 'Cancel' : 'Add'}</span>
               </button>
             </div>
 
-            <div className="space-y-2">
-              {accounts.map((acc) => (
-                <div
-                  key={acc.id}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04] text-xs font-mono group"
-                >
-                  <span className="text-zinc-300">{acc.name}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-white">{formatCurrency(acc.balance)}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteAccount(acc.id)}
-                      className="opacity-0 group-hover:opacity-100 text-zinc-600 hover:text-rose-400 transition"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
+            {addingAccount && (
+              <form onSubmit={handleAddAccount} className="space-y-2 text-xs font-mono pb-2 border-b border-white/[0.06]">
+                <input
+                  autoFocus
+                  required
+                  value={accNameDraft}
+                  onChange={(e) => setAccNameDraft(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Escape') setAddingAccount(false); }}
+                  placeholder="Account name (e.g. Savings)"
+                  className="w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-white focus:outline-none"
+                />
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    step="any"
+                    value={accBalanceDraft}
+                    onChange={(e) => setAccBalanceDraft(e.target.value)}
+                    placeholder="Starting balance"
+                    className="flex-1 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-white focus:outline-none"
+                  />
+                  <button type="submit" className="px-3 py-1.5 rounded-lg bg-white text-black font-semibold hover:bg-zinc-200">
+                    Save
+                  </button>
                 </div>
-              ))}
+              </form>
+            )}
+
+            <div className="space-y-2">
+              {accounts.map((acc) => {
+                const isEditingAcc = editingAccId === acc.id;
+                return (
+                  <div
+                    key={acc.id}
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04] text-xs font-mono group gap-2"
+                  >
+                    <span className="text-zinc-300 truncate">{acc.name}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {isEditingAcc ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            commitAccountBalance();
+                          }}
+                        >
+                          <input
+                            autoFocus
+                            type="number"
+                            step="any"
+                            value={editingAccBalance}
+                            onChange={(e) => setEditingAccBalance(e.target.value)}
+                            onBlur={commitAccountBalance}
+                            onKeyDown={(e) => { if (e.key === 'Escape') setEditingAccId(null); }}
+                            className="w-24 bg-black/60 border border-white/20 rounded-md px-2 py-0.5 text-right text-white focus:outline-none"
+                          />
+                        </form>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingAccId(acc.id);
+                            setEditingAccBalance(String(acc.balance));
+                          }}
+                          title="Click to update balance"
+                          className="font-semibold text-white hover:text-amber-300 transition"
+                        >
+                          {formatCurrency(acc.balance)}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAccount(acc.id)}
+                        className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-600 hover:text-rose-400 transition"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -468,7 +659,7 @@ export default function BudgetPage() {
               </h3>
               <button
                 type="button"
-                onClick={() => setShowAddModal(true)}
+                onClick={openNewTransaction}
                 className="px-2.5 py-1 rounded-lg bg-white text-black font-semibold text-xs flex items-center gap-1 hover:bg-zinc-200 transition"
               >
                 <Plus className="w-3 h-3" />
@@ -485,7 +676,9 @@ export default function BudgetPage() {
                 {transactions.map((tx) => (
                   <div
                     key={tx.id}
-                    className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04] flex items-center justify-between gap-3 group"
+                    onClick={() => openEditTransaction(tx)}
+                    title="Click to edit transaction"
+                    className="p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.04] flex items-center justify-between gap-3 group cursor-pointer transition"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
@@ -520,8 +713,11 @@ export default function BudgetPage() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => deleteItem(tx.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteItem(tx.id);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -539,10 +735,18 @@ export default function BudgetPage() {
 
       {/* Add Transaction Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-[#141418] border border-white/20 rounded-2xl p-6 space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setShowAddModal(false)}
+        >
+          <div
+            className="max-w-md w-full bg-[#141418] border border-white/20 rounded-2xl p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">Record Transaction</h3>
+              <h3 className="text-base font-bold text-white">
+                {editingTxId ? 'Edit Transaction' : 'Record Transaction'}
+              </h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
@@ -556,6 +760,7 @@ export default function BudgetPage() {
               <div>
                 <label className="text-zinc-400 block mb-1">Description</label>
                 <input
+                  autoFocus
                   type="text"
                   required
                   placeholder="e.g. Weekly Groceries, Client Retainer"
@@ -583,9 +788,10 @@ export default function BudgetPage() {
                   <input
                     type="number"
                     step="0.01"
+                    min="0.01"
                     required
-                    value={newAmount || ''}
-                    onChange={(e) => setNewAmount(parseFloat(e.target.value) || 0)}
+                    value={newAmount}
+                    onChange={(e) => setNewAmount(e.target.value)}
                     placeholder="0.00"
                     className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
                   />

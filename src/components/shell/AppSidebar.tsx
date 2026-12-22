@@ -148,12 +148,35 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
   const [showAppearance, setShowAppearance] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editingName, setEditingName] = useState<string | null>(null);
+  const menuContainerRef = React.useRef<HTMLDivElement | null>(null);
   const { user, setName } = useUser();
 
   useEffect(() => {
     onClose();
     setMenuOpen(false);
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!menuOpen && !showTemplates && !open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (menuOpen) setMenuOpen(false);
+        else if (showTemplates) setShowTemplates(false);
+        else if (open) onClose();
+      }
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (menuOpen && menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onClickOutside);
+    };
+  }, [menuOpen, showTemplates, open, onClose]);
 
   useEffect(() => {
     const onSync = (e: Event) => setSyncStatus((e as CustomEvent).detail.status);
@@ -277,7 +300,7 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
       </div>
 
       {/* Footer: account + settings menu */}
-      <div className="relative p-2 m-3 rounded-3xl bg-white/[0.03] border border-white/[0.05]">
+      <div ref={menuContainerRef} className="relative p-2 m-3 rounded-3xl bg-white/[0.03] border border-white/[0.05]">
         {menuOpen && (
           <div className="absolute bottom-full left-0 right-0 mb-2 p-2 rounded-2xl bg-[#111114] border border-white/[0.08] shadow-2xl space-y-0.5 z-30">
             {editingName !== null ? (
