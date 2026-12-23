@@ -19,7 +19,10 @@ import {
   RefreshCw,
   Eye,
   EyeOff,
+  Crown,
 } from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   ACCENTS,
   BACKGROUNDS,
@@ -55,8 +58,9 @@ import { useCurrency, CURRENCIES } from '@/context/CurrencyContext';
 import { useUser } from '@/context/UserContext';
 import { forceSync, getLastSyncedAt, restoreSnapshot } from '@/lib/sync';
 import { getHiddenModules, setHiddenModules } from '@/lib/customPages';
+import { PLANS, usePlan, type BillingInterval, type PlanId } from '@/lib/billing';
 
-type TabId = 'themes' | 'colors' | 'layout' | 'typography' | 'effects' | 'preferences' | 'data';
+type TabId = 'themes' | 'colors' | 'layout' | 'typography' | 'effects' | 'preferences' | 'billing' | 'data';
 
 const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'themes', label: 'Themes', icon: Sparkles },
@@ -65,6 +69,7 @@ const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: 
   { id: 'typography', label: 'Typography', icon: Type },
   { id: 'effects', label: 'Effects & Motion', icon: Wand2 },
   { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
+  { id: 'billing', label: 'Plan & Billing', icon: Crown },
   { id: 'data', label: 'Account & Data', icon: Database },
 ];
 
@@ -75,6 +80,7 @@ const TAB_KEYWORDS: Record<TabId, string[]> = {
   typography: ['font', 'typography', 'heading', 'text', 'size', 'scale', 'line', 'height', 'spacing', 'uppercase', 'label', 'tabular', 'numbers', 'mono', 'inter', 'grotesk', 'jakarta'],
   effects: ['effect', 'pattern', 'dots', 'grid', 'lines', 'aurora', 'vignette', 'motion', 'animation', 'reduced', 'hover', 'lift', 'scrollbar', 'cell', 'shape', 'gap'],
   preferences: ['preference', 'currency', 'money', 'time', 'format', '12h', '24h', 'clock', 'seconds', 'week', 'start', 'date', 'focus', 'timer', 'pomodoro', 'break', 'sound', 'chime', 'delete', 'confirm', 'default', 'route'],
+  billing: ['plan', 'billing', 'price', 'pricing', 'pro', 'student', 'free', 'upgrade', 'subscribe', 'subscription', 'stripe', 'payment', 'cancel', 'annual', 'monthly'],
   data: ['account', 'data', 'sync', 'backup', 'restore', 'export', 'import', 'json', 'reset', 'profile', 'name', 'cloud'],
 };
 
@@ -120,17 +126,19 @@ function Segmented<T extends string>({
   return (
     <div
       className="grid gap-1.5"
-      style={{ gridTemplateColumns: `repeat(${cols || Math.min(options.length, 5)}, minmax(0, 1fr))` }}
+      style={{
+        gridTemplateColumns: `repeat(auto-fit, minmax(${cols && cols >= 5 ? '82px' : '96px'}, 1fr))`,
+      }}
     >
       {options.map((o) => (
         <button
           type="button"
           key={o.id}
           onClick={() => onChange(o.id)}
-          className={`flex flex-col items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl border text-xs font-medium transition ${
+          className={`flex flex-col items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl border text-xs font-medium transition ${
             value === o.id
-              ? 'border-white/40 bg-white/[0.1] text-white'
-              : 'border-white/[0.06] bg-black/20 text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+              ? 'border-white/40 bg-white/[0.12] text-white'
+              : 'border-white/[0.06] bg-black/25 text-zinc-400 hover:text-white hover:bg-white/[0.06]'
           }`}
         >
           {o.preview}
@@ -214,8 +222,12 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
   const { appearance: a, update, applyPreset, reset } = useAppearance();
   const { currency, setCurrencyCode } = useCurrency();
   const { user, setName } = useUser();
+  const searchParams = useSearchParams();
+  const { plan, planDef, interval: currentInterval, stripeConfigured, previewMode, startCheckout } = usePlan();
 
   const [tab, setTab] = useState<TabId>('themes');
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>(currentInterval || 'annual');
+  const [checkoutBusy, setCheckoutBusy] = useState<PlanId | null>(null);
   const [query, setQuery] = useState('');
   const [nameDraft, setNameDraft] = useState(user.name || '');
   const [nameSaved, setNameSaved] = useState(false);
@@ -225,6 +237,20 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
   const [themeJson, setThemeJson] = useState('');
   const [showThemeImport, setShowThemeImport] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    setNameDraft(user.name || '');
+  }, [user.name]);
+
+  React.useEffect(() => {
+    const t = searchParams?.get('tab') as TabId | null;
+    if (t && TABS.some((x) => x.id === t)) {
+      setTab(t);
+    }
+    if (searchParams?.get('checkout') === 'success') {
+      flash('Subscription updated — thank you!');
+    }
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => {
     if (!onClose) return;
@@ -334,12 +360,12 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
     <div
       className={
         fullPage
-          ? 'w-full rounded-[28px] bg-[#0a0a0e] border border-white/[0.08] overflow-hidden flex flex-col lg:flex-row min-h-[72vh]'
+          ? 'w-full flex flex-col lg:flex-row gap-5 items-start'
           : 'w-full max-w-5xl h-[88vh] max-h-[840px] rounded-[28px] bg-[#0b0b0f] border border-white/[0.1] overflow-hidden flex flex-col shadow-2xl'
       }
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Top header */}
+      {/* Top header (modal only) */}
       {!fullPage && (
         <div className="shrink-0 px-6 py-4 border-b border-white/[0.07] flex items-center justify-between gap-4 bg-black/40">
           <div>
@@ -371,9 +397,15 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+      <div className={`flex-1 min-w-0 w-full flex flex-col lg:flex-row ${fullPage ? 'gap-5 items-start' : 'min-h-0'}`}>
         {/* Left Navigation Rail */}
-        <nav className="lg:w-60 shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.06] bg-black/25 p-3 flex flex-col gap-2">
+        <nav
+          className={
+            fullPage
+              ? 'w-full lg:w-60 shrink-0 lg:sticky lg:top-6 rounded-2xl bg-white/[0.025] border border-white/[0.07] p-3 flex flex-col gap-2'
+              : 'lg:w-60 shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.06] bg-black/25 p-3 flex flex-col gap-2'
+          }
+        >
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
             <input
@@ -391,8 +423,8 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                   if (first) setTab(first.id);
                 }
               }}
-              placeholder="Jump to setting..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.06] text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/25"
+              placeholder="Find a setting..."
+              className="w-full pl-8 pr-3 py-2 rounded-xl bg-black/35 border border-white/[0.08] text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/25"
             />
           </div>
 
@@ -407,12 +439,17 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                   onClick={() => setTab(t.id)}
                   className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition text-left ${
                     active
-                      ? 'bg-white/[0.1] text-white'
+                      ? 'bg-white/[0.12] text-white'
                       : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-zinc-500'}`} />
-                  <span className="whitespace-nowrap">{t.label}</span>
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : t.id === 'billing' ? 'text-amber-400' : 'text-zinc-500'}`} />
+                  <span className="whitespace-nowrap flex-1">{t.label}</span>
+                  {t.id === 'billing' && (
+                    <span className="hidden lg:inline text-[9px] px-1.5 py-0.5 rounded-full bg-white/[0.08] text-zinc-300">
+                      {planDef.name}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -422,23 +459,30 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
           </div>
 
           {fullPage && statusMsg && (
-            <div className="mt-auto px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-xs text-emerald-300">
+            <div className="mt-1 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-xs text-emerald-300">
               {statusMsg}
             </div>
+          )}
+
+          {fullPage && (
+            <button
+              type="button"
+              onClick={() => {
+                reset();
+                flash('Reset to defaults');
+              }}
+              className="hidden lg:flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] text-zinc-400 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] transition mt-1"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Reset defaults
+            </button>
           )}
         </nav>
 
         {/* Main Panel Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4">
-          {/* Live Preview Banner on visual tabs */}
+        <div className={`flex-1 min-w-0 w-full space-y-4 ${fullPage ? '' : 'min-h-0 overflow-y-auto p-5'}`}>
+          {/* Live Preview Banner on visual tabs — uses real .cad-card so every style slider shows live */}
           {(activeVisibleTab === 'themes' || activeVisibleTab === 'colors' || activeVisibleTab === 'typography' || activeVisibleTab === 'effects') && (
-            <div
-              className="cad-card p-4 flex flex-wrap items-center justify-between gap-4 border"
-              style={{
-                background: `linear-gradient(140deg, color-mix(in srgb, ${a.accent} ${Math.round(a.tintIntensity * 0.3)}%, transparent), color-mix(in srgb, ${a.secondaryAccent} ${Math.round(a.tintIntensity * 0.14)}%, transparent))`,
-                borderColor: `${a.accent}44`,
-              }}
-            >
+            <div className="cad-card p-5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <span
                   className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold text-black shrink-0"
@@ -447,17 +491,17 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                   Ca
                 </span>
                 <div>
-                  <div className="text-sm font-semibold text-white">Live preview</div>
+                  <div className="text-sm font-semibold text-white">Live preview card</div>
                   <div className="text-xs text-zinc-400">
-                    {THEME_PRESETS.find((p) => p.id === a.presetId)?.name || 'Custom theme'} · {a.font} · {a.cardStyle} cards
+                    {THEME_PRESETS.find((p) => p.id === a.presetId)?.name || 'Custom'} · {a.font} · {a.cardStyle} cards · {a.cardRadius}px radius
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-medium text-black" style={{ background: a.accent }}>
+                <span className="px-3 py-1 rounded-full text-[11px] font-semibold text-black" style={{ background: a.accent }}>
                   Primary
                 </span>
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-medium text-white border" style={{ borderColor: `${a.secondaryAccent}66`, background: `${a.secondaryAccent}22` }}>
+                <span className="px-3 py-1 rounded-full text-[11px] font-medium text-white border" style={{ borderColor: `${a.secondaryAccent}66`, background: `${a.secondaryAccent}22` }}>
                   Secondary
                 </span>
               </div>
@@ -1038,7 +1082,142 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
             </>
           )}
 
-          {/* TAB 7: ACCOUNT & DATA */}
+          {/* TAB 7: PLAN & BILLING */}
+          {activeVisibleTab === 'billing' && (
+            <>
+              <Section
+                title={`Current plan: ${planDef.name}`}
+                desc={
+                  stripeConfigured
+                    ? 'Manage your subscription and billing interval.'
+                    : previewMode
+                    ? 'Preview mode active — Stripe keys are not yet connected, so you can test Pro features freely in this browser.'
+                    : 'Upgrade to unlock unlimited subject boards, auto exam schedules, CSV/PDF reports, and all Studio themes.'
+                }
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="inline-flex items-center p-1 rounded-xl bg-black/40 border border-white/[0.08] text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setBillingInterval('monthly')}
+                      className={`px-3 py-1.5 rounded-lg transition ${billingInterval === 'monthly' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'}`}
+                    >
+                      Monthly
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBillingInterval('annual')}
+                      className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${billingInterval === 'annual' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'}`}
+                    >
+                      Annual
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold">-28%</span>
+                    </button>
+                  </div>
+                  <Link
+                    href="/pricing"
+                    className="text-xs text-zinc-400 hover:text-white underline underline-offset-4 transition"
+                  >
+                    Compare full plan details →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+                  {(['free', 'student', 'pro'] as PlanId[]).map((pid) => {
+                    const p = PLANS[pid];
+                    const isCurrent = plan === pid;
+                    const price = billingInterval === 'annual' ? p.annualPrice : p.monthlyPrice;
+                    return (
+                      <div
+                        key={pid}
+                        className={`rounded-2xl p-4 border flex flex-col justify-between gap-4 ${
+                          p.highlight
+                            ? 'bg-white/[0.06] border-white/30'
+                            : 'bg-black/30 border-white/[0.08]'
+                        }`}
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-semibold text-white">{p.name}</span>
+                            {p.badge && (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 font-semibold">
+                                {p.badge}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-2xl font-bold text-white tabular-nums">${price}</span>
+                            <span className="text-xs text-zinc-500">
+                              {price === 0 ? 'forever' : billingInterval === 'annual' ? '/year' : '/month'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-zinc-400">{p.tagline}</p>
+                          <ul className="space-y-1.5 pt-2">
+                            {p.features.map((f) => (
+                              <li key={f} className="text-[11px] text-zinc-300 flex items-start gap-1.5">
+                                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                <span>{f}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isCurrent || checkoutBusy !== null}
+                          onClick={async () => {
+                            setCheckoutBusy(pid);
+                            const res = await startCheckout(pid, billingInterval);
+                            setCheckoutBusy(null);
+                            if (res.mode === 'preview') {
+                              flash(`Previewing ${p.name} plan locally`);
+                            } else if (res.mode === 'local') {
+                              flash('Switched to Free plan');
+                            } else if (!res.ok) {
+                              flash(res.message || 'Checkout unavailable');
+                            }
+                          }}
+                          className={`w-full py-2 rounded-xl text-xs font-semibold transition ${
+                            isCurrent
+                              ? 'bg-white/[0.08] text-zinc-400 cursor-default'
+                              : p.highlight
+                              ? 'bg-white text-black hover:bg-zinc-200'
+                              : 'bg-white/[0.1] text-white hover:bg-white/[0.18]'
+                          }`}
+                        >
+                          {isCurrent
+                            ? 'Current plan'
+                            : checkoutBusy === pid
+                            ? 'Starting...'
+                            : pid === 'free'
+                            ? 'Switch to Free'
+                            : stripeConfigured
+                            ? `Upgrade to ${p.name}`
+                            : `Try ${p.name} preview`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Section>
+
+              <Section title="Stripe billing status" desc="Connect Stripe environment variables to accept live recurring payments.">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-zinc-400">Payment gateway</span>
+                  <span
+                    className={`px-2.5 py-1 rounded-full border text-[11px] font-medium ${
+                      stripeConfigured
+                        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                        : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                    }`}
+                  >
+                    {stripeConfigured ? 'Live Stripe connected' : 'Preview mode (no STRIPE_SECRET_KEY set)'}
+                  </span>
+                </div>
+              </Section>
+            </>
+          )}
+
+          {/* TAB 8: ACCOUNT & DATA */}
           {activeVisibleTab === 'data' && (
             <>
               <Section title="Profile">

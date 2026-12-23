@@ -5,8 +5,9 @@ import {
   Lightbulb,
   Plus,
   Trash2,
-  Tag,
-  Sparkles,
+  Pencil,
+  Check,
+  X,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
@@ -37,6 +38,7 @@ export default function IdeasPage() {
   const [newTitle, setNewTitle] = useState<string>('');
   const [newCategory, setNewCategory] = useState<string>('Concept');
   const [newDetails, setNewDetails] = useState<string>('');
+  const [editing, setEditing] = useState<IdeaItem | null>(null);
   const titleRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
@@ -55,6 +57,17 @@ export default function IdeasPage() {
     const order = ['Draft', 'Active', 'Archived'];
     const next = order[(order.indexOf(item.status) + 1) % order.length];
     updateItem(item.id, { status: next });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editing || !editing.title.trim()) return;
+    await updateItem(editing.id, {
+      title: editing.title.trim(),
+      category: editing.category,
+      status: editing.status,
+      details: editing.details || '',
+    });
+    setEditing(null);
   };
 
   const handleAddIdea = async (e?: React.FormEvent) => {
@@ -106,7 +119,7 @@ export default function IdeasPage() {
             <select
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+              className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none"
             >
               <option value="Concept">Product Concept</option>
               <option value="Architecture">Architecture</option>
@@ -154,53 +167,119 @@ export default function IdeasPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {ideas.map((item) => (
-              <div
-                key={item.id}
-                className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                          {item.category}
-                        </span>
+            {ideas.map((item) => {
+              const isEditing = editing?.id === item.id && editing;
+              if (isEditing) {
+                return (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-2xl bg-white/[0.05] border border-white/25 space-y-2.5"
+                  >
+                    <input
+                      autoFocus
+                      value={editing.title}
+                      onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+                      className="w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white focus:outline-none"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={editing.category}
+                        onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+                        className="bg-zinc-900 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-zinc-200 focus:outline-none"
+                      >
+                        <option value="Concept">Product Concept</option>
+                        <option value="Architecture">Architecture</option>
+                        <option value="Business">Business</option>
+                        <option value="Writing">Writing</option>
+                      </select>
+                      <select
+                        value={editing.status}
+                        onChange={(e) => setEditing({ ...editing, status: e.target.value })}
+                        className="bg-zinc-900 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-zinc-200 focus:outline-none"
+                      >
+                        <option value="Draft">Draft</option>
+                        <option value="Active">Active</option>
+                        <option value="Archived">Archived</option>
+                      </select>
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={editing.details || ''}
+                      onChange={(e) => setEditing({ ...editing, details: e.target.value })}
+                      placeholder="Details & context..."
+                      className="w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
+                    />
+                    <div className="flex justify-end gap-1.5">
+                      <button type="button" onClick={() => setEditing(null)} className="px-2.5 py-1 rounded-lg text-xs text-zinc-400 hover:text-white flex items-center gap-1">
+                        <X className="w-3.5 h-3.5" /> Cancel
+                      </button>
+                      <button type="button" onClick={handleSaveEdit} className="px-3 py-1 rounded-lg bg-white text-black text-xs font-semibold flex items-center gap-1">
+                        <Check className="w-3.5 h-3.5" /> Save
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  key={item.id}
+                  className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between space-y-4 group"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
+                            {item.category}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => cycleStatus(item)}
+                            title="Click to cycle status"
+                            className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase border transition ${
+                              item.status === 'Active'
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25'
+                                : item.status === 'Archived'
+                                ? 'bg-zinc-800/70 text-zinc-500 border-white/5'
+                                : 'bg-amber-500/15 text-amber-300 border-amber-500/25'
+                            }`}
+                          >
+                            {item.status}
+                          </button>
+                        </div>
+                        <h3 className="text-base font-semibold text-white mt-1.5">{item.title}</h3>
+                      </div>
+
+                      <div className="flex items-center gap-0.5 shrink-0">
                         <button
                           type="button"
-                          onClick={() => cycleStatus(item)}
-                          title="Click to cycle status"
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase border transition ${
-                            item.status === 'Active'
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25'
-                              : item.status === 'Archived'
-                              ? 'bg-zinc-800/70 text-zinc-500 border-white/5'
-                              : 'bg-amber-500/15 text-amber-300 border-amber-500/25'
-                          }`}
+                          onClick={() => setEditing({ ...item })}
+                          className="p-1.5 rounded text-zinc-500 hover:text-white hover:bg-white/10 transition"
+                          title="Edit idea"
                         >
-                          {item.status}
+                          <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteItem(item.id)}
+                          className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
+                          title="Delete idea"
+                        >
+                          <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                         </button>
                       </div>
-                      <h3 className="text-base font-semibold text-white mt-1.5">{item.title}</h3>
                     </div>
 
-                    <button
-                      onClick={() => deleteItem(item.id)}
-                      className="p-1.5 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
-                      title="Delete idea"
-                    >
-                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
-                    </button>
+                    {item.details && (
+                      <p className="text-xs text-zinc-400 font-mono mt-3 leading-relaxed whitespace-pre-wrap">
+                        {item.details}
+                      </p>
+                    )}
                   </div>
-
-                  {item.details && (
-                    <p className="text-xs text-zinc-400 font-mono mt-3 leading-relaxed whitespace-pre-wrap">
-                      {item.details}
-                    </p>
-                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

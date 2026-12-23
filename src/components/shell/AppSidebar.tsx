@@ -6,8 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { CadenceLogo } from './CadenceLogo';
 import { useCurrency, CURRENCIES } from '@/context/CurrencyContext';
 import { SYNC_EVENT, SyncStatus, signOut } from '@/lib/sync';
-import { AppearancePanel } from './AppearancePanel';
 import { useUser, displayName } from '@/context/UserContext';
+import { usePlan } from '@/lib/billing';
 import {
   CustomPage,
   PAGES_EVENT,
@@ -42,9 +42,10 @@ import {
   EyeOff,
   X,
   LogOut,
-  Paintbrush,
   Settings,
   UserRound,
+  BarChart3,
+  Crown,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -63,6 +64,7 @@ const NAV_GROUPS = [
       { name: 'Tasks', href: '/app/todos', color: '#60a5fa', icon: CheckSquare },
       { name: 'Habits', href: '/app/habits', color: '#4ade80', icon: CalendarCheck },
       { name: 'Goals', href: '/app/goals', color: '#fbbf24', icon: Target },
+      { name: 'Weekly Review', href: '/app/review', color: '#38bdf8', icon: BarChart3 },
     ],
   },
   {
@@ -145,11 +147,11 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
   const [customizing, setCustomizing] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
-  const [showAppearance, setShowAppearance] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editingName, setEditingName] = useState<string | null>(null);
   const menuContainerRef = React.useRef<HTMLDivElement | null>(null);
   const { user, setName } = useUser();
+  const { plan, planDef } = usePlan();
 
   useEffect(() => {
     onClose();
@@ -317,20 +319,21 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
                 <UserRound className="w-4 h-4 text-zinc-500" /> {user.name ? 'Change first name' : 'Add your first name'}
               </button>
             )}
-            <button onClick={() => { setShowAppearance(true); setMenuOpen(false); }} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
-              <Paintbrush className="w-4 h-4 text-zinc-500" /> Settings &amp; Appearance
-            </button>
             <Link href="/app/settings" onClick={() => setMenuOpen(false)} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
-              <Settings className="w-4 h-4 text-zinc-500" /> Open full settings
+              <Settings className="w-4 h-4 text-zinc-500" /> Settings
+            </Link>
+            <Link href="/app/settings?tab=billing" onClick={() => setMenuOpen(false)} className="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
+              <span className="flex items-center gap-2.5"><Crown className="w-4 h-4 text-amber-400" /> Plan &amp; Billing</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/[0.08] text-zinc-200 font-medium">{planDef.name}</span>
             </Link>
             <button onClick={() => { setCustomizing((v) => !v); setMenuOpen(false); }} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
               <SlidersHorizontal className="w-4 h-4 text-zinc-500" /> {customizing ? 'Done customizing sidebar' : 'Customize sidebar'}
             </button>
             <div className="px-2.5 py-2 rounded-xl flex items-center justify-between text-[13px] text-zinc-300">
               <span className="flex items-center gap-2.5"><Coins className="w-4 h-4 text-zinc-500" /> Currency</span>
-              <select value={currency.code} onChange={(e) => setCurrencyCode(e.target.value)} className="bg-transparent text-xs text-zinc-300 focus:outline-none cursor-pointer">
+              <select value={currency.code} onChange={(e) => setCurrencyCode(e.target.value)} className="bg-zinc-900 border border-white/10 rounded-lg px-2 py-0.5 text-xs text-zinc-200 focus:outline-none cursor-pointer">
                 {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>
+                  <option key={c.code} value={c.code} className="bg-zinc-900 text-white">{c.code} ({c.symbol})</option>
                 ))}
               </select>
             </div>
@@ -348,7 +351,14 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
             {(user.name || userEmail).charAt(0)}
           </span>
           <span className="flex-1 min-w-0">
-            <span className="block text-[13px] text-zinc-200 truncate">{user.name || displayName(user) || userEmail}</span>
+            <span className="flex items-center gap-1.5">
+              <span className="text-[13px] text-zinc-200 truncate">{user.name || displayName(user) || userEmail}</span>
+              {plan !== 'free' && (
+                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 uppercase shrink-0">
+                  {planDef.name}
+                </span>
+              )}
+            </span>
             <span className="block text-[11px] text-zinc-500">
               {syncStatus === 'saving' ? 'Saving…' : syncStatus === 'offline' ? 'Offline, will retry' : 'All changes saved'}
             </span>
@@ -356,8 +366,6 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
           <Settings className="w-4 h-4 text-zinc-500 shrink-0" />
         </button>
       </div>
-
-      {showAppearance && <AppearancePanel onClose={() => setShowAppearance(false)} />}
 
       {/* Template picker */}
       {showTemplates && (

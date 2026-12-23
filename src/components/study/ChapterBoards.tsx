@@ -22,15 +22,14 @@ import {
   Play,
   Pause,
   RotateCcw,
-  Download,
   FileText,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
   ArrowDown,
   Sparkles,
+  CalendarPlus,
 } from 'lucide-react';
-import { readSchedule } from '@/lib/timetable';
 import { daysUntil, localDateKey } from '@/lib/dates';
 
 export type ChapterStatus = 'not_started' | 'in_progress' | 'review' | 'done';
@@ -297,7 +296,7 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
   const [hydrated, setHydrated] = useState(false);
   const [subjects, setSubjects] = useState<SubjectCourse[]>([]);
   const [prefs, setPrefs] = useState<BoardPrefs>(DEFAULT_PREFS);
-  const [timetableCodes, setTimetableCodes] = useState<string[]>([]);
+  const [statusToast, setStatusToast] = useState('');
 
   // View & filters
   const [view, setView] = useState<'board' | 'table' | 'review'>('board');
@@ -310,6 +309,8 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
   // Rapid inline chapter creation per `${subId}:${status}`
   const [addingKey, setAddingKey] = useState<string | null>(null);
   const [draftChapterName, setDraftChapterName] = useState('');
+  const [editingTableChId, setEditingTableChId] = useState<string | null>(null);
+  const [editingTableChDraft, setEditingTableChDraft] = useState('');
 
   // Drag & drop
   const [dragState, setDragState] = useState<{ subjectId: string; chapterId: string } | null>(null);
@@ -330,6 +331,8 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
   const [bulkModal, setBulkModal] = useState<{ subjectId: string; code: string; text: string } | null>(null);
   const [drawer, setDrawer] = useState<{ subjectId: string; chapterId: string } | null>(null);
   const [newSubtaskText, setNewSubtaskText] = useState('');
+  const [editingSubtaskId, setEditingSubtaskId] = useState<string | null>(null);
+  const [editingSubtaskText, setEditingSubtaskText] = useState('');
   const [newTagText, setNewTagText] = useState('');
 
   // Hydrate safely after mount
@@ -345,18 +348,7 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
         setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(savedPrefs), colLabels: { ...DEFAULT_PREFS.colLabels, ...(JSON.parse(savedPrefs)?.colLabels || {}) } });
       }
     } catch {}
-    const loadTt = () => {
-      try {
-        const sched = readSchedule();
-        const codes = new Set<string>();
-        Object.values(sched).forEach((d) => Object.values(d || {}).forEach((c) => c?.code && codes.add(c.code.trim())));
-        setTimetableCodes(Array.from(codes));
-      } catch {}
-    };
-    loadTt();
-    window.addEventListener('cadence:timetable-change', loadTt);
     setHydrated(true);
-    return () => window.removeEventListener('cadence:timetable-change', loadTt);
   }, []);
 
   useEffect(() => {
@@ -537,23 +529,44 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
     });
   };
 
-  const unimportedCodes = useMemo(() => {
-    const existing = new Set(subjects.map((s) => s.code.toUpperCase()));
-    return timetableCodes.filter((c) => !existing.has(c.toUpperCase()));
-  }, [subjects, timetableCodes]);
+  const flashToast = (msg: string) => {
+    setStatusToast(msg);
+    setTimeout(() => setStatusToast(''), 2600);
+  };
 
-  const importFromTimetable = () => {
-    if (!unimportedCodes.length) return;
-    updateSubjects((prev) => [
-      ...prev,
-      ...unimportedCodes.map((c, idx) => ({
-        id: makeId('sub'),
-        code: c.toUpperCase(),
-        name: c,
-        color: SUBJECT_COLORS[(prev.length + idx) % SUBJECT_COLORS.length],
-        chapters: [],
-      })),
-    ]);
+  const autoPlanReviews = () => {
+    let scheduled = 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    updateSubjects((prev) =>
+      prev.map((sub) => {
+        const pending = sub.chapters
+          .filter((c) => c.status !== 'done')
+          .sort((a, b) => {
+            const prDiff = PRIORITY_META[b.priority].rank - PRIORITY_META[a.priority].rank;
+            if (prDiff !== 0) return prDiff;
+            return a.mastery - b.mastery;
+          });
+        if (!pending.length) return sub;
+        const examDaysRaw = sub.examDate ? daysUntil(sub.examDate) : null;
+        const spanDays = examDaysRaw && examDaysRaw > 2 ? Math.max(1, examDaysRaw - 1) : Math.max(7, pending.length);
+        const step = Math.max(1, Math.floor(spanDays / Math.max(1, pending.length)));
+        const dateById = new Map<string, string>();
+        pending.forEach((ch, idx) => {
+          const d = new Date(today);
+          d.setDate(today.getDate() + Math.min(spanDays, idx * step));
+          dateById.set(ch.id, localDateKey(d));
+          scheduled += 1;
+        });
+        return {
+          ...sub,
+          chapters: sub.chapters.map((ch) =>
+            dateById.has(ch.id) ? { ...ch, nextReviewDate: dateById.get(ch.id)! } : ch
+          ),
+        };
+      })
+    );
+    flashToast(scheduled > 0 ? `Scheduled ${scheduled} chapter review${scheduled === 1 ? '' : 's'}` : 'All chapters done!');
   };
 
   const columns: ChapterStatus[] = useMemo(
@@ -933,14 +946,15 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
             )}
           </div>
 
-          {unimportedCodes.length > 0 && (
+          {subjects.length > 0 && (
             <button
               type="button"
-              onClick={importFromTimetable}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs text-zinc-200 transition"
+              onClick={autoPlanReviews}
+              title="Automatically schedule review dates before each exam"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-xs text-amber-300 transition"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span>Import ({unimportedCodes.length})</span>
+              <CalendarPlus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Auto-plan</span>
             </button>
           )}
 
@@ -965,6 +979,12 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
         </div>
       </div>
 
+      {statusToast && (
+        <div className="px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-xs text-emerald-300 w-fit">
+          {statusToast}
+        </div>
+      )}
+
       {/* Empty State */}
       {subjects.length === 0 ? (
         <div className="cad-card py-16 px-6 text-center space-y-4">
@@ -974,7 +994,7 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
           <div>
             <h3 className="text-base font-semibold text-white">Build your first subject board</h3>
             <p className="text-sm text-zinc-500 mt-1 max-w-md mx-auto">
-              Track chapters with confidence ratings, checklists, built-in study timers, and spaced repetition review schedules.
+              Track chapters with mastery ratings, checklists, built-in study timers, and spaced repetition review schedules.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -995,16 +1015,6 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
             >
               + Add Subject
             </button>
-            {unimportedCodes.length > 0 && (
-              <button
-                type="button"
-                onClick={importFromTimetable}
-                className="px-5 py-2.5 rounded-full bg-white/[0.08] text-white text-sm font-medium hover:bg-white/[0.14] transition flex items-center gap-2"
-              >
-                <Download className="w-4 h-4" />
-                Import {unimportedCodes.length} from Timetable
-              </button>
-            )}
           </div>
         </div>
       ) : view === 'review' ? (
@@ -1089,7 +1099,48 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
                           {sub.code}
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 text-zinc-100 font-medium">{ch.name}</td>
+                      <td className="py-2.5 px-4 text-zinc-100 font-medium" onClick={(e) => editingTableChId === ch.id ? e.stopPropagation() : undefined}>
+                        {editingTableChId === ch.id ? (
+                          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                            <input
+                              autoFocus
+                              value={editingTableChDraft}
+                              onChange={(e) => setEditingTableChDraft(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && editingTableChDraft.trim()) {
+                                  updateChapter(sub.id, ch.id, { name: editingTableChDraft.trim() });
+                                  setEditingTableChId(null);
+                                }
+                                if (e.key === 'Escape') setEditingTableChId(null);
+                              }}
+                              className="flex-1 min-w-[140px] px-2 py-1 rounded-lg bg-black/50 border border-white/20 text-xs text-white focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (editingTableChDraft.trim()) {
+                                  updateChapter(sub.id, ch.id, { name: editingTableChDraft.trim() });
+                                }
+                                setEditingTableChId(null);
+                              }}
+                              className="p-1 text-emerald-400 hover:text-emerald-300"
+                              title="Save"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingTableChId(null)}
+                              className="p-1 text-zinc-500 hover:text-white"
+                              title="Cancel"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          ch.name
+                        )}
+                      </td>
                       <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
                         <select
                           value={ch.status}
@@ -1129,15 +1180,28 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
                       <td className="py-2.5 px-3 text-zinc-400 tabular-nums whitespace-nowrap">
                         {ch.nextReviewDate || '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => deleteChapter(sub.id, ch.id)}
-                          className="p-1 text-zinc-500 hover:text-rose-400"
-                          title="Delete chapter"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTableChId(ch.id);
+                              setEditingTableChDraft(ch.name);
+                            }}
+                            className="p-1 text-zinc-500 hover:text-white"
+                            title="Rename chapter"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteChapter(sub.id, ch.id)}
+                            className="p-1 text-zinc-500 hover:text-rose-400"
+                            title="Delete chapter"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -1603,33 +1667,95 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
                 <span className="tabular-nums">{activeDrawerData.ch.checklist.filter((x) => x.done).length}/{activeDrawerData.ch.checklist.length}</span>
               </div>
               <div className="space-y-1.5">
-                {activeDrawerData.ch.checklist.map((item) => (
-                  <div key={item.id} className="flex items-center gap-2 group px-2 py-1 rounded-lg hover:bg-white/[0.03]">
-                    <input
-                      type="checkbox"
-                      checked={item.done}
-                      onChange={() =>
-                        updateChapter(activeDrawerData.sub.id, activeDrawerData.ch.id, {
-                          checklist: activeDrawerData.ch.checklist.map((x) => (x.id === item.id ? { ...x, done: !x.done } : x)),
-                        })
-                      }
-                    />
-                    <span className={`flex-1 text-xs ${item.done ? 'line-through text-zinc-500' : 'text-zinc-200'}`}>
-                      {item.text}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateChapter(activeDrawerData.sub.id, activeDrawerData.ch.id, {
-                          checklist: activeDrawerData.ch.checklist.filter((x) => x.id !== item.id),
-                        })
-                      }
-                      className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-rose-400"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
+                {activeDrawerData.ch.checklist.map((item) => {
+                  const isEditingSub = editingSubtaskId === item.id;
+                  return (
+                    <div key={item.id} className="flex items-center gap-2 group px-2 py-1 rounded-lg hover:bg-white/[0.03]">
+                      <input
+                        type="checkbox"
+                        checked={item.done}
+                        onChange={() =>
+                          updateChapter(activeDrawerData.sub.id, activeDrawerData.ch.id, {
+                            checklist: activeDrawerData.ch.checklist.map((x) => (x.id === item.id ? { ...x, done: !x.done } : x)),
+                          })
+                        }
+                      />
+                      {isEditingSub ? (
+                        <div className="flex-1 flex items-center gap-1">
+                          <input
+                            autoFocus
+                            value={editingSubtaskText}
+                            onChange={(e) => setEditingSubtaskText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && editingSubtaskText.trim()) {
+                                updateChapter(activeDrawerData.sub.id, activeDrawerData.ch.id, {
+                                  checklist: activeDrawerData.ch.checklist.map((x) =>
+                                    x.id === item.id ? { ...x, text: editingSubtaskText.trim() } : x
+                                  ),
+                                });
+                                setEditingSubtaskId(null);
+                              }
+                              if (e.key === 'Escape') setEditingSubtaskId(null);
+                            }}
+                            className="flex-1 px-2 py-0.5 rounded bg-black/50 border border-white/20 text-xs text-white focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editingSubtaskText.trim()) {
+                                updateChapter(activeDrawerData.sub.id, activeDrawerData.ch.id, {
+                                  checklist: activeDrawerData.ch.checklist.map((x) =>
+                                    x.id === item.id ? { ...x, text: editingSubtaskText.trim() } : x
+                                  ),
+                                });
+                              }
+                              setEditingSubtaskId(null);
+                            }}
+                            className="text-emerald-400 hover:text-emerald-300"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <span
+                            onClick={() => {
+                              setEditingSubtaskId(item.id);
+                              setEditingSubtaskText(item.text);
+                            }}
+                            title="Click to edit"
+                            className={`flex-1 text-xs cursor-text ${item.done ? 'line-through text-zinc-500' : 'text-zinc-200'}`}
+                          >
+                            {item.text}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSubtaskId(item.id);
+                              setEditingSubtaskText(item.text);
+                            }}
+                            className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-white"
+                            title="Edit item"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateChapter(activeDrawerData.sub.id, activeDrawerData.ch.id, {
+                                checklist: activeDrawerData.ch.checklist.filter((x) => x.id !== item.id),
+                              })
+                            }
+                            className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-rose-400"
+                            title="Delete item"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
               <form
                 onSubmit={(e) => {

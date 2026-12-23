@@ -9,6 +9,7 @@ import {
   Check,
   RotateCcw,
   X,
+  Pencil,
 } from 'lucide-react';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
@@ -46,6 +47,7 @@ export default function GymFitnessPage() {
   const [addingExercise, setAddingExercise] = useState(false);
   const [newExName, setNewExName] = useState('');
   const [newExNotes, setNewExNotes] = useState('');
+  const [editingExercise, setEditingExercise] = useState<{ id: string; name: string; notes: string; split: SplitName } | null>(null);
 
   // Load all persisted gym state safely after mount
   useEffect(() => {
@@ -486,35 +488,109 @@ export default function GymFitnessPage() {
               key={exercise.id}
               className="p-5 rounded-2xl bg-[#121216] border border-white/[0.08] shadow-md space-y-4 group"
             >
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h4 className="text-base font-semibold text-white group-hover:text-amber-300 transition">
-                    {exercise.name}
-                  </h4>
-                  {exercise.notes && (
-                    <p className="text-xs italic text-zinc-400 mt-0.5">{exercise.notes}</p>
-                  )}
-                </div>
+              <div className="flex items-start justify-between gap-3">
+                {editingExercise?.id === exercise.id && editingExercise ? (
+                  <div className="flex-1 flex flex-col sm:flex-row gap-2">
+                    <input
+                      autoFocus
+                      value={editingExercise.name}
+                      onChange={(e) => setEditingExercise({ ...editingExercise, name: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') setEditingExercise(null);
+                      }}
+                      className="flex-1 bg-black/50 border border-white/15 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none"
+                    />
+                    <input
+                      value={editingExercise.notes}
+                      onChange={(e) => setEditingExercise({ ...editingExercise, notes: e.target.value })}
+                      placeholder="Notes (optional)"
+                      className="sm:w-44 bg-black/50 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-zinc-200 focus:outline-none"
+                    />
+                    <select
+                      value={editingExercise.split}
+                      onChange={(e) => setEditingExercise({ ...editingExercise, split: e.target.value as SplitName })}
+                      className="bg-zinc-900 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
+                    >
+                      {(['Push', 'Pull', 'Legs', 'Core & Cardio'] as SplitName[]).map((sp) => (
+                        <option key={sp} value={sp} className="bg-zinc-900 text-white">{sp}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!editingExercise.name.trim()) return;
+                        persistExercises((prev) =>
+                          prev.map((ex) =>
+                            ex.id === editingExercise.id
+                              ? {
+                                  ...ex,
+                                  name: editingExercise.name.trim(),
+                                  notes: editingExercise.notes.trim() || undefined,
+                                  split: editingExercise.split,
+                                }
+                              : ex
+                          )
+                        );
+                        setEditingExercise(null);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/30"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingExercise(null)}
+                      className="px-2 py-1.5 text-zinc-400 hover:text-white text-xs"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <h4 className="text-base font-semibold text-white group-hover:text-amber-300 transition">
+                        {exercise.name}
+                      </h4>
+                      {exercise.notes && (
+                        <p className="text-xs italic text-zinc-400 mt-0.5">{exercise.notes}</p>
+                      )}
+                    </div>
 
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs font-mono text-zinc-400 tabular-nums">
-                    {exercise.sets.filter((s) => s.done).length}/{exercise.sets.length} sets completed
-                  </span>
-                  <button
-                    onClick={() => handleAddSet(exercise.id)}
-                    className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-mono text-zinc-300 transition"
-                    title="Add another set"
-                  >
-                    + Set
-                  </button>
-                  <button
-                    onClick={() => handleDeleteExercise(exercise.id)}
-                    className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-rose-400 transition"
-                    title="Delete exercise"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className="text-xs font-mono text-zinc-400 tabular-nums hidden sm:inline">
+                        {exercise.sets.filter((s) => s.done).length}/{exercise.sets.length} sets completed
+                      </span>
+                      <button
+                        onClick={() => handleAddSet(exercise.id)}
+                        className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-mono text-zinc-300 transition"
+                        title="Add another set"
+                      >
+                        + Set
+                      </button>
+                      <button
+                        onClick={() =>
+                          setEditingExercise({
+                            id: exercise.id,
+                            name: exercise.name,
+                            notes: exercise.notes || '',
+                            split: exercise.split,
+                          })
+                        }
+                        className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-white transition"
+                        title="Edit exercise"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteExercise(exercise.id)}
+                        className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-rose-400 transition"
+                        title="Delete exercise"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Sets Table */}

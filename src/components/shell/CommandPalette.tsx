@@ -55,7 +55,9 @@ const QUICK_NAV = [
   { label: 'Ideas & Notes', href: '/app/ideas', icon: Lightbulb },
   { label: 'Movies & Watchlist', href: '/app/movies', icon: Film },
   { label: 'Activity Matrix', href: '/app/matrix', icon: Activity },
-  { label: 'Settings & Parameters', href: '/app/settings', icon: Settings },
+  { label: 'Weekly Review & Reports', href: '/app/review', icon: Activity },
+  { label: 'Pricing & Plans', href: '/pricing', icon: Award },
+  { label: 'Settings', href: '/app/settings', icon: Settings },
 ];
 
 const CREATE_ACTIONS = [

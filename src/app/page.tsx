@@ -163,6 +163,9 @@ export default function LandingPage() {
         <nav className="absolute top-0 inset-x-0 z-20 px-4 sm:px-10 h-16 sm:h-20 flex items-center justify-between pointer-events-none">
           <span />
           <div className="flex items-center gap-2 pointer-events-auto">
+            <Link href="/pricing" className="px-3 sm:px-4 py-2 font-mono text-xs tracking-widest uppercase text-zinc-300 hover:text-white transition">
+              Pricing
+            </Link>
             <Link href="/login" className="px-3.5 sm:px-4 py-2 font-mono text-xs tracking-widest uppercase text-zinc-300 hover:text-white transition">
               Log in
             </Link>
@@ -299,6 +302,43 @@ export default function LandingPage() {
               <div className="mt-4 sm:mt-5 font-semibold text-white text-sm sm:text-base">{f.title}</div>
               <div className="mt-1.5 text-xs sm:text-sm text-zinc-500 leading-relaxed">{f.body}</div>
             </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ------------------------------------------------ Pricing */}
+      <section id="pricing" className="relative max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+        <Label>05 / Plans</Label>
+        <div className="mt-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <h2 className="font-display-modern font-extrabold text-3xl sm:text-5xl leading-[0.95] tracking-tight">
+            Start free.<br />
+            <span className="text-zinc-600">Scale when ready.</span>
+          </h2>
+          <Link href="/pricing" className="text-xs font-mono uppercase tracking-widest text-zinc-300 hover:text-white flex items-center gap-1.5">
+            Compare all features <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+        <div className="mt-8 grid sm:grid-cols-3 gap-4">
+          {[
+            { name: 'Free', price: '$0', desc: 'Core trackers, 3 subject boards, 3 custom pages, JSON backups.' },
+            { name: 'Student', price: '$4/mo', desc: 'Unlimited study boards, auto exam scheduler, PDF/CSV reports & all themes.' },
+            { name: 'Pro', price: '$8/mo', desc: 'Unlimited everything, full theme studio, priority sync & upcoming AI imports.', highlight: true },
+          ].map((tier) => (
+            <Link
+              key={tier.name}
+              href="/pricing"
+              className={`rounded-[22px] p-6 border transition hover:-translate-y-0.5 ${
+                tier.highlight
+                  ? 'bg-white/[0.06] border-white/25'
+                  : 'bg-white/[0.02] border-white/[0.08] hover:border-white/20'
+              }`}
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-base font-semibold text-white">{tier.name}</span>
+                <span className="font-mono text-sm text-white font-bold">{tier.price}</span>
+              </div>
+              <p className="mt-2 text-xs sm:text-sm text-zinc-400 leading-relaxed">{tier.desc}</p>
+            </Link>
           ))}
         </div>
       </section>

@@ -10,6 +10,8 @@ import {
   ChevronDown,
   ChevronRight,
   Sparkles,
+  Pencil,
+  X,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
@@ -68,6 +70,8 @@ export default function GroceriesPage() {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   // Quick inline add inputs per category
   const [inlineInputs, setInlineInputs] = useState<Record<string, string>>({});
+  // Inline editing state
+  const [editing, setEditing] = useState<{ id: string; name: string; category: string; estimatedPrice: string } | null>(null);
 
   const toggleCollapse = (catId: string) => {
     setCollapsed((prev) => ({ ...prev, [catId]: !prev[catId] }));
@@ -75,6 +79,16 @@ export default function GroceriesPage() {
 
   const handleToggleItem = async (id: string, currentCompleted: boolean) => {
     await updateItem(id, { completed: !currentCompleted });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editing || !editing.name.trim()) return;
+    await updateItem(editing.id, {
+      name: editing.name.trim(),
+      category: editing.category,
+      estimatedPrice: Math.max(0, Number(editing.estimatedPrice) || 0),
+    });
+    setEditing(null);
   };
 
   const handleInlineAdd = async (catName: string) => {
@@ -177,38 +191,105 @@ export default function GroceriesPage() {
                       Empty. Add an item below.
                     </div>
                   ) : (
-                    secItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-black/25 transition group"
-                      >
-                        <label className="flex items-center gap-3 cursor-pointer flex-1 select-none">
-                          <input
-                            type="checkbox"
-                            checked={item.completed}
-                            onChange={() => handleToggleItem(item.id, item.completed)}
-                            className="w-4 h-4 rounded border-white/30 bg-black/40 text-blue-500 focus:ring-0 cursor-pointer"
-                          />
-                          <span
-                            className={`text-sm transition ${
-                              item.completed
-                                ? 'line-through text-white/40 font-normal'
-                                : 'text-white font-medium'
-                            }`}
-                          >
-                            {item.name}
-                          </span>
-                        </label>
+                    secItems.map((item) => {
+                      const isEditing = editing?.id === item.id;
+                      if (isEditing && editing) {
+                        return (
+                          <div key={item.id} className="flex flex-wrap items-center gap-2 p-2 rounded-xl bg-black/40 border border-white/15">
+                            <input
+                              autoFocus
+                              value={editing.name}
+                              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleSaveEdit();
+                                if (e.key === 'Escape') setEditing(null);
+                              }}
+                              className="flex-1 min-w-[140px] bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                            />
+                            <select
+                              value={editing.category}
+                              onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+                              className="bg-zinc-900 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-zinc-200 focus:outline-none"
+                            >
+                              {CATEGORY_SECTIONS.map((c) => (
+                                <option key={c.id} value={c.name} className="bg-zinc-900 text-white">{c.name}</option>
+                              ))}
+                            </select>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.5"
+                              value={editing.estimatedPrice}
+                              onChange={(e) => setEditing({ ...editing, estimatedPrice: e.target.value })}
+                              placeholder={currency.symbol}
+                              className="w-20 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none"
+                            />
+                            <button type="button" onClick={handleSaveEdit} className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30" title="Save">
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button type="button" onClick={() => setEditing(null)} className="p-1.5 rounded-lg text-zinc-400 hover:text-white" title="Cancel">
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      }
 
-                        <button
-                          onClick={() => deleteItem(item.id)}
-                          className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1 text-white/40 hover:text-rose-400 rounded transition"
-                          title="Delete item"
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-black/25 transition group gap-2"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))
+                          <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0 select-none">
+                            <input
+                              type="checkbox"
+                              checked={item.completed}
+                              onChange={() => handleToggleItem(item.id, item.completed)}
+                              className="w-4 h-4 rounded border-white/30 bg-black/40 text-blue-500 focus:ring-0 cursor-pointer"
+                            />
+                            <span
+                              className={`text-sm truncate transition ${
+                                item.completed
+                                  ? 'line-through text-white/40 font-normal'
+                                  : 'text-white font-medium'
+                              }`}
+                            >
+                              {item.name}
+                            </span>
+                            {item.estimatedPrice > 0 && (
+                              <span className="text-[11px] font-mono text-zinc-400 tabular-nums shrink-0">
+                                {formatCurrency(item.estimatedPrice)}
+                              </span>
+                            )}
+                          </label>
+
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditing({
+                                  id: item.id,
+                                  name: item.name,
+                                  category: item.category,
+                                  estimatedPrice: String(item.estimatedPrice || ''),
+                                })
+                              }
+                              className="p-1 text-white/40 hover:text-white rounded transition"
+                              title="Edit item"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteItem(item.id)}
+                              className="p-1 text-white/40 hover:text-rose-400 rounded transition"
+                              title="Delete item"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
                   )}
 
                   {/* Inline Add Item Input */}

@@ -11,6 +11,7 @@ import {
   Play,
   Check,
   Search,
+  Pencil,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
@@ -56,8 +57,9 @@ export default function MoviesPage() {
   const [selectedPlatform, setSelectedPlatform] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  // Quick Add Modal state
+  // Quick Add / Edit Modal state
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState<string>('');
   const [newType, setNewType] = useState<'TV Show' | 'Movie'>('TV Show');
   const [newGenre, setNewGenre] = useState<string>('');
@@ -65,13 +67,35 @@ export default function MoviesPage() {
   const [newStatus, setNewStatus] = useState<'watching' | 'to_watch' | 'watched'>('watching');
   const [newPosterUrl, setNewPosterUrl] = useState<string>('');
 
+  const openAddModal = (type: 'TV Show' | 'Movie' = 'TV Show') => {
+    setEditingId(null);
+    setNewTitle('');
+    setNewType(type);
+    setNewGenre('');
+    setNewPlatform('Netflix');
+    setNewStatus('watching');
+    setNewPosterUrl('');
+    setShowAddModal(true);
+  };
+
+  const openEditModal = (item: MovieItem) => {
+    setEditingId(item.id);
+    setNewTitle(item.title);
+    setNewType(item.type === 'Movie' ? 'Movie' : 'TV Show');
+    setNewGenre((item.genres || []).join(', '));
+    setNewPlatform(item.platform || 'Netflix');
+    setNewStatus(item.status || 'to_watch');
+    setNewPosterUrl(item.posterUrl || '');
+    setShowAddModal(true);
+  };
+
   React.useEffect(() => {
     const onQuick = (e: Event) => {
-      if ((e as CustomEvent).detail?.module === 'movie') setShowAddModal(true);
+      if ((e as CustomEvent).detail?.module === 'movie') openAddModal();
     };
     window.addEventListener('cadence:quick-create', onQuick);
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('quick') === '1') {
-      setShowAddModal(true);
+      openAddModal();
     }
     return () => window.removeEventListener('cadence:quick-create', onQuick);
   }, []);
@@ -89,15 +113,22 @@ export default function MoviesPage() {
     e.preventDefault();
     if (!newTitle.trim()) return;
 
-    await addItem({
+    const payload = {
       title: newTitle.trim(),
       type: newType,
       genres: newGenre.split(',').map((s) => s.trim()).filter(Boolean),
       platform: newPlatform,
       status: newStatus,
       posterUrl: newPosterUrl.trim() || undefined,
-    });
+    };
 
+    if (editingId) {
+      await updateItem(editingId, payload);
+    } else {
+      await addItem(payload);
+    }
+
+    setEditingId(null);
     setNewTitle('');
     setNewGenre('');
     setNewPosterUrl('');
@@ -122,7 +153,7 @@ export default function MoviesPage() {
         coverGradient="from-[#4a1515] via-[#2d1212] to-[#121217]"
       >
         <button
-          onClick={() => setShowAddModal(true)}
+          onClick={() => openAddModal('TV Show')}
           className="px-4 py-2 rounded-xl bg-white text-black font-semibold text-xs font-mono flex items-center gap-1.5 shadow-lg hover:bg-zinc-200 transition"
         >
           <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -136,10 +167,7 @@ export default function MoviesPage() {
         <div className="lg:col-span-3 space-y-4">
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2.5">
             <button
-              onClick={() => {
-                setNewType('TV Show');
-                setShowAddModal(true);
-              }}
+              onClick={() => openAddModal('TV Show')}
               className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-mono text-zinc-200 flex items-center gap-2 transition"
             >
               <Tv className="w-4 h-4 text-amber-400" />
@@ -147,10 +175,7 @@ export default function MoviesPage() {
             </button>
 
             <button
-              onClick={() => {
-                setNewType('Movie');
-                setShowAddModal(true);
-              }}
+              onClick={() => openAddModal('Movie')}
               className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-mono text-zinc-200 flex items-center gap-2 transition"
             >
               <Film className="w-4 h-4 text-emerald-400" />
@@ -336,12 +361,24 @@ export default function MoviesPage() {
                         <option value="watched">Watched</option>
                       </select>
 
-                      <button
-                        onClick={() => deleteItem(item.id)}
-                        className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1 text-zinc-500 hover:text-white transition"
+                          title="Edit title"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteItem(item.id)}
+                          className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
+                          title="Delete title"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -351,7 +388,7 @@ export default function MoviesPage() {
         </div>
       </div>
 
-      {/* Add Title Modal */}
+      {/* Add / Edit Title Modal */}
       {showAddModal && (
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
@@ -363,7 +400,7 @@ export default function MoviesPage() {
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <h3 className="text-base font-display-modern font-bold text-white">
-                Add Movie or TV Show
+                {editingId ? 'Edit Movie or TV Show' : 'Add Movie or TV Show'}
               </h3>
               <button
                 onClick={() => setShowAddModal(false)}

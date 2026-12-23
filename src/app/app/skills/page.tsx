@@ -12,6 +12,8 @@ import {
   ExternalLink,
   Calendar,
   Check,
+  Pencil,
+  X,
 } from 'lucide-react';
 import { useCadenceModule } from '@/lib/useCadenceModule';
 import { PageCover } from '@/components/notion/PageCover';
@@ -54,6 +56,7 @@ export default function SkillsCertificationsPage() {
 
   const [viewMode, setViewMode] = useState<'gallery' | 'table'>('gallery');
   const [filterType, setFilterType] = useState<string>('All');
+  const [editingSkill, setEditingSkill] = useState<SkillItem | null>(null);
 
   // Input states
   const [newName, setNewName] = useState<string>('');
@@ -90,6 +93,23 @@ export default function SkillsCertificationsPage() {
     setNewName('');
     setNewProvider('');
     setNewTargetDate('');
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSkill || !editingSkill.name.trim()) return;
+    const pct = Math.min(100, Math.max(0, Number(editingSkill.progressPct) || 0));
+    const status: SkillItem['status'] = pct === 100 ? 'Completed' : pct === 0 ? 'Not started' : 'In progress';
+    await updateItem(editingSkill.id, {
+      name: editingSkill.name.trim(),
+      type: editingSkill.type,
+      provider: editingSkill.provider.trim() || 'Self-Paced',
+      targetDate: editingSkill.targetDate.trim() || 'Flexible',
+      credentialUrl: editingSkill.credentialUrl?.trim() || '',
+      progressPct: pct,
+      status,
+    });
+    setEditingSkill(null);
   };
 
   const handleStepProgress = async (id: string, delta: number) => {
@@ -224,12 +244,24 @@ export default function SkillsCertificationsPage() {
                     <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono border bg-blue-500/10 text-blue-300 border-blue-500/20">
                       <span>{skill.type}</span>
                     </div>
-                    <button
-                      onClick={() => deleteItem(skill.id)}
-                      className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-rose-400 transition"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition">
+                      <button
+                        type="button"
+                        onClick={() => setEditingSkill({ ...skill })}
+                        className="text-zinc-500 hover:text-white transition"
+                        title="Edit skill"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteItem(skill.id)}
+                        className="text-zinc-500 hover:text-rose-400 transition"
+                        title="Delete skill"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   <h3 className="text-base font-semibold text-white mt-3 group-hover:text-blue-300 transition line-clamp-2">
@@ -331,17 +363,119 @@ export default function SkillsCertificationsPage() {
                     </div>
                   </div>
                   <div className="col-span-1 text-right">
-                    <button
-                      onClick={() => deleteItem(skill.id)}
-                      className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 text-zinc-500 hover:text-rose-400 transition"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition">
+                      <button
+                        type="button"
+                        onClick={() => setEditingSkill({ ...skill })}
+                        className="text-zinc-500 hover:text-white transition"
+                        title="Edit skill"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteItem(skill.id)}
+                        className="text-zinc-500 hover:text-rose-400 transition"
+                        title="Delete skill"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))
             )}
           </div>
+        </div>
+      )}
+
+      {editingSkill && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setEditingSkill(null)}
+        >
+          <form
+            onSubmit={handleSaveEdit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-[#14141a] border border-white/15 p-5 space-y-3 shadow-2xl text-xs"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-white/10">
+              <h3 className="text-sm font-semibold text-white">Edit Skill / Certification</h3>
+              <button type="button" onClick={() => setEditingSkill(null)} className="text-zinc-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-zinc-400">Name</span>
+              <input
+                autoFocus
+                required
+                value={editingSkill.name}
+                onChange={(e) => setEditingSkill({ ...editingSkill, name: e.target.value })}
+                className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="text-zinc-400">Type</span>
+                <select
+                  value={editingSkill.type}
+                  onChange={(e) => setEditingSkill({ ...editingSkill, type: e.target.value })}
+                  className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                >
+                  <option value="Certification">Certification</option>
+                  <option value="Tech Skill">Tech Skill</option>
+                  <option value="Course">Course</option>
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-zinc-400">Progress (%)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={editingSkill.progressPct}
+                  onChange={(e) => setEditingSkill({ ...editingSkill, progressPct: Number(e.target.value) })}
+                  className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="text-zinc-400">Provider</span>
+                <input
+                  value={editingSkill.provider}
+                  onChange={(e) => setEditingSkill({ ...editingSkill, provider: e.target.value })}
+                  className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-zinc-400">Target date</span>
+                <input
+                  value={editingSkill.targetDate}
+                  onChange={(e) => setEditingSkill({ ...editingSkill, targetDate: e.target.value })}
+                  className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+                />
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-zinc-400">Credential / Resource URL</span>
+              <input
+                value={editingSkill.credentialUrl || ''}
+                onChange={(e) => setEditingSkill({ ...editingSkill, credentialUrl: e.target.value })}
+                placeholder="https://..."
+                className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none"
+              />
+            </label>
+            <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
+              <button type="button" onClick={() => setEditingSkill(null)} className="px-3 py-1.5 text-zinc-400 hover:text-white">
+                Cancel
+              </button>
+              <button type="submit" className="px-4 py-1.5 rounded-xl bg-white text-black font-semibold hover:bg-zinc-200">
+                Save changes
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
