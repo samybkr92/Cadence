@@ -23,6 +23,7 @@ import {
   Activity,
   FileText,
   ArrowRight,
+  Settings,
   X,
 } from 'lucide-react';
 import { getPages, type CustomPage } from '@/lib/customPages';
@@ -54,6 +55,7 @@ const QUICK_NAV = [
   { label: 'Ideas & Notes', href: '/app/ideas', icon: Lightbulb },
   { label: 'Movies & Watchlist', href: '/app/movies', icon: Film },
   { label: 'Activity Matrix', href: '/app/matrix', icon: Activity },
+  { label: 'Settings & Parameters', href: '/app/settings', icon: Settings },
 ];
 
 const CREATE_ACTIONS = [

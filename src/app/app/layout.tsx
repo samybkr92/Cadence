@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { startSync } from '@/lib/sync';
+import { startSync, getCachedUser } from '@/lib/sync';
 import { useAppearance } from '@/lib/appearance';
 import { AppSidebar } from '@/components/shell/AppSidebar';
 import { CommandPalette } from '@/components/shell/CommandPalette';
@@ -44,6 +44,10 @@ export default function WorkspaceLayout({
   useAppearance();
 
   useEffect(() => {
+    // Open workspace immediately from cached account while cloud sync runs in the background
+    const cached = getCachedUser();
+    if (cached) setUser(cached);
+
     startSync().then(async (u) => {
       if (u) return setUser({ ...u, name: u.name || '' });
       // Session missing or expired: clear the cookie and go to sign in

@@ -206,7 +206,7 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
   return (
     <>
     <div onClick={onClose} aria-hidden className={`lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} />
-    <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-[288px] max-w-[85vw] h-full bg-[#050506] border-r border-white/[0.05] flex flex-col shrink-0 select-none transition-transform duration-300 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+    <aside className={`cad-sidebar fixed lg:static inset-y-0 left-0 z-50 w-[288px] max-w-[85vw] h-full border-r border-white/[0.05] flex flex-col shrink-0 select-none transition-transform duration-300 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
       {/* Brand */}
       <div className="h-[72px] px-5 flex items-center justify-between">
         <Link href="/app" className="flex items-center gap-3 group">
@@ -231,7 +231,7 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
           if (!items.length) return null;
           return (
             <div key={group.title}>
-              <div className="px-3 text-xs font-medium text-zinc-500 mb-1.5">{group.title}</div>
+              <div className="cad-nav-group-title px-3 text-xs font-medium text-zinc-500 mb-1.5">{group.title}</div>
               <div className="space-y-0.5">
                 {items.map((item) => {
                   const isHidden = hidden.includes(item.href);
@@ -318,8 +318,11 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
               </button>
             )}
             <button onClick={() => { setShowAppearance(true); setMenuOpen(false); }} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
-              <Paintbrush className="w-4 h-4 text-zinc-500" /> Appearance
+              <Paintbrush className="w-4 h-4 text-zinc-500" /> Settings &amp; Appearance
             </button>
+            <Link href="/app/settings" onClick={() => setMenuOpen(false)} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
+              <Settings className="w-4 h-4 text-zinc-500" /> Open full settings
+            </Link>
             <button onClick={() => { setCustomizing((v) => !v); setMenuOpen(false); }} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
               <SlidersHorizontal className="w-4 h-4 text-zinc-500" /> {customizing ? 'Done customizing sidebar' : 'Customize sidebar'}
             </button>

@@ -304,7 +304,7 @@ export default function HabitsPage() {
                     <span className="text-[11px] text-zinc-400">{MONTH_NAMES[currentMonth]}</span>
                     <span className="text-[11px] text-zinc-500 tabular-nums">{count}/{daysInMonth} days</span>
                   </div>
-                  <div className="grid grid-cols-7 gap-1.5">
+                  <div className="cad-cell-grid grid grid-cols-7 gap-1.5">
                     {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => (
                       <span key={`w${i}`} className="text-center text-[10px] font-medium text-zinc-500">{w}</span>
                     ))}

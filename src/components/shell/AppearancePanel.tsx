@@ -1,53 +1,233 @@
 'use client';
 
-import React from 'react';
-import { X, RotateCcw } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import {
+  X,
+  RotateCcw,
+  Sparkles,
+  Palette,
+  LayoutPanelLeft,
+  Type,
+  Wand2,
+  SlidersHorizontal,
+  Database,
+  Search,
+  Check,
+  Copy,
+  Download,
+  Upload,
+  RefreshCw,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import {
   ACCENTS,
   BACKGROUNDS,
   SHAPES,
+  TEXT_SCALES,
+  THEME_PRESETS,
   useAppearance,
+  type Appearance,
   type Background,
+  type BorderStyle,
   type CardStyle,
-  type Shape,
-  type TextSize,
-  type FontChoice,
-  type Pattern,
-  type IconStyle,
+  type CellGap,
   type CellShape,
+  type ContentWidth,
+  type DateFormat,
+  type Density,
+  type FontChoice,
+  type GlowLevel,
+  type HeadingFontChoice,
+  type IconStyle,
+  type LineHeight,
+  type MotionLevel,
+  type Pattern,
+  type ScrollbarStyle,
+  type Shape,
+  type SidebarStyle,
+  type SidebarWidth,
+  type TextSize,
+  type TimeFormat,
+  type WeekStart,
 } from '@/lib/appearance';
+import { useCurrency, CURRENCIES } from '@/context/CurrencyContext';
+import { useUser } from '@/context/UserContext';
+import { forceSync, getLastSyncedAt, restoreSnapshot } from '@/lib/sync';
+import { getHiddenModules, setHiddenModules } from '@/lib/customPages';
+
+type TabId = 'themes' | 'colors' | 'layout' | 'typography' | 'effects' | 'preferences' | 'data';
+
+const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'themes', label: 'Themes', icon: Sparkles },
+  { id: 'colors', label: 'Colors & Cards', icon: Palette },
+  { id: 'layout', label: 'Layout & Sidebar', icon: LayoutPanelLeft },
+  { id: 'typography', label: 'Typography', icon: Type },
+  { id: 'effects', label: 'Effects & Motion', icon: Wand2 },
+  { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
+  { id: 'data', label: 'Account & Data', icon: Database },
+];
+
+const TAB_KEYWORDS: Record<TabId, string[]> = {
+  themes: ['theme', 'preset', 'palette', 'json', 'import', 'export', 'share', 'look', 'dark', 'oled', 'nord', 'dracula', 'rose'],
+  colors: ['color', 'colour', 'accent', 'secondary', 'background', 'bg', 'card', 'surface', 'tint', 'opacity', 'border', 'glow', 'radius', 'shape', 'round', 'sharp', 'pill'],
+  layout: ['layout', 'sidebar', 'width', 'compact', 'nav', 'navigation', 'group', 'icon', 'density', 'content', 'module', 'hide', 'show', 'floating', 'habit', 'cell', 'gap'],
+  typography: ['font', 'typography', 'heading', 'text', 'size', 'scale', 'line', 'height', 'spacing', 'uppercase', 'label', 'tabular', 'numbers', 'mono', 'inter', 'grotesk', 'jakarta'],
+  effects: ['effect', 'pattern', 'dots', 'grid', 'lines', 'aurora', 'vignette', 'motion', 'animation', 'reduced', 'hover', 'lift', 'scrollbar', 'cell', 'shape', 'gap'],
+  preferences: ['preference', 'currency', 'money', 'time', 'format', '12h', '24h', 'clock', 'seconds', 'week', 'start', 'date', 'focus', 'timer', 'pomodoro', 'break', 'sound', 'chime', 'delete', 'confirm', 'default', 'route'],
+  data: ['account', 'data', 'sync', 'backup', 'restore', 'export', 'import', 'json', 'reset', 'profile', 'name', 'cloud'],
+};
+
+const ALL_MODULES = [
+  { href: '/app/todos', label: 'Tasks' },
+  { href: '/app/habits', label: 'Habits' },
+  { href: '/app/goals', label: 'Goals' },
+  { href: '/app/study', label: 'Study' },
+  { href: '/app/skills', label: 'Skills' },
+  { href: '/app/books', label: 'Reading' },
+  { href: '/app/gym', label: 'Workouts' },
+  { href: '/app/meals', label: 'Meals' },
+  { href: '/app/groceries', label: 'Groceries' },
+  { href: '/app/budget', label: 'Budget' },
+  { href: '/app/wishlist', label: 'Wishlist' },
+  { href: '/app/ideas', label: 'Ideas' },
+  { href: '/app/movies', label: 'Watchlist' },
+];
+
+function Section({ title, desc, children }: { title: string; desc?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl bg-white/[0.025] border border-white/[0.07] p-4 space-y-3">
+      <div>
+        <h3 className="text-sm font-semibold text-white">{title}</h3>
+        {desc && <p className="text-xs text-zinc-500 mt-0.5">{desc}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 function Segmented<T extends string>({
   value,
   options,
   onChange,
+  cols,
 }: {
   value: T;
   options: { id: T; label: string; preview?: React.ReactNode }[];
   onChange: (v: T) => void;
+  cols?: number;
 }) {
   return (
-    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div
+      className="grid gap-1.5"
+      style={{ gridTemplateColumns: `repeat(${cols || Math.min(options.length, 5)}, minmax(0, 1fr))` }}
+    >
       {options.map((o) => (
         <button
+          type="button"
           key={o.id}
           onClick={() => onChange(o.id)}
-          className={`flex flex-col items-center gap-2 p-3 rounded-2xl border text-xs transition ${
-            value === o.id ? 'border-white/40 bg-white/[0.08] text-white' : 'border-white/[0.06] text-zinc-400 hover:text-white hover:bg-white/[0.04]'
+          className={`flex flex-col items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl border text-xs font-medium transition ${
+            value === o.id
+              ? 'border-white/40 bg-white/[0.1] text-white'
+              : 'border-white/[0.06] bg-black/20 text-zinc-400 hover:text-white hover:bg-white/[0.05]'
           }`}
         >
           {o.preview}
-          {o.label}
+          <span className="truncate max-w-full">{o.label}</span>
         </button>
       ))}
     </div>
   );
 }
 
-export function AppearancePanel({ onClose }: { onClose: () => void }) {
-  const { appearance: a, update, reset } = useAppearance();
+function ToggleRow({
+  label,
+  desc,
+  checked,
+  onChange,
+}: {
+  label: string;
+  desc?: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(!checked)}
+      className="w-full flex items-center justify-between gap-4 py-1.5 text-left group"
+    >
+      <div>
+        <div className="text-xs font-medium text-zinc-200 group-hover:text-white transition">{label}</div>
+        {desc && <div className="text-[11px] text-zinc-500">{desc}</div>}
+      </div>
+      <span
+        className={`w-10 h-6 rounded-full p-0.5 transition shrink-0 flex items-center ${
+          checked ? 'justify-end' : 'justify-start bg-white/10'
+        }`}
+        style={checked ? { background: 'var(--accent)' } : undefined}
+      >
+        <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+      </span>
+    </button>
+  );
+}
+
+function SliderRow({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  unit = '',
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  unit?: string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-zinc-300 font-medium">{label}</span>
+        <span className="text-zinc-400 tabular-nums">{value}{unit}</span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full cad-slider"
+      />
+    </div>
+  );
+}
+
+export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => void; fullPage?: boolean }) {
+  const { appearance: a, update, applyPreset, reset } = useAppearance();
+  const { currency, setCurrencyCode } = useCurrency();
+  const { user, setName } = useUser();
+
+  const [tab, setTab] = useState<TabId>('themes');
+  const [query, setQuery] = useState('');
+  const [nameDraft, setNameDraft] = useState(user.name || '');
+  const [nameSaved, setNameSaved] = useState(false);
+  const [hidden, setHidden] = useState<string[]>(() => (typeof window !== 'undefined' ? getHiddenModules() : []));
+  const [syncing, setSyncing] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+  const [themeJson, setThemeJson] = useState('');
+  const [showThemeImport, setShowThemeImport] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
+    if (!onClose) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -55,153 +235,908 @@ export function AppearancePanel({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]" onClick={onClose}>
-      <aside
-        className="w-full max-w-sm h-full overflow-y-auto bg-[#0b0b0e] border-l border-white/[0.06] p-6 space-y-7"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
+  const flash = (msg: string) => {
+    setStatusMsg(msg);
+    setTimeout(() => setStatusMsg(''), 2500);
+  };
+
+  const toggleModule = (href: string) => {
+    const next = hidden.includes(href) ? hidden.filter((h) => h !== href) : [...hidden, href];
+    setHidden(next);
+    setHiddenModules(next);
+  };
+
+  const handleCopyTheme = async () => {
+    const payload = JSON.stringify(a, null, 2);
+    try {
+      await navigator.clipboard.writeText(payload);
+      flash('Theme JSON copied');
+    } catch {
+      setThemeJson(payload);
+      setShowThemeImport(true);
+    }
+  };
+
+  const handleImportTheme = () => {
+    try {
+      const parsed = JSON.parse(themeJson) as Partial<Appearance>;
+      if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+      update(parsed);
+      setThemeJson('');
+      setShowThemeImport(false);
+      flash('Theme applied');
+    } catch {
+      flash('Invalid theme JSON');
+    }
+  };
+
+  const handleExportBackup = async () => {
+    try {
+      const res = await fetch('/api/export');
+      const data = await res.json();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cadence_backup_${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      flash('Backup downloaded');
+    } catch {
+      flash('Backup export failed');
+    }
+  };
+
+  const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const snapshot = parsed?.workspace || parsed?.snapshot || (typeof parsed === 'object' ? parsed : null);
+      if (!snapshot || typeof snapshot !== 'object') throw new Error('Invalid backup');
+      await restoreSnapshot(snapshot);
+      flash('Backup restored — reloading...');
+      setTimeout(() => window.location.reload(), 600);
+    } catch {
+      flash('Could not read backup file');
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const handleForceSync = async () => {
+    setSyncing(true);
+    await forceSync();
+    setSyncing(false);
+    flash('Workspace synced');
+  };
+
+  const q = query.trim().toLowerCase();
+  const visibleTabs = q
+    ? TABS.filter(
+        (t) =>
+          t.label.toLowerCase().includes(q) ||
+          TAB_KEYWORDS[t.id].some((kw) => kw.includes(q))
+      )
+    : TABS;
+
+  const activeVisibleTab =
+    visibleTabs.length > 0 && !visibleTabs.some((t) => t.id === tab)
+      ? visibleTabs[0].id
+      : tab;
+
+  const lastSynced = typeof window !== 'undefined' ? getLastSyncedAt() : null;
+
+  const content = (
+    <div
+      className={
+        fullPage
+          ? 'w-full rounded-[28px] bg-[#0a0a0e] border border-white/[0.08] overflow-hidden flex flex-col lg:flex-row min-h-[72vh]'
+          : 'w-full max-w-5xl h-[88vh] max-h-[840px] rounded-[28px] bg-[#0b0b0f] border border-white/[0.1] overflow-hidden flex flex-col shadow-2xl'
+      }
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* Top header */}
+      {!fullPage && (
+        <div className="shrink-0 px-6 py-4 border-b border-white/[0.07] flex items-center justify-between gap-4 bg-black/40">
           <div>
-            <div className="text-lg font-semibold text-white">Appearance</div>
-            <div className="text-sm text-zinc-500">Make the workspace yours.</div>
+            <h2 className="text-lg font-semibold text-white">Settings & Parameters</h2>
+            <p className="text-xs text-zinc-500">Every change applies live and syncs to your account.</p>
           </div>
-          <button onClick={onClose} aria-label="Close" className="p-2 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.06]">
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {statusMsg && (
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[11px] text-emerald-300">
+                {statusMsg}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={reset}
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs text-zinc-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] transition"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Reset
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close settings"
+              className="p-2 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
+      )}
 
-        <section>
-          <div className="text-xs font-medium text-zinc-400 mb-2.5">Accent colour</div>
-          <div className="flex flex-wrap gap-2.5">
-            {ACCENTS.map((c) => (
-              <button
-                key={c}
-                onClick={() => update({ accent: c })}
-                aria-label={`Accent ${c}`}
-                className={`w-8 h-8 rounded-full transition ${a.accent === c ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0b0b0e]' : 'hover:scale-110'}`}
-                style={{ background: c }}
-              />
-            ))}
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+        {/* Left Navigation Rail */}
+        <nav className="lg:w-60 shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.06] bg-black/25 p-3 flex flex-col gap-2">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+            <input
+              value={query}
+              onChange={(e) => {
+                const nextQ = e.target.value;
+                setQuery(nextQ);
+                const lower = nextQ.trim().toLowerCase();
+                if (lower) {
+                  const first = TABS.find(
+                    (t) =>
+                      t.label.toLowerCase().includes(lower) ||
+                      TAB_KEYWORDS[t.id].some((kw) => kw.includes(lower))
+                  );
+                  if (first) setTab(first.id);
+                }
+              }}
+              placeholder="Jump to setting..."
+              className="w-full pl-8 pr-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.06] text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/25"
+            />
           </div>
-        </section>
 
-        <section>
-          <div className="text-xs font-medium text-zinc-400 mb-2.5">Card shape</div>
-          <Segmented<Shape>
-            value={a.shape}
-            onChange={(shape) => update({ shape })}
-            options={(Object.keys(SHAPES) as Shape[]).map((id) => ({
-              id,
-              label: SHAPES[id].label,
-              preview: <span className="w-10 h-7 border-2 border-current" style={{ borderRadius: SHAPES[id].inner }} />,
-            }))}
-          />
-        </section>
+          <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+            {visibleTabs.map((t) => {
+              const Icon = t.icon;
+              const active = activeVisibleTab === t.id;
+              return (
+                <button
+                  type="button"
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition text-left ${
+                    active
+                      ? 'bg-white/[0.1] text-white'
+                      : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-zinc-500'}`} />
+                  <span className="whitespace-nowrap">{t.label}</span>
+                </button>
+              );
+            })}
+            {visibleTabs.length === 0 && (
+              <div className="px-3 py-2 text-xs text-zinc-500">No matching settings.</div>
+            )}
+          </div>
 
-        <section>
-          <div className="text-xs font-medium text-zinc-400 mb-2.5">Card style</div>
-          <Segmented<CardStyle>
-            value={a.cardStyle}
-            onChange={(cardStyle) => update({ cardStyle })}
-            options={[
-              { id: 'tinted', label: 'Tinted', preview: <span className="w-10 h-7 rounded-lg" style={{ background: `linear-gradient(160deg, ${a.accent}55, ${a.accent}10)` }} /> },
-              { id: 'solid', label: 'Solid', preview: <span className="w-10 h-7 rounded-lg bg-[#17171c]" /> },
-              { id: 'outline', label: 'Outline', preview: <span className="w-10 h-7 rounded-lg border-2 border-white/25" /> },
-            ]}
-          />
-        </section>
+          {fullPage && statusMsg && (
+            <div className="mt-auto px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-xs text-emerald-300">
+              {statusMsg}
+            </div>
+          )}
+        </nav>
 
-        <section>
-          <div className="text-xs font-medium text-zinc-400 mb-2.5">Background</div>
-          <div className="grid grid-cols-5 gap-2">
-            {(Object.keys(BACKGROUNDS) as Background[]).map((id) => (
-              <button key={id} onClick={() => update({ background: id })} className="flex flex-col items-center gap-1.5 text-[11px] text-zinc-400">
+        {/* Main Panel Content */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4">
+          {/* Live Preview Banner on visual tabs */}
+          {(activeVisibleTab === 'themes' || activeVisibleTab === 'colors' || activeVisibleTab === 'typography' || activeVisibleTab === 'effects') && (
+            <div
+              className="cad-card p-4 flex flex-wrap items-center justify-between gap-4 border"
+              style={{
+                background: `linear-gradient(140deg, color-mix(in srgb, ${a.accent} ${Math.round(a.tintIntensity * 0.3)}%, transparent), color-mix(in srgb, ${a.secondaryAccent} ${Math.round(a.tintIntensity * 0.14)}%, transparent))`,
+                borderColor: `${a.accent}44`,
+              }}
+            >
+              <div className="flex items-center gap-3">
                 <span
-                  className={`w-full aspect-square rounded-xl border transition ${a.background === id ? 'border-white/60' : 'border-white/10'}`}
-                  style={{ background: BACKGROUNDS[id].value }}
-                />
-                {BACKGROUNDS[id].label}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section>
-          <div className="text-xs font-medium text-zinc-400 mb-2.5">Text size</div>
-          <Segmented<TextSize>
-            value={a.textSize}
-            onChange={(textSize) => update({ textSize })}
-            options={[
-              { id: 'sm', label: 'Small', preview: <span className="text-sm font-semibold">Aa</span> },
-              { id: 'md', label: 'Default', preview: <span className="text-base font-semibold">Aa</span> },
-              { id: 'lg', label: 'Large', preview: <span className="text-lg font-semibold">Aa</span> },
-            ]}
-          />
-        </section>
-
-        <section>
-          <div className="text-xs font-medium text-zinc-400 mb-2.5">Font</div>
-          <Segmented<FontChoice>
-            value={a.font}
-            onChange={(font) => update({ font })}
-            options={[
-              { id: 'inter', label: 'Clean', preview: <span className="text-lg font-semibold" style={{ fontFamily: 'var(--font-inter)' }}>Ag</span> },
-              { id: 'display', label: 'Display', preview: <span className="text-lg font-extrabold" style={{ fontFamily: 'var(--font-syne)' }}>Ag</span> },
-              { id: 'mono', label: 'Mono', preview: <span className="text-lg font-semibold" style={{ fontFamily: 'var(--font-mono)' }}>Ag</span> },
-            ]}
-          />
-        </section>
-
-        <section>
-          <div className="text-xs font-medium text-zinc-400 mb-2.5">Background pattern</div>
-          <Segmented<Pattern>
-            value={a.pattern}
-            onChange={(pattern) => update({ pattern })}
-            options={[
-              { id: 'none', label: 'None', preview: <span className="w-10 h-7 rounded-lg bg-black border border-white/10" /> },
-              { id: 'dots', label: 'Dots', preview: <span className="w-10 h-7 rounded-lg border border-white/10" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.35) 1px, transparent 1px)', backgroundSize: '6px 6px' }} /> },
-              { id: 'grid', label: 'Grid', preview: <span className="w-10 h-7 rounded-lg border border-white/10" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.2) 1px, transparent 1px)', backgroundSize: '7px 7px' }} /> },
-              { id: 'glow', label: 'Glow', preview: <span className="w-10 h-7 rounded-lg border border-white/10" style={{ background: `radial-gradient(circle at 30% 20%, ${a.accent}88, transparent 70%)` }} /> },
-            ]}
-          />
-        </section>
-
-        <section>
-          <div className="text-xs font-medium text-zinc-400 mb-2.5">Sidebar icons</div>
-          <Segmented<IconStyle>
-            value={a.iconStyle}
-            onChange={(iconStyle) => update({ iconStyle })}
-            options={[
-              { id: 'color', label: 'Colourful', preview: <span className="flex gap-1">{['#60a5fa', '#4ade80', '#fb7185'].map((c) => <span key={c} className="w-3 h-3 rounded" style={{ background: c }} />)}</span> },
-              { id: 'mono', label: 'Monochrome', preview: <span className="flex gap-1">{[0, 1, 2].map((k) => <span key={k} className="w-3 h-3 rounded bg-zinc-400" />)}</span> },
-            ]}
-          />
-        </section>
-
-        <section>
-          <div className="text-xs font-medium text-zinc-400 mb-2.5">Habit squares</div>
-          <Segmented<CellShape>
-            value={a.cellShape}
-            onChange={(cellShape) => update({ cellShape })}
-            options={(['square', 'rounded', 'circle'] as CellShape[]).map((id) => ({
-              id,
-              label: id[0].toUpperCase() + id.slice(1),
-              preview: (
-                <span className="grid grid-cols-3 gap-0.5">
-                  {[1, 0, 1, 1, 1, 0].map((on, k) => (
-                    <span key={k} className="w-2.5 h-2.5" style={{ background: on ? a.accent : 'rgba(255,255,255,.15)', borderRadius: id === 'circle' ? 99 : id === 'square' ? 1 : 3 }} />
-                  ))}
+                  className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold text-black shrink-0"
+                  style={{ background: a.accent }}
+                >
+                  Ca
                 </span>
-              ),
-            }))}
-          />
-        </section>
+                <div>
+                  <div className="text-sm font-semibold text-white">Live preview</div>
+                  <div className="text-xs text-zinc-400">
+                    {THEME_PRESETS.find((p) => p.id === a.presetId)?.name || 'Custom theme'} · {a.font} · {a.cardStyle} cards
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-medium text-black" style={{ background: a.accent }}>
+                  Primary
+                </span>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-medium text-white border" style={{ borderColor: `${a.secondaryAccent}66`, background: `${a.secondaryAccent}22` }}>
+                  Secondary
+                </span>
+              </div>
+            </div>
+          )}
 
-        <button onClick={reset} className="flex items-center gap-2 text-sm text-zinc-500 hover:text-white transition">
-          <RotateCcw className="w-4 h-4" /> Reset to default
-        </button>
-      </aside>
+          {/* TAB 1: THEMES */}
+          {activeVisibleTab === 'themes' && (
+            <>
+              <Section title="One-click themes" desc="Instantly switch colors, card surfaces, radius, typography, and background mood.">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {THEME_PRESETS.map((preset) => {
+                    const active = a.presetId === preset.id;
+                    return (
+                      <button
+                        type="button"
+                        key={preset.id}
+                        onClick={() => {
+                          applyPreset(preset);
+                          flash(`Applied ${preset.name}`);
+                        }}
+                        className={`p-3 rounded-2xl border text-left transition ${
+                          active
+                            ? 'border-white/50 bg-white/[0.08]'
+                            : 'border-white/[0.07] bg-black/25 hover:border-white/20 hover:bg-white/[0.04]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <div className="flex items-center gap-1">
+                            {preset.swatches.map((hex, i) => (
+                              <span
+                                key={i}
+                                className="w-4 h-4 rounded-full border border-white/15"
+                                style={{ background: hex }}
+                              />
+                            ))}
+                          </div>
+                          {active && <Check className="w-3.5 h-3.5 text-emerald-400" />}
+                        </div>
+                        <div className="text-xs font-semibold text-white">{preset.name}</div>
+                        <div className="text-[11px] text-zinc-500 mt-0.5">{preset.subtitle}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Section>
+
+              <Section title="Shareable theme JSON" desc="Copy your exact visual setup or paste someone else's theme.">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyTheme}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-medium text-white transition"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Copy current theme
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowThemeImport((v) => !v)}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-zinc-300 transition"
+                  >
+                    <Upload className="w-3.5 h-3.5" /> Import theme JSON
+                  </button>
+                </div>
+                {showThemeImport && (
+                  <div className="space-y-2 pt-1">
+                    <textarea
+                      rows={4}
+                      value={themeJson}
+                      onChange={(e) => setThemeJson(e.target.value)}
+                      placeholder='{"accent":"#60a5fa","background":"midnight",...}'
+                      className="w-full bg-black/50 border border-white/15 rounded-xl p-3 text-xs font-mono text-zinc-200 focus:outline-none focus:border-white/30"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleImportTheme}
+                      className="px-4 py-1.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition"
+                    >
+                      Apply JSON
+                    </button>
+                  </div>
+                )}
+              </Section>
+            </>
+          )}
+
+          {/* TAB 2: COLORS & CARDS */}
+          {activeVisibleTab === 'colors' && (
+            <>
+              <Section title="Accent colors" desc="Pick from curated swatches or choose any custom hex color.">
+                <div className="flex flex-wrap items-center gap-2">
+                  {ACCENTS.map((c) => (
+                    <button
+                      type="button"
+                      key={c}
+                      onClick={() => update({ accent: c, presetId: 'custom' })}
+                      aria-label={`Accent ${c}`}
+                      className={`w-7 h-7 rounded-full transition ${
+                        a.accent.toLowerCase() === c.toLowerCase()
+                          ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0b0b0f] scale-110'
+                          : 'hover:scale-110 opacity-85 hover:opacity-100'
+                      }`}
+                      style={{ background: c }}
+                    />
+                  ))}
+                  <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] text-zinc-300 cursor-pointer">
+                    <input
+                      type="color"
+                      value={a.accent}
+                      onChange={(e) => update({ accent: e.target.value, presetId: 'custom' })}
+                      className="w-4 h-4 rounded bg-transparent border-0 cursor-pointer"
+                    />
+                    <span>Custom</span>
+                  </label>
+                </div>
+                <div className="pt-2 flex flex-wrap items-center gap-3 text-xs">
+                  <label className="flex items-center gap-2 text-zinc-400">
+                    <span>Secondary accent</span>
+                    <input
+                      type="color"
+                      value={a.secondaryAccent}
+                      onChange={(e) => update({ secondaryAccent: e.target.value, presetId: 'custom' })}
+                      className="w-6 h-6 rounded bg-transparent border-0 cursor-pointer"
+                    />
+                    <span className="font-mono text-zinc-500">{a.secondaryAccent}</span>
+                  </label>
+                </div>
+              </Section>
+
+              <Section title="Workspace background" desc="Deep dark tones tuned for long focus sessions.">
+                <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-2">
+                  {(Object.keys(BACKGROUNDS) as Exclude<Background, 'custom'>[]).map((id) => (
+                    <button
+                      type="button"
+                      key={id}
+                      onClick={() => update({ background: id, presetId: 'custom' })}
+                      className={`p-2 rounded-xl border text-center transition ${
+                        a.background === id ? 'border-white/50 bg-white/[0.06]' : 'border-white/[0.07] hover:border-white/20'
+                      }`}
+                    >
+                      <span
+                        className="block w-full h-7 rounded-lg border border-white/10 mb-1.5"
+                        style={{ background: BACKGROUNDS[id].value }}
+                      />
+                      <span className="text-[11px] text-zinc-300 truncate block">{BACKGROUNDS[id].label}</span>
+                    </button>
+                  ))}
+                  <label
+                    className={`p-2 rounded-xl border text-center transition cursor-pointer ${
+                      a.background === 'custom' ? 'border-white/50 bg-white/[0.06]' : 'border-white/[0.07] hover:border-white/20'
+                    }`}
+                  >
+                    <input
+                      type="color"
+                      value={a.customBg}
+                      onChange={(e) => update({ background: 'custom', customBg: e.target.value, presetId: 'custom' })}
+                      className="w-full h-7 rounded-lg border border-white/10 mb-1.5 cursor-pointer bg-transparent"
+                    />
+                    <span className="text-[11px] text-zinc-300 block">Custom</span>
+                  </label>
+                </div>
+              </Section>
+
+              <Section title="Card style, borders & glow">
+                <div className="space-y-4">
+                  <Segmented<CardStyle>
+                    value={a.cardStyle}
+                    onChange={(cardStyle) => update({ cardStyle, presetId: 'custom' })}
+                    cols={5}
+                    options={[
+                      { id: 'tinted', label: 'Tinted' },
+                      { id: 'solid', label: 'Solid' },
+                      { id: 'outline', label: 'Outline' },
+                      { id: 'glass', label: 'Glass' },
+                      { id: 'minimal', label: 'Minimal' },
+                    ]}
+                  />
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <div className="text-xs text-zinc-400 mb-1.5">Border style</div>
+                      <Segmented<BorderStyle>
+                        value={a.borderStyle}
+                        onChange={(borderStyle) => update({ borderStyle, presetId: 'custom' })}
+                        cols={4}
+                        options={[
+                          { id: 'none', label: 'None' },
+                          { id: 'subtle', label: 'Subtle' },
+                          { id: 'crisp', label: 'Crisp' },
+                          { id: 'accent', label: 'Accent' },
+                        ]}
+                      />
+                    </div>
+                    <div>
+                      <div className="text-xs text-zinc-400 mb-1.5">Card glow</div>
+                      <Segmented<GlowLevel>
+                        value={a.glowIntensity}
+                        onChange={(glowIntensity) => update({ glowIntensity, presetId: 'custom' })}
+                        cols={3}
+                        options={[
+                          { id: 'off', label: 'Off' },
+                          { id: 'soft', label: 'Soft' },
+                          { id: 'vivid', label: 'Vivid' },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <SliderRow label="Color tint intensity" value={a.tintIntensity} min={0} max={100} unit="%" onChange={(tintIntensity) => update({ tintIntensity })} />
+                    <SliderRow label="Surface opacity" value={a.surfaceOpacity} min={10} max={100} unit="%" onChange={(surfaceOpacity) => update({ surfaceOpacity })} />
+                  </div>
+                </div>
+              </Section>
+
+              <Section title="Corner radius" desc="Use quick presets or fine-tune card and inner element roundness.">
+                <Segmented<Shape>
+                  value={a.shape}
+                  onChange={(shape) => update({ shape, cardRadius: SHAPES[shape].card, innerRadius: SHAPES[shape].inner, presetId: 'custom' })}
+                  cols={4}
+                  options={(Object.keys(SHAPES) as Shape[]).map((id) => ({
+                    id,
+                    label: SHAPES[id].label,
+                    preview: <span className="w-8 h-5 border-2 border-current" style={{ borderRadius: SHAPES[id].inner / 2 }} />,
+                  }))}
+                />
+                <div className="grid sm:grid-cols-2 gap-4 pt-1">
+                  <SliderRow label="Card radius" value={a.cardRadius} min={0} max={36} unit="px" onChange={(cardRadius) => update({ cardRadius })} />
+                  <SliderRow label="Inner radius" value={a.innerRadius} min={0} max={24} unit="px" onChange={(innerRadius) => update({ innerRadius })} />
+                </div>
+              </Section>
+            </>
+          )}
+
+          {/* TAB 3: LAYOUT & SIDEBAR */}
+          {activeVisibleTab === 'layout' && (
+            <>
+              <Section title="Sidebar appearance">
+                <div className="space-y-3">
+                  <Segmented<SidebarStyle>
+                    value={a.sidebarStyle}
+                    onChange={(sidebarStyle) => update({ sidebarStyle })}
+                    cols={4}
+                    options={[
+                      { id: 'solid', label: 'Solid' },
+                      { id: 'tinted', label: 'Tinted' },
+                      { id: 'transparent', label: 'Glass' },
+                      { id: 'floating', label: 'Floating' },
+                    ]}
+                  />
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <div className="text-xs text-zinc-400 mb-1.5">Sidebar width</div>
+                      <Segmented<SidebarWidth>
+                        value={a.sidebarWidth}
+                        onChange={(sidebarWidth) => update({ sidebarWidth })}
+                        cols={3}
+                        options={[
+                          { id: 'narrow', label: 'Narrow' },
+                          { id: 'default', label: 'Default' },
+                          { id: 'wide', label: 'Wide' },
+                        ]}
+                      />
+                    </div>
+                    <div>
+                      <div className="text-xs text-zinc-400 mb-1.5">Icon style</div>
+                      <Segmented<IconStyle>
+                        value={a.iconStyle}
+                        onChange={(iconStyle) => update({ iconStyle })}
+                        cols={4}
+                        options={[
+                          { id: 'color', label: 'Color' },
+                          { id: 'mono', label: 'Mono' },
+                          { id: 'accent', label: 'Accent' },
+                          { id: 'outline', label: 'Line' },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                  <div className="divide-y divide-white/[0.05]">
+                    <ToggleRow label="Show group headers" desc="Display Plan, Learn, Health, Money, Personal titles" checked={a.showNavGroupTitles} onChange={(showNavGroupTitles) => update({ showNavGroupTitles })} />
+                    <ToggleRow label="Compact sidebar items" desc="Tighter spacing so more modules fit without scrolling" checked={a.compactNav} onChange={(compactNav) => update({ compactNav })} />
+                  </div>
+                </div>
+              </Section>
+
+              <Section title="Workspace width & density">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Content max width</div>
+                    <Segmented<ContentWidth>
+                      value={a.contentWidth}
+                      onChange={(contentWidth) => update({ contentWidth })}
+                      cols={4}
+                      options={[
+                        { id: 'compact', label: 'Compact' },
+                        { id: 'default', label: 'Default' },
+                        { id: 'wide', label: 'Wide' },
+                        { id: 'full', label: 'Full' },
+                      ]}
+                    />
+                  </div>
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Page spacing density</div>
+                    <Segmented<Density>
+                      value={a.density}
+                      onChange={(density) => update({ density })}
+                      cols={3}
+                      options={[
+                        { id: 'compact', label: 'Compact' },
+                        { id: 'comfortable', label: 'Comfy' },
+                        { id: 'spacious', label: 'Airy' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </Section>
+
+              <Section title="Habit grid styling">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Square shape</div>
+                    <Segmented<CellShape>
+                      value={a.cellShape}
+                      onChange={(cellShape) => update({ cellShape })}
+                      cols={4}
+                      options={[
+                        { id: 'square', label: 'Square' },
+                        { id: 'rounded', label: 'Round' },
+                        { id: 'circle', label: 'Circle' },
+                        { id: 'pill', label: 'Soft' },
+                      ]}
+                    />
+                  </div>
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Grid gap</div>
+                    <Segmented<CellGap>
+                      value={a.cellGap}
+                      onChange={(cellGap) => update({ cellGap })}
+                      cols={3}
+                      options={[
+                        { id: 'tight', label: 'Tight' },
+                        { id: 'normal', label: 'Normal' },
+                        { id: 'wide', label: 'Wide' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </Section>
+
+              <Section title="Visible sidebar modules" desc="Hide modules you don't use to keep navigation minimal.">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {ALL_MODULES.map((m) => {
+                    const isHidden = hidden.includes(m.href);
+                    return (
+                      <button
+                        type="button"
+                        key={m.href}
+                        onClick={() => toggleModule(m.href)}
+                        className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition ${
+                          isHidden
+                            ? 'border-white/[0.05] bg-black/20 text-zinc-600'
+                            : 'border-white/[0.1] bg-white/[0.05] text-white'
+                        }`}
+                      >
+                        <span>{m.label}</span>
+                        {isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5 text-emerald-400" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Section>
+            </>
+          )}
+
+          {/* TAB 4: TYPOGRAPHY */}
+          {activeVisibleTab === 'typography' && (
+            <>
+              <Section title="Font families">
+                <div className="space-y-3">
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Body font</div>
+                    <Segmented<FontChoice>
+                      value={a.font}
+                      onChange={(font) => update({ font })}
+                      cols={5}
+                      options={[
+                        { id: 'inter', label: 'Inter', preview: <span className="text-base font-semibold" style={{ fontFamily: 'var(--font-inter)' }}>Ag</span> },
+                        { id: 'jakarta', label: 'Jakarta', preview: <span className="text-base font-semibold" style={{ fontFamily: 'var(--font-jakarta)' }}>Ag</span> },
+                        { id: 'grotesk', label: 'Grotesk', preview: <span className="text-base font-semibold" style={{ fontFamily: 'var(--font-grotesk)' }}>Ag</span> },
+                        { id: 'display', label: 'Syne', preview: <span className="text-base font-extrabold" style={{ fontFamily: 'var(--font-syne)' }}>Ag</span> },
+                        { id: 'mono', label: 'Mono', preview: <span className="text-base font-semibold" style={{ fontFamily: 'var(--font-mono)' }}>Ag</span> },
+                      ]}
+                    />
+                  </div>
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Headings font override</div>
+                    <Segmented<HeadingFontChoice>
+                      value={a.headingFont}
+                      onChange={(headingFont) => update({ headingFont })}
+                      cols={4}
+                      options={[
+                        { id: 'same', label: 'Match' },
+                        { id: 'display', label: 'Syne' },
+                        { id: 'grotesk', label: 'Grotesk' },
+                        { id: 'mono', label: 'Mono' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </Section>
+
+              <Section title="Scale & readability">
+                <div className="space-y-4">
+                  <Segmented<TextSize>
+                    value={a.textSize}
+                    onChange={(textSize) => update({ textSize })}
+                    cols={5}
+                    options={(Object.keys(TEXT_SCALES) as TextSize[]).map((id) => ({
+                      id,
+                      label: TEXT_SCALES[id].label,
+                    }))}
+                  />
+                  <SliderRow label="Fine font scale" value={a.fontScale} min={85} max={120} unit="%" onChange={(fontScale) => update({ fontScale })} />
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Line height</div>
+                    <Segmented<LineHeight>
+                      value={a.lineHeight}
+                      onChange={(lineHeight) => update({ lineHeight })}
+                      cols={3}
+                      options={[
+                        { id: 'tight', label: 'Tight' },
+                        { id: 'normal', label: 'Normal' },
+                        { id: 'relaxed', label: 'Relaxed' },
+                      ]}
+                    />
+                  </div>
+                  <div className="divide-y divide-white/[0.05]">
+                    <ToggleRow label="Uppercase micro-labels" desc="Use uppercase styling on small metadata captions" checked={a.uppercaseLabels} onChange={(uppercaseLabels) => update({ uppercaseLabels })} />
+                    <ToggleRow label="Tabular numbers" desc="Align digits evenly in tables, timers, and budgets" checked={a.tabularNums} onChange={(tabularNums) => update({ tabularNums })} />
+                  </div>
+                </div>
+              </Section>
+            </>
+          )}
+
+          {/* TAB 5: EFFECTS & MOTION */}
+          {activeVisibleTab === 'effects' && (
+            <>
+              <Section title="Background pattern">
+                <div className="space-y-4">
+                  <Segmented<Pattern>
+                    value={a.pattern}
+                    onChange={(pattern) => update({ pattern })}
+                    cols={4}
+                    options={[
+                      { id: 'none', label: 'None' },
+                      { id: 'dots', label: 'Dots' },
+                      { id: 'grid', label: 'Grid' },
+                      { id: 'finegrid', label: 'Fine Grid' },
+                      { id: 'lines', label: 'Diagonal' },
+                      { id: 'glow', label: 'Glow' },
+                      { id: 'aurora', label: 'Aurora' },
+                      { id: 'vignette', label: 'Vignette' },
+                    ]}
+                  />
+                  <SliderRow label="Pattern intensity" value={a.patternOpacity} min={10} max={100} unit="%" onChange={(patternOpacity) => update({ patternOpacity })} />
+                </div>
+              </Section>
+
+              <Section title="Performance, motion & scrollbars" desc="Use Reduced motion for ultra-snappy, instant UI response on older devices.">
+                <div className="space-y-3">
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Animations & transitions</div>
+                    <Segmented<MotionLevel>
+                      value={a.motion}
+                      onChange={(motion) => update({ motion })}
+                      cols={3}
+                      options={[
+                        { id: 'full', label: 'Full' },
+                        { id: 'subtle', label: 'Snappy' },
+                        { id: 'reduced', label: 'Instant' },
+                      ]}
+                    />
+                  </div>
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Scrollbar style</div>
+                    <Segmented<ScrollbarStyle>
+                      value={a.scrollbarStyle}
+                      onChange={(scrollbarStyle) => update({ scrollbarStyle })}
+                      cols={3}
+                      options={[
+                        { id: 'thin', label: 'Thin' },
+                        { id: 'minimal', label: 'Minimal' },
+                        { id: 'hidden', label: 'Hidden' },
+                      ]}
+                    />
+                  </div>
+                  <ToggleRow label="Card hover lift" desc="Gently elevate cards when hovering with a mouse" checked={a.hoverLift} onChange={(hoverLift) => update({ hoverLift })} />
+                </div>
+              </Section>
+            </>
+          )}
+
+          {/* TAB 6: PREFERENCES */}
+          {activeVisibleTab === 'preferences' && (
+            <>
+              <Section title="Region & formats">
+                <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                  <label className="space-y-1.5 block">
+                    <span className="text-zinc-400 font-medium">Currency</span>
+                    <select
+                      value={currency.code}
+                      onChange={(e) => setCurrencyCode(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white focus:outline-none"
+                    >
+                      {CURRENCIES.map((c) => (
+                        <option key={c.code} value={c.code} className="bg-zinc-900 text-white">
+                          {c.name} ({c.code} · {c.symbol})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="space-y-1.5 block">
+                    <span className="text-zinc-400 font-medium">Date format</span>
+                    <select
+                      value={a.dateFormat}
+                      onChange={(e) => update({ dateFormat: e.target.value as DateFormat })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white focus:outline-none"
+                    >
+                      <option value="pretty" className="bg-zinc-900 text-white">Dec 22, 2026</option>
+                      <option value="dmy" className="bg-zinc-900 text-white">22/12/2026</option>
+                      <option value="mdy" className="bg-zinc-900 text-white">12/22/2026</option>
+                      <option value="ymd" className="bg-zinc-900 text-white">2026-12-22</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4 pt-1">
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Time format</div>
+                    <Segmented<TimeFormat>
+                      value={a.timeFormat}
+                      onChange={(timeFormat) => update({ timeFormat })}
+                      cols={2}
+                      options={[
+                        { id: '24h', label: '24-hour' },
+                        { id: '12h', label: '12-hour' },
+                      ]}
+                    />
+                  </div>
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Week starts on</div>
+                    <Segmented<WeekStart>
+                      value={a.weekStart}
+                      onChange={(weekStart) => update({ weekStart })}
+                      cols={3}
+                      options={[
+                        { id: 'monday', label: 'Mon' },
+                        { id: 'sunday', label: 'Sun' },
+                        { id: 'saturday', label: 'Sat' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </Section>
+
+              <Section title="Focus & workflow defaults">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <SliderRow label="Default focus session" value={a.focusMinutes} min={10} max={90} step={5} unit="m" onChange={(focusMinutes) => update({ focusMinutes })} />
+                  <SliderRow label="Default short break" value={a.breakMinutes} min={3} max={20} step={1} unit="m" onChange={(breakMinutes) => update({ breakMinutes })} />
+                </div>
+                <div className="divide-y divide-white/[0.05] pt-1">
+                  <ToggleRow label="Completion chime" desc="Play a gentle 528Hz chime when a focus timer finishes" checked={a.focusSound} onChange={(focusSound) => update({ focusSound })} />
+                  <ToggleRow label="Show seconds on Dashboard clock" desc="Hide seconds to reduce distraction and CPU wakeups" checked={a.showClockSeconds} onChange={(showClockSeconds) => update({ showClockSeconds })} />
+                  <ToggleRow label="Confirm before deleting items" desc="Guard destructive deletes with a confirmation prompt" checked={a.confirmDelete} onChange={(confirmDelete) => update({ confirmDelete })} />
+                </div>
+              </Section>
+            </>
+          )}
+
+          {/* TAB 7: ACCOUNT & DATA */}
+          {activeVisibleTab === 'data' && (
+            <>
+              <Section title="Profile">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await setName(nameDraft);
+                    setNameSaved(true);
+                    setTimeout(() => setNameSaved(false), 2000);
+                  }}
+                  className="flex flex-col sm:flex-row gap-2"
+                >
+                  <input
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    placeholder="First name"
+                    maxLength={40}
+                    className="flex-1 px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm text-white focus:outline-none focus:border-white/30"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition"
+                  >
+                    {nameSaved ? 'Saved ✓' : 'Save name'}
+                  </button>
+                </form>
+                <div className="text-xs text-zinc-500">Signed in as <span className="text-zinc-300">{user.email}</span></div>
+              </Section>
+
+              <Section title="Cloud sync & backups">
+                <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
+                  <span>
+                    Last synced:{' '}
+                    <span className="text-zinc-200">
+                      {lastSynced ? new Date(lastSynced).toLocaleString() : 'Waiting for first sync'}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={syncing}
+                    onClick={handleForceSync}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white transition disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                    {syncing ? 'Syncing...' : 'Sync now'}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleExportBackup}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white transition"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Export JSON backup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-zinc-300 transition"
+                  >
+                    <Upload className="w-3.5 h-3.5" /> Restore from backup
+                  </button>
+                  <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={handleRestoreFile} />
+                </div>
+              </Section>
+
+              <Section title="Reset appearance" desc="Restore all colors, fonts, borders, and layout settings to factory defaults.">
+                <button
+                  type="button"
+                  onClick={() => {
+                    reset();
+                    flash('Appearance reset to default');
+                  }}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-medium text-rose-300 transition"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Reset all parameters
+                </button>
+              </Section>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
+
+  if (fullPage) return content;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      {content}
+    </div>
+  );
+}
+
+export function AppearancePanel({ onClose }: { onClose: () => void }) {
+  return <SettingsStudio onClose={onClose} />;
 }

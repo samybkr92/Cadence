@@ -9,11 +9,24 @@
   --glass-border: rgba(255, 255, 255, 0.07);
   --text-main: #f4f4f6;
   --text-dim: #9ca3af;
-  --accent: #ffffff;
+  --accent: #60a5fa;
+  --accent-2: #a78bfa;
+  --r-card: 28px;
+  --r-inner: 16px;
+  --ws-bg: #000000;
+  --sb-bg: #050506;
+  --sb-w: 288px;
+  --content-max: 1280px;
+  --tint-alpha: 0.6;
+  --surface-alpha: 0.65;
+  --pattern-alpha: 0.5;
+  --cell-r: 7px;
+  --cell-gap: 6px;
 }
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -27,10 +40,10 @@ body {
   letter-spacing: -0.005em;
 }
 
-::selection { background: rgba(255, 255, 255, 0.18); }
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 
 :focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.35);
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.3));
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -40,14 +53,15 @@ body {
 }
 
 .font-mono-tech {
-  font-family: inherit; font-variant-numeric: tabular-nums;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
 }
 
 .font-dot {
   font-family: inherit;
 }
 
-/* Outer App Shell (Black Rounded Bezel + Frosted Glass) */
+/* Outer App Shell */
 .cadence-shell {
   border: 8px solid #050507;
   border-radius: 30px;
@@ -69,22 +83,14 @@ body {
   border-color: rgba(255, 255, 255, 0.12);
 }
 
-.gym-pill {
-  width: 24px;
-  height: 12px;
-  border-radius: 9999px;
-  transition: all 0.15s ease;
-  cursor: pointer;
-}
-.gym-pill.done { background-color: #ffffff; }
-.gym-pill.rest { background-color: transparent; border: 1px dashed rgba(255,255,255,0.25); }
-.gym-pill.missed { background-color: #27272a; border: 1px solid rgba(255,255,255,0.05); }
-.gym-pill.today { background-color: transparent; border: 2px solid #3b82f6; }
-
+/* Scrollbar styles */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+[data-scrollbar="minimal"] ::-webkit-scrollbar { width: 3px; height: 3px; }
+[data-scrollbar="hidden"] ::-webkit-scrollbar { width: 0px; height: 0px; }
+[data-scrollbar="hidden"] * { scrollbar-width: none; }
 
 /* Force proper input interaction across WebKit / Safari */
 input, textarea, select {
@@ -98,89 +104,278 @@ button {
   pointer-events: auto !important;
 }
 
+/* ---------- Workspace styling ---------- */
+main.cad-workspace {
+  background-color: var(--ws-bg);
+  overscroll-behavior: contain;
+}
 
-/* ---------- Workspace refresh (applies to every page) ---------- */
-main.cad-workspace { background-color: #000; }
-
-/* Rounder, softer surfaces */
-main.cad-workspace .rounded-2xl { border-radius: 22px; }
-main.cad-workspace .rounded-xl { border-radius: 14px; }
+main.cad-workspace .rounded-2xl,
+main.cad-workspace .rounded-3xl,
+main.cad-workspace [class*="rounded-[2"] {
+  border-radius: var(--r-card);
+}
+main.cad-workspace .rounded-xl { border-radius: var(--r-inner); }
 main.cad-workspace .shadow-xl, main.cad-workspace .shadow-2xl { box-shadow: none; }
 
-/* Tinted glass cards instead of hard boxed panels */
+/* Content width scaling */
+main.cad-workspace > div {
+  max-width: var(--content-max) !important;
+}
+
+/* Density */
+[data-density="compact"] main.cad-workspace > div { padding: 1.25rem !important; gap: 0.9rem !important; }
+[data-density="spacious"] main.cad-workspace > div { padding: 2.75rem !important; gap: 2rem !important; }
+
+/* Card styles */
+.cad-card {
+  border-radius: var(--r-card);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease;
+}
+
 main.cad-workspace [class~="bg-white/[0.02]"],
 main.cad-workspace [class~="bg-white/[0.03]"],
 main.cad-workspace [class~="bg-[#101014]"] {
-  background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.02));
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, calc(0.055 * var(--surface-alpha))),
+    rgba(255, 255, 255, calc(0.02 * var(--surface-alpha)))
+  );
 }
-main.cad-workspace [class~="border-white/[0.08]"],
-main.cad-workspace [class~="border-white/10"] { border-color: rgba(255,255,255,0.06); }
 
-/* Calmer typography: mono labels become clean tabular sans */
+[data-card-style="solid"] main.cad-workspace .cad-card {
+  background: color-mix(in srgb, var(--ws-bg) 88%, #ffffff) !important;
+  border-color: rgba(255, 255, 255, 0.07) !important;
+}
+[data-card-style="outline"] main.cad-workspace .cad-card {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+[data-card-style="glass"] main.cad-workspace .cad-card {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--accent) calc(12% * var(--tint-alpha)), rgba(255, 255, 255, 0.06)),
+    rgba(255, 255, 255, calc(0.025 * var(--surface-alpha)))
+  ) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+[data-card-style="minimal"] main.cad-workspace .cad-card {
+  background: rgba(255, 255, 255, calc(0.022 * var(--surface-alpha))) !important;
+  border-color: transparent !important;
+}
+
+/* Borders */
+[data-border-style="none"] main.cad-workspace .cad-card,
+[data-border-style="none"] main.cad-workspace [class~="border-white/[0.08]"],
+[data-border-style="none"] main.cad-workspace [class~="border-white/10"] {
+  border-color: transparent !important;
+}
+[data-border-style="subtle"] main.cad-workspace [class~="border-white/[0.08]"],
+[data-border-style="subtle"] main.cad-workspace [class~="border-white/10"] {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+[data-border-style="crisp"] main.cad-workspace .cad-card,
+[data-border-style="crisp"] main.cad-workspace [class~="border-white/[0.08]"],
+[data-border-style="crisp"] main.cad-workspace [class~="border-white/10"] {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+[data-border-style="accent"] main.cad-workspace .cad-card {
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent) !important;
+}
+
+/* Glow intensity */
+[data-glow="soft"] main.cad-workspace .cad-card {
+  box-shadow: 0 12px 32px -18px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+[data-glow="vivid"] main.cad-workspace .cad-card {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent), 0 16px 40px -14px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Sidebar customization */
+aside.cad-sidebar {
+  background-color: var(--sb-bg);
+}
+@media (min-width: 1024px) {
+  aside.cad-sidebar { width: var(--sb-w); }
+}
+[data-sidebar-style="tinted"] aside.cad-sidebar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--sb-bg)), var(--sb-bg) 45%);
+}
+[data-sidebar-style="transparent"] aside.cad-sidebar {
+  background: color-mix(in srgb, var(--ws-bg) 70%, transparent);
+  backdrop-filter: blur(18px);
+}
+[data-sidebar-style="floating"] aside.cad-sidebar {
+  margin: 12px;
+  height: calc(100% - 24px);
+  border-radius: var(--r-card);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--sb-bg) 92%, #ffffff 3%);
+}
+[data-compact-nav="on"] aside.cad-sidebar a {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+[data-compact-nav="on"] aside.cad-sidebar .cad-nav-icon {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+[data-nav-groups="off"] aside.cad-sidebar .cad-nav-group-title {
+  display: none;
+}
+
+/* Sidebar Icon styles */
+[data-icons="mono"] aside .cad-nav-icon { background: rgba(255, 255, 255, 0.06) !important; color: #a1a1aa !important; }
+[data-icons="mono"] aside .cad-nav-icon.is-active { background: #fff !important; color: #000 !important; }
+[data-icons="accent"] aside .cad-nav-icon {
+  background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
+  color: var(--accent) !important;
+}
+[data-icons="accent"] aside .cad-nav-icon.is-active {
+  background: var(--accent) !important;
+  color: #050506 !important;
+}
+[data-icons="outline"] aside .cad-nav-icon {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+[data-icons="outline"] aside .cad-nav-icon.is-active {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+/* Typography */
 main.cad-workspace .font-mono {
   font-family: inherit;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
-main.cad-workspace .uppercase.tracking-widest,
-main.cad-workspace .uppercase.tracking-wider { letter-spacing: 0.04em; }
 main.cad-workspace .font-display-modern { font-family: inherit; letter-spacing: -0.02em; }
+
+[data-font="jakarta"] main.cad-workspace { font-family: var(--font-jakarta), var(--font-inter), sans-serif; }
+[data-font="grotesk"] main.cad-workspace { font-family: var(--font-grotesk), var(--font-inter), sans-serif; }
+[data-font="display"] main.cad-workspace :is(h1, h2, h3, input[aria-label="Page title"]) {
+  font-family: var(--font-syne), var(--font-inter), sans-serif !important;
+  letter-spacing: -0.015em;
+}
+[data-font="mono"] main.cad-workspace,
+[data-font="mono"] main.cad-workspace .font-mono {
+  font-family: var(--font-mono), monospace;
+}
+
+[data-heading-font="display"] main.cad-workspace :is(h1, h2, h3, input[aria-label="Page title"]) {
+  font-family: var(--font-syne), var(--font-inter), sans-serif !important;
+}
+[data-heading-font="grotesk"] main.cad-workspace :is(h1, h2, h3, input[aria-label="Page title"]) {
+  font-family: var(--font-grotesk), var(--font-inter), sans-serif !important;
+}
+[data-heading-font="mono"] main.cad-workspace :is(h1, h2, h3, input[aria-label="Page title"]) {
+  font-family: var(--font-mono), monospace !important;
+}
+
+[data-line-height="tight"] main.cad-workspace { line-height: 1.35; }
+[data-line-height="relaxed"] main.cad-workspace { line-height: 1.65; }
+[data-tabular="on"] main.cad-workspace { font-variant-numeric: tabular-nums; }
+[data-tabular="off"] main.cad-workspace .tabular-nums { font-variant-numeric: normal; }
+
+/* Micro labels */
+[data-uppercase="off"] main.cad-workspace .uppercase:is(.text-\[10px\], .text-\[11px\], .text-xs) {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+[data-uppercase="on"] main.cad-workspace .uppercase:is(.text-\[10px\], .text-\[11px\], .text-xs) {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
 
 /* Inputs */
 main.cad-workspace input:not([type="checkbox"]):not([type="range"]):not([type="color"]),
 main.cad-workspace select, main.cad-workspace textarea {
   border-radius: 12px;
 }
-main.cad-workspace [class~="bg-black/60"], main.cad-workspace [class~="bg-black/40"] { background-color: rgba(255,255,255,0.05); }
-
-/* Primary buttons become pills */
+main.cad-workspace [class~="bg-black/60"], main.cad-workspace [class~="bg-black/40"] {
+  background-color: rgba(255, 255, 255, 0.05);
+}
 main.cad-workspace button.bg-white { border-radius: 9999px; }
+main.cad-workspace input[type="checkbox"] { accent-color: var(--accent); border-radius: 6px; }
 
-/* Checkboxes */
-main.cad-workspace input[type="checkbox"] { accent-color: #4ade80; border-radius: 6px; }
-
-/* Empty states: filled tinted panels instead of dashed holes */
+/* Empty states */
 main.cad-workspace [class~="border-dashed"] {
   border-style: solid;
-  border-color: rgba(255,255,255,0.05);
-  background: radial-gradient(120% 140% at 50% 0%, rgba(255,255,255,0.06), rgba(255,255,255,0.015) 60%);
+  border-color: rgba(255, 255, 255, 0.06);
+  background: radial-gradient(120% 140% at 50% 0%, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015) 60%);
 }
-main.cad-workspace .italic.text-zinc-600, main.cad-workspace .italic.text-zinc-500 { font-style: normal; color: #8b8b94; }
+main.cad-workspace .italic.text-zinc-600, main.cad-workspace .italic.text-zinc-500 {
+  font-style: normal;
+  color: #8b8b94;
+}
 
-/* ---------- Appearance (set from the Appearance panel) ---------- */
-:root { --accent: #60a5fa; --r-card: 28px; --r-inner: 16px; --ws-bg: #000; }
-main.cad-workspace { background-color: var(--ws-bg); }
-main.cad-workspace .rounded-2xl,
-main.cad-workspace .rounded-3xl,
-main.cad-workspace [class*="rounded-[2"] { border-radius: var(--r-card); }
-main.cad-workspace .rounded-xl { border-radius: var(--r-inner); }
-.cad-card { border-radius: var(--r-card); border: 1px solid; transition: transform .15s ease, border-color .15s ease; }
-[data-card-style="solid"] main.cad-workspace .cad-card { background: #121216 !important; border-color: rgba(255,255,255,0.06) !important; }
-[data-card-style="outline"] main.cad-workspace .cad-card { background: transparent !important; border-color: rgba(255,255,255,0.14) !important; }
 .accent-text { color: var(--accent); }
 .accent-bg { background: var(--accent); }
 
-/* Calm the old all-caps micro labels across pages */
-main.cad-workspace .uppercase:is(.text-\[10px\], .text-\[11px\], .text-xs) {
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 500;
+/* Patterns */
+[data-pattern="dots"] main.cad-workspace {
+  background-image: radial-gradient(rgba(255, 255, 255, calc(0.14 * var(--pattern-alpha))) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+[data-pattern="grid"] main.cad-workspace {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, calc(0.08 * var(--pattern-alpha))) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, calc(0.08 * var(--pattern-alpha))) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+[data-pattern="finegrid"] main.cad-workspace {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, calc(0.06 * var(--pattern-alpha))) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, calc(0.06 * var(--pattern-alpha))) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+[data-pattern="lines"] main.cad-workspace {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, calc(0.045 * var(--pattern-alpha))) 0px,
+    rgba(255, 255, 255, calc(0.045 * var(--pattern-alpha))) 1px,
+    transparent 1px,
+    transparent 14px
+  );
+}
+[data-pattern="glow"] main.cad-workspace {
+  background-image:
+    radial-gradient(60% 50% at 15% 0%, color-mix(in srgb, var(--accent) calc(34% * var(--pattern-alpha)), transparent), transparent 70%),
+    radial-gradient(45% 40% at 90% 10%, color-mix(in srgb, var(--accent-2) calc(22% * var(--pattern-alpha)), transparent), transparent 70%);
+  background-attachment: local;
+}
+[data-pattern="aurora"] main.cad-workspace {
+  background-image:
+    radial-gradient(50% 45% at 10% 0%, color-mix(in srgb, var(--accent) calc(36% * var(--pattern-alpha)), transparent), transparent 70%),
+    radial-gradient(45% 45% at 85% 5%, color-mix(in srgb, var(--accent-2) calc(30% * var(--pattern-alpha)), transparent), transparent 70%),
+    radial-gradient(55% 45% at 50% 100%, color-mix(in srgb, var(--accent) calc(18% * var(--pattern-alpha)), transparent), transparent 75%);
+  background-attachment: local;
+}
+[data-pattern="vignette"] main.cad-workspace {
+  background-image: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, calc(0.7 * var(--pattern-alpha))) 100%);
 }
 
-/* ---------- More appearance options ---------- */
-:root { --cell-r: 7px; }
-* { -webkit-tap-highlight-color: transparent; }
-[data-font="display"] main.cad-workspace :is(h1, h2, h3, input[aria-label="Page title"]) { font-family: var(--font-syne), var(--font-inter), sans-serif !important; letter-spacing: -0.01em; }
-[data-font="mono"] main.cad-workspace { font-family: var(--font-mono), monospace; }
-[data-font="mono"] main.cad-workspace .font-mono { font-family: var(--font-mono), monospace; }
-[data-pattern="dots"] main.cad-workspace { background-image: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px); background-size: 18px 18px; }
-[data-pattern="grid"] main.cad-workspace { background-image: linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 32px 32px; }
-[data-pattern="glow"] main.cad-workspace { background-image: radial-gradient(60% 50% at 15% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), radial-gradient(40% 40% at 90% 10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); background-attachment: local; }
-[data-icons="mono"] aside nav-icon, [data-icons="mono"] aside .cad-nav-icon { background: rgba(255,255,255,0.06) !important; color: #a1a1aa !important; }
-[data-icons="mono"] aside .cad-nav-icon.is-active { background: #fff !important; color: #000 !important; }
-main.cad-workspace .cad-cell { border-radius: var(--cell-r) !important; }
+/* Motion & hover lift */
+[data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+[data-motion="subtle"] main.cad-workspace * {
+  transition-duration: 90ms !important;
+}
+[data-hover-lift="off"] main.cad-workspace .hover\:-translate-y-0\.5:hover {
+  transform: none !important;
+}
 
-/* Slightly larger text everywhere in the app; fixed pixel sizes follow the text-size setting */
+/* Habit cells */
+main.cad-workspace .cad-cell { border-radius: var(--cell-r) !important; }
+main.cad-workspace .cad-cell-grid { gap: var(--cell-gap) !important; }
+
+/* Base responsive sizing */
 html { font-size: 17px; }
 main.cad-workspace .text-\[9px\] { font-size: 0.62rem; }
 main.cad-workspace .text-\[10px\] { font-size: 0.7rem; }
@@ -194,4 +389,32 @@ aside .text-\[11px\] { font-size: 0.74rem; }
 @media (max-width: 640px) {
   main.cad-workspace .text-xs { font-size: 0.8rem; }
   main.cad-workspace .text-sm { font-size: 0.92rem; }
+}
+
+/* Smooth range sliders */
+input[type="range"].cad-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+input[type="range"].cad-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2px solid #0b0b0e;
+  cursor: pointer;
+}
+input[type="range"].cad-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2px solid #0b0b0e;
+  cursor: pointer;
 }

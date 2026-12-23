@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ResponsiveContainer,
@@ -46,6 +46,7 @@ import { useCurrency } from '@/context/CurrencyContext';
 import { PageCover } from '@/components/notion/PageCover';
 import { useUser, displayName } from '@/context/UserContext';
 import { localDateKey, localYearMonth, parseLocalDate } from '@/lib/dates';
+import { useAppearance } from '@/lib/appearance';
 
 /* ------------------------------------------------------------------ data */
 
@@ -252,12 +253,12 @@ function Ring({ pct, color, size = 64 }: { pct: number; color: string; size?: nu
 
 /* --------------------------------------------------------------- widgets */
 
-function AnalogClock({ now, size = 168 }: { now: Date | null; size?: number }) {
+function AnalogClock({ now, size = 168, showSeconds = true }: { now: Date | null; size?: number; showSeconds?: boolean }) {
   const h = now ? now.getHours() % 12 : 10;
   const m = now ? now.getMinutes() : 10;
   const sec = now ? now.getSeconds() : 0;
   const hourA = (h + m / 60) * 30;
-  const minA = (m + sec / 60) * 6;
+  const minA = (m + (showSeconds ? sec / 60 : 0)) * 6;
   const secA = sec * 6;
   const c = 100;
   const hand = (angle: number, len: number) => {
@@ -284,23 +285,30 @@ function AnalogClock({ now, size = 168 }: { now: Date | null; size?: number }) {
       })}
       <line x1={c} y1={c} {...hand(hourA, 44)} stroke="#fff" strokeWidth="7" strokeLinecap="round" />
       <line x1={c} y1={c} {...hand(minA, 66)} stroke="#fff" strokeOpacity="0.9" strokeWidth="4.5" strokeLinecap="round" />
-      <line x1={c} y1={c} {...hand(secA, 74)} stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
-      <line x1={c} y1={c} {...hand(secA + 180, 14)} stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+      {showSeconds && (
+        <>
+          <line x1={c} y1={c} {...hand(secA, 74)} stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+          <line x1={c} y1={c} {...hand(secA + 180, 14)} stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+        </>
+      )}
       <circle cx={c} cy={c} r="6" fill="var(--accent)" />
       <circle cx={c} cy={c} r="2.5" fill="#000" />
     </svg>
   );
 }
 
-function TodayWidget({ todos, habitsDone, habitsTotal, classes }: { todos: Todo[]; habitsDone: number; habitsTotal: number; classes: number }) {
+const TodayWidget = React.memo(function TodayWidget({ todos, habitsDone, habitsTotal, classes }: { todos: Todo[]; habitsDone: number; habitsTotal: number; classes: number }) {
   const { user, setName } = useUser();
+  const { appearance } = useAppearance();
+  const showSeconds = appearance.showClockSeconds;
+  const hour12 = appearance.timeFormat === '12h';
   const [nameDraft, setNameDraft] = useState('');
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());
-    const t = setInterval(() => setNow(new Date()), 1000);
+    const t = setInterval(() => setNow(new Date()), showSeconds ? 1000 : 15000);
     return () => clearInterval(t);
-  }, []);
+  }, [showSeconds]);
   const h = now?.getHours() ?? 12;
   const greet = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const GreetIcon = h < 5 || h >= 20 ? Moon : h < 12 ? Sunrise : Sun;
@@ -317,8 +325,8 @@ function TodayWidget({ todos, habitsDone, habitsTotal, classes }: { todos: Todo[
   return (
     <div className="flex flex-col xl:flex-row xl:items-center gap-6">
       <div className="flex items-center gap-5 sm:gap-7 flex-1 min-w-0">
-        <div className="hidden sm:block"><AnalogClock now={now} /></div>
-        <div className="sm:hidden"><AnalogClock now={now} size={104} /></div>
+        <div className="hidden sm:block"><AnalogClock now={now} showSeconds={showSeconds} /></div>
+        <div className="sm:hidden"><AnalogClock now={now} size={104} showSeconds={showSeconds} /></div>
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-zinc-400">
             <GreetIcon className="w-4 h-4 accent-text" /> {now ? now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}
@@ -338,9 +346,11 @@ function TodayWidget({ todos, habitsDone, habitsTotal, classes }: { todos: Todo[
           )}
           <div className="mt-2 flex items-baseline gap-2 tabular-nums">
             <span className="text-xl sm:text-2xl font-semibold text-white">
-              {now ? now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+              {now ? now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12 }) : '--:--'}
             </span>
-            <span className="text-sm text-zinc-500">{now ? String(now.getSeconds()).padStart(2, '0') : '--'}s</span>
+            {showSeconds && (
+              <span className="text-sm text-zinc-500">{now ? String(now.getSeconds()).padStart(2, '0') : '--'}s</span>
+            )}
           </div>
           <div className="mt-3 max-w-xs">
             <div className="flex justify-between text-[11px] text-zinc-500"><span>Day</span><span className="tabular-nums">{dayPct}%</span></div>
@@ -360,9 +370,9 @@ function TodayWidget({ todos, habitsDone, habitsTotal, classes }: { todos: Todo[
       </div>
     </div>
   );
-}
+});
 
-function HabitsWidget() {
+const HabitsWidget = React.memo(function HabitsWidget() {
   const { habits, matrix, today, toggle, streak, year, month } = useHabits();
   const days = new Date(year, month + 1, 0).getDate();
   if (!habits.length) return <Empty text="No habits yet." href="/app/habits" cta="Add a habit" />;
@@ -399,9 +409,9 @@ function HabitsWidget() {
       })}
     </div>
   );
-}
+});
 
-function HabitChartWidget({ color }: { color: string }) {
+const HabitChartWidget = React.memo(function HabitChartWidget({ color }: { color: string }) {
   const { habits, matrix } = useHabits();
   const data = useMemo(() => {
     const out: { label: string; pct: number }[] = [];
@@ -442,9 +452,9 @@ function HabitChartWidget({ color }: { color: string }) {
       </div>
     </div>
   );
-}
+});
 
-function TasksWidget({ todos, add, update }: { todos: Todo[]; add: (t: Partial<Todo>) => void; update: (id: string, p: Partial<Todo>) => void }) {
+const TasksWidget = React.memo(function TasksWidget({ todos, add, update }: { todos: Todo[]; add: (t: Partial<Todo>) => void; update: (id: string, p: Partial<Todo>) => void }) {
   const [title, setTitle] = useState('');
   const open = todos.filter((t) => t.tag !== 'Done').sort((a, b) => (a.dueDate || '9').localeCompare(b.dueDate || '9')).slice(0, 5);
   const done = todos.filter((t) => t.tag === 'Done').length;
@@ -481,7 +491,7 @@ function TasksWidget({ todos, add, update }: { todos: Todo[]; add: (t: Partial<T
       </form>
     </div>
   );
-}
+});
 
 function playFocusChime() {
   try {
@@ -503,20 +513,30 @@ function playFocusChime() {
   } catch {}
 }
 
-function FocusWidget({ color }: { color: string }) {
+const FocusWidget = React.memo(function FocusWidget({ color }: { color: string }) {
+  const { appearance } = useAppearance();
+  const defaultMinutes = Math.max(5, Math.min(120, Number(appearance.focusMinutes) || 25));
   const todayKey = localDateKey();
   const [log, setLog] = useLocal<Record<string, number>>('cadence_focus_log', {});
-  const [length, setLength] = useLocal<number>('cadence_focus_length', 25);
-  const [left, setLeft] = useState(length * 60);
+  const [length, setLength] = useState<number>(defaultMinutes);
+  const [customSet, setCustomSet] = useState(false);
+  const [left, setLeft] = useState(defaultMinutes * 60);
   const [running, setRunning] = useState(false);
   const ref = useRef<ReturnType<typeof setInterval> | null>(null);
   const endRef = useRef<number | null>(null);
   const logRef = useRef(log);
   logRef.current = log;
+  const soundRef = useRef(appearance.focusSound);
+  soundRef.current = appearance.focusSound;
 
-  // Restore active timer when navigating back to the dashboard
   useEffect(() => {
     try {
+      const savedLen = Number(localStorage.getItem('cadence_focus_length') || 0);
+      if (savedLen > 0) {
+        setLength(savedLen);
+        setLeft(savedLen * 60);
+        setCustomSet(true);
+      }
       const savedEnd = Number(localStorage.getItem('cadence_focus_end') || 0);
       if (savedEnd > Date.now()) {
         endRef.current = savedEnd;
@@ -527,6 +547,13 @@ function FocusWidget({ color }: { color: string }) {
       }
     } catch {}
   }, []);
+
+  useEffect(() => {
+    if (!customSet && !running && !endRef.current) {
+      setLength(defaultMinutes);
+      setLeft(defaultMinutes * 60);
+    }
+  }, [defaultMinutes, customSet, running]);
 
   useEffect(() => {
     if (!running && !endRef.current) setLeft(length * 60);
@@ -553,7 +580,7 @@ function FocusWidget({ color }: { color: string }) {
     endRef.current = null;
     try { localStorage.removeItem('cadence_focus_end'); } catch {}
     setRunning(false);
-    playFocusChime();
+    if (soundRef.current !== false) playFocusChime();
     const latest = logRef.current;
     setLog({ ...latest, [todayKey]: (latest[todayKey] || 0) + 1 });
     setLeft(length * 60);
@@ -578,6 +605,11 @@ function FocusWidget({ color }: { color: string }) {
     setLeft(length * 60);
   };
 
+  const presets = useMemo(
+    () => Array.from(new Set([15, 25, defaultMinutes, 50])).sort((a, b) => a - b),
+    [defaultMinutes]
+  );
+
   const pct = 100 - (left / Math.max(1, length * 60)) * 100;
   const mm = String(Math.floor(left / 60)).padStart(2, '0');
   const ss = String(left % 60).padStart(2, '0');
@@ -598,13 +630,17 @@ function FocusWidget({ color }: { color: string }) {
         <button onClick={resetTimer} aria-label="Reset" className="p-2 rounded-full bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]"><RotateCcw className="w-4 h-4" /></button>
       </div>
       <div className="flex gap-1">
-        {[15, 25, 50].map((m) => (
+        {presets.map((m) => (
           <button
             key={m}
             onClick={() => {
               endRef.current = null;
-              try { localStorage.removeItem('cadence_focus_end'); } catch {}
+              try {
+                localStorage.removeItem('cadence_focus_end');
+                localStorage.setItem('cadence_focus_length', JSON.stringify(m));
+              } catch {}
               setRunning(false);
+              setCustomSet(true);
               setLength(m);
               setLeft(m * 60);
             }}
@@ -616,9 +652,9 @@ function FocusWidget({ color }: { color: string }) {
       </div>
     </div>
   );
-}
+});
 
-function ScheduleWidget({ color }: { color: string }) {
+const ScheduleWidget = React.memo(function ScheduleWidget({ color }: { color: string }) {
   const { todaysClasses } = useTimetable();
   const classes = todaysClasses();
   const day = todayName();
@@ -634,11 +670,11 @@ function ScheduleWidget({ color }: { color: string }) {
       ))}
     </ol>
   );
-}
+});
 
 const PIE = ['#34d399', '#60a5fa', '#a78bfa', '#fb7185', '#fb923c', '#facc15', '#2dd4bf', '#f472b6'];
 
-function BudgetWidget({ txs }: { txs: Tx[] }) {
+const BudgetWidget = React.memo(function BudgetWidget({ txs }: { txs: Tx[] }) {
   const { formatCurrency } = useCurrency();
   const ym = localYearMonth();
   const month = txs.filter((t) => (t.date || '').startsWith(ym));
@@ -676,9 +712,9 @@ function BudgetWidget({ txs }: { txs: Tx[] }) {
       </div>
     </div>
   );
-}
+});
 
-function GoalsWidget({ goals }: { goals: Goal[] }) {
+const GoalsWidget = React.memo(function GoalsWidget({ goals }: { goals: Goal[] }) {
   if (!goals.length) return <Empty text="Set a goal for this month." href="/app/goals" cta="Add a goal" />;
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -700,9 +736,9 @@ function GoalsWidget({ goals }: { goals: Goal[] }) {
       })}
     </div>
   );
-}
+});
 
-function ReadingWidget({ books, color }: { books: Book[]; color: string }) {
+const ReadingWidget = React.memo(function ReadingWidget({ books, color }: { books: Book[]; color: string }) {
   const reading = books.filter((b) => b.status === 'Reading');
   const finished = books.filter((b) => b.status === 'Completed').length;
   if (!books.length) return <Empty text="Add the book you're reading." href="/app/books" cta="Add a book" />;
@@ -725,9 +761,9 @@ function ReadingWidget({ books, color }: { books: Book[]; color: string }) {
       })}
     </div>
   );
-}
+});
 
-function NotesWidget() {
+const NotesWidget = React.memo(function NotesWidget() {
   const [text, setText] = useLocal<string>('cadence_dashboard_notes', '');
   return (
     <textarea
@@ -737,7 +773,7 @@ function NotesWidget() {
       className="w-full h-full min-h-[120px] resize-none bg-black/20 rounded-xl p-3 text-sm text-zinc-200 placeholder:text-zinc-600 border border-white/[0.05] focus:outline-none focus:border-white/15"
     />
   );
-}
+});
 
 /* ------------------------------------------------------------------ page */
 
@@ -751,6 +787,14 @@ export default function Dashboard() {
   const [rawLayout, setRawLayout] = useLocal<WidgetConfig[] | null>('cadence_dashboard_layout', null);
   const layout = mergeLayout(rawLayout);
   const [customizing, setCustomizing] = useState(false);
+
+  const handleAddTodo = useCallback((t: Partial<Todo>) => {
+    addTodo(t);
+  }, [addTodo]);
+
+  const handleUpdateTodo = useCallback((id: string, p: Partial<Todo>) => {
+    updateTodo(id, { ...p, completed: p.tag === 'Done' } as any);
+  }, [updateTodo]);
 
   const save = (next: WidgetConfig[]) => setRawLayout(next);
   const patch = (id: WidgetId, p: Partial<WidgetConfig>) => save(layout.map((w) => (w.id === id ? { ...w, ...p } : w)));
@@ -774,7 +818,7 @@ export default function Dashboard() {
       case 'today': return <TodayWidget todos={todos} habitsDone={habitsDone} habitsTotal={habits.length} classes={classesToday} />;
       case 'habits': return <HabitsWidget />;
       case 'habitChart': return <HabitChartWidget color={w.color} />;
-      case 'tasks': return <TasksWidget todos={todos} add={(t) => addTodo(t)} update={(id, p) => updateTodo(id, { ...p, completed: p.tag === 'Done' } as any)} />;
+      case 'tasks': return <TasksWidget todos={todos} add={handleAddTodo} update={handleUpdateTodo} />;
       case 'focus': return <FocusWidget color={w.color} />;
       case 'schedule': return <ScheduleWidget color={w.color} />;
       case 'budget': return <BudgetWidget txs={txs} />;

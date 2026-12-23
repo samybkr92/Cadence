@@ -44,11 +44,6 @@ export default function TelemetryMatrixPage() {
     totalXp: 0,
   });
 
-  const safeFetch = (url: string) =>
-    fetch(url)
-      .then((r) => (r.ok ? r.json() : []))
-      .catch(() => []);
-
   const readLocalArrLen = (key: string): number => {
     try {
       const raw = localStorage.getItem(key);
@@ -63,81 +58,32 @@ export default function TelemetryMatrixPage() {
   const fetchStats = async () => {
     setLoading(true);
     try {
-      const [
-        todos,
-        habits,
-        gym,
-        meals,
-        groceries,
-        studies,
-        skills,
-        books,
-        movies,
-        finance,
-        wishlist,
-        goals,
-        future,
-        ideas,
-        achievements,
-      ] = await Promise.all([
-        safeFetch('/api/modules/todos'),
-        safeFetch('/api/modules/habits'),
-        safeFetch('/api/modules/gym'),
-        safeFetch('/api/modules/meals'),
-        safeFetch('/api/modules/groceries'),
-        safeFetch('/api/modules/studies'),
-        safeFetch('/api/modules/skills'),
-        safeFetch('/api/modules/books'),
-        safeFetch('/api/modules/movies'),
-        safeFetch('/api/modules/finance'),
-        safeFetch('/api/modules/wishlist'),
-        safeFetch('/api/modules/goals'),
-        safeFetch('/api/modules/future'),
-        safeFetch('/api/modules/ideas'),
-        safeFetch('/api/modules/achievements'),
-      ]);
+      const res = await fetch('/api/overview', { cache: 'no-store' });
+      const data = res.ok ? await res.json() : {};
 
-      let exp = 0;
-      let inc = 0;
-      if (Array.isArray(finance)) {
-        finance.forEach((t) => {
-          const kind = String(t?.type || '').toLowerCase();
-          if (kind === 'expense') exp += Number(t.amount) || 0;
-          else if (kind === 'income') inc += Number(t.amount) || 0;
-        });
-      }
-
-      let xp = 0;
-      if (Array.isArray(achievements)) {
-        xp = achievements.reduce((a, b) => a + (Number(b.xp) || 500), 0);
-      }
-
-      const apiStudies = Array.isArray(studies) ? studies.length : 0;
       const localStudies = readLocalArrLen('cadence_study_subjects');
-      const apiHabits = Array.isArray(habits) ? habits.length : 0;
       const localHabits = readLocalArrLen('cadence_habits_list');
-      const apiGym = Array.isArray(gym) ? gym.length : 0;
       const localGym = readLocalArrLen('cadence_gym_exercises');
 
       setStats({
-        todosCount: Array.isArray(todos) ? todos.length : 0,
-        habitsCount: Math.max(apiHabits, localHabits),
-        gymCount: Math.max(apiGym, localGym),
-        mealsCount: Array.isArray(meals) ? meals.length : 0,
-        groceriesCount: Array.isArray(groceries) ? groceries.length : 0,
-        studiesCount: Math.max(apiStudies, localStudies),
-        skillsCount: Array.isArray(skills) ? skills.length : 0,
-        booksCount: Array.isArray(books) ? books.length : 0,
-        moviesCount: Array.isArray(movies) ? movies.length : 0,
-        financeCount: Array.isArray(finance) ? finance.length : 0,
-        wishlistCount: Array.isArray(wishlist) ? wishlist.length : 0,
-        goalsCount: Array.isArray(goals) ? goals.length : 0,
-        futureCount: Array.isArray(future) ? future.length : 0,
-        ideasCount: Array.isArray(ideas) ? ideas.length : 0,
-        achievementsCount: Array.isArray(achievements) ? achievements.length : 0,
-        totalExpenses: exp,
-        totalIncome: inc,
-        totalXp: xp,
+        todosCount: Number(data.todosCount) || 0,
+        habitsCount: Math.max(Number(data.habitsCount) || 0, localHabits),
+        gymCount: Math.max(Number(data.gymCount) || 0, localGym),
+        mealsCount: Number(data.mealsCount) || 0,
+        groceriesCount: Number(data.groceriesCount) || 0,
+        studiesCount: Math.max(Number(data.studiesCount) || 0, localStudies),
+        skillsCount: Number(data.skillsCount) || 0,
+        booksCount: Number(data.booksCount) || 0,
+        moviesCount: Number(data.moviesCount) || 0,
+        financeCount: Number(data.financeCount) || 0,
+        wishlistCount: Number(data.wishlistCount) || 0,
+        goalsCount: Number(data.goalsCount) || 0,
+        futureCount: Number(data.futureCount) || 0,
+        ideasCount: Number(data.ideasCount) || 0,
+        achievementsCount: Number(data.achievementsCount) || 0,
+        totalExpenses: Number(data.totalExpenses) || 0,
+        totalIncome: Number(data.totalIncome) || 0,
+        totalXp: Number(data.totalXp) || 0,
       });
     } catch {
     } finally {
