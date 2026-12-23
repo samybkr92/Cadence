@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Syne, JetBrains_Mono, Space_Grotesk, Plus_Jakarta_Sans } from 'next/font/google';
+import { AppearanceBootstrap } from '@/components/shell/AppearanceBootstrap';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
@@ -20,7 +21,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
       className={`dark ${inter.variable} ${syne.variable} ${mono.variable} ${grotesk.variable} ${jakarta.variable}`}
     >
-      <body className={`${inter.className} min-h-screen bg-black text-[#f4f4f6]`}>{children}</body>
+      <body className={`${inter.className} min-h-screen bg-black text-[#f4f4f6]`}>
+        <AppearanceBootstrap />
+        {children}
+      </body>
     </html>
   );
 }

@@ -31,6 +31,7 @@ import {
   CalendarPlus,
 } from 'lucide-react';
 import { daysUntil, localDateKey } from '@/lib/dates';
+import { useAppearance, formatDatePref, confirmDeleteIfEnabled } from '@/lib/appearance';
 
 export type ChapterStatus = 'not_started' | 'in_progress' | 'review' | 'done';
 export type ChapterPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -203,10 +204,20 @@ function ChapterFocusTimer({
 }: {
   onLogMinutes: (mins: number) => void;
 }) {
-  const [duration, setDuration] = useState(25);
-  const [left, setLeft] = useState(25 * 60);
+  const { appearance } = useAppearance();
+  const defFocus = Math.max(5, Math.min(120, Number(appearance.focusMinutes) || 25));
+  const defBreak = Math.max(2, Math.min(30, Number(appearance.breakMinutes) || 5));
+  const [duration, setDuration] = useState(defFocus);
+  const [left, setLeft] = useState(defFocus * 60);
   const [running, setRunning] = useState(false);
   const startedRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!running) {
+      setDuration(defFocus);
+      setLeft(defFocus * 60);
+    }
+  }, [defFocus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!running) return;
@@ -244,13 +255,14 @@ function ChapterFocusTimer({
 
   const mm = String(Math.floor(left / 60)).padStart(2, '0');
   const ss = String(left % 60).padStart(2, '0');
+  const presets = Array.from(new Set([defBreak, 15, defFocus, 50])).sort((a, b) => a - b);
 
   return (
     <div className="p-3.5 rounded-2xl bg-black/30 border border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         <span className="text-xl font-semibold text-white tabular-nums">{mm}:{ss}</span>
-        <div className="flex gap-1">
-          {[15, 25, 50].map((m) => (
+        <div className="flex flex-wrap gap-1">
+          {presets.map((m) => (
             <button
               type="button"
               key={m}
@@ -264,7 +276,7 @@ function ChapterFocusTimer({
                 duration === m ? 'bg-white/15 text-white' : 'text-zinc-500 hover:text-white'
               }`}
             >
-              {m}m
+              {m === defBreak ? `Break ${m}m` : `${m}m`}
             </button>
           ))}
         </div>
@@ -293,6 +305,7 @@ function ChapterFocusTimer({
 
 /* ----------------------------------------------------- Main Component */
 export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number }) {
+  const { appearance } = useAppearance();
   const [hydrated, setHydrated] = useState(false);
   const [subjects, setSubjects] = useState<SubjectCourse[]>([]);
   const [prefs, setPrefs] = useState<BoardPrefs>(DEFAULT_PREFS);
@@ -438,6 +451,8 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
   };
 
   const deleteChapter = (subId: string, chapId: string) => {
+    const ch = subjects.find((s) => s.id === subId)?.chapters.find((c) => c.id === chapId);
+    if (!confirmDeleteIfEnabled(ch?.name || 'chapter', appearance.confirmDelete)) return;
     if (drawer?.subjectId === subId && drawer?.chapterId === chapId) setDrawer(null);
     updateSubjects((prev) =>
       prev.map((s) => (s.id === subId ? { ...s, chapters: s.chapters.filter((c) => c.id !== chapId) } : s))
@@ -1178,7 +1193,7 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
                         {fmtMins(ch.loggedMinutes)} / {fmtMins(ch.estMinutes)}
                       </td>
                       <td className="py-2.5 px-3 text-zinc-400 tabular-nums whitespace-nowrap">
-                        {ch.nextReviewDate || '—'}
+                        {ch.nextReviewDate ? formatDatePref(ch.nextReviewDate, appearance.dateFormat) : '—'}
                       </td>
                       <td className="py-2.5 px-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-1">
@@ -1331,7 +1346,11 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
                     </button>
                     <button
                       type="button"
-                      onClick={() => updateSubjects((prev) => prev.filter((s) => s.id !== sub.id))}
+                      onClick={() => {
+                        if (confirmDeleteIfEnabled(sub.name || sub.code, appearance.confirmDelete)) {
+                          updateSubjects((prev) => prev.filter((s) => s.id !== sub.id));
+                        }
+                      }}
                       title="Delete subject"
                       className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 transition"
                     >
@@ -1601,7 +1620,7 @@ export function ChapterBoards({ openAddSignal = 0 }: { openAddSignal?: number })
               <div>
                 <div className="font-semibold text-amber-300 flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5" />
-                  Next review: {activeDrawerData.ch.nextReviewDate || 'Not scheduled'}
+                  Next review: {activeDrawerData.ch.nextReviewDate ? formatDatePref(activeDrawerData.ch.nextReviewDate, appearance.dateFormat) : 'Not scheduled'}
                 </div>
                 <div className="text-zinc-400 mt-0.5">Completed {activeDrawerData.ch.reviewCount} review{activeDrawerData.ch.reviewCount === 1 ? '' : 's'}</div>
               </div>

@@ -24,6 +24,7 @@ import {
   type Day,
   type Slot,
 } from '@/lib/timetable';
+import { useAppearance, formatTimePref } from '@/lib/appearance';
 
 const SHORT: Record<Day, string> = {
   Monday: 'Mon',
@@ -58,6 +59,8 @@ function useNow() {
 
 export function Timetable() {
   const { config, schedule, setConfig, setCell, setCells } = useTimetable();
+  const { appearance } = useAppearance();
+  const fmtT = (t: string) => formatTimePref(t, appearance.timeFormat);
   const [editLayout, setEditLayout] = useState(false);
   const [editing, setEditing] = useState<{ day: Day; slot: Slot; cell: Cell } | null>(null);
   const now = useNow();
@@ -168,7 +171,7 @@ export function Timetable() {
               <span className="text-white font-medium">{schedule[today]?.[(current || next)!.id]?.code}</span>
               <span className="text-zinc-500 tabular-nums">
                 {' '}
-                {current ? `until ${current.end}` : `at ${next!.start}`}
+                {current ? `until ${fmtT(current.end)}` : `at ${fmtT(next!.start)}`}
                 {schedule[today]?.[(current || next)!.id]?.room ? ` · ${schedule[today][(current || next)!.id].room}` : ''}
               </span>
             </div>
@@ -254,8 +257,8 @@ export function Timetable() {
               </div>
             ) : (
               <div key={`${s.id}-h`} className="flex flex-col justify-center px-2">
-                <span className={`text-sm font-medium tabular-nums ${live ? 'text-[#c4b5fd]' : 'text-zinc-300'}`}>{s.start}</span>
-                <span className="text-[11px] text-zinc-600 tabular-nums">{s.end} · {fmtDuration(Math.max(0, toMinutes(s.end) - toMinutes(s.start)))}</span>
+                <span className={`text-sm font-medium tabular-nums ${live ? 'text-[#c4b5fd]' : 'text-zinc-300'}`}>{fmtT(s.start)}</span>
+                <span className="text-[11px] text-zinc-600 tabular-nums">{fmtT(s.end)} · {fmtDuration(Math.max(0, toMinutes(s.end) - toMinutes(s.start)))}</span>
               </div>
             );
 

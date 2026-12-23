@@ -24,6 +24,7 @@ import {
   FileText,
   ArrowRight,
   Settings,
+  UserRound,
   X,
 } from 'lucide-react';
 import { getPages, type CustomPage } from '@/lib/customPages';
@@ -40,6 +41,7 @@ type PaletteEntry =
 
 const QUICK_NAV = [
   { label: 'Overview Dashboard', href: '/app', icon: LayoutGrid },
+  { label: 'Profile, Friends & Challenges', href: '/app/profile', icon: UserRound },
   { label: 'To-Do List', href: '/app/todos', icon: CheckSquare },
   { label: 'Daily Habit Tracker', href: '/app/habits', icon: Flame },
   { label: 'Sport & Gym Hub', href: '/app/gym', icon: Dumbbell },

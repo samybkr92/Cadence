@@ -136,6 +136,27 @@ export default function WeeklyReviewPage() {
     downloadCsv(`cadence_study_${ym}.csv`, rows);
   };
 
+  const exportGoalsCsv = () => {
+    downloadCsv(`cadence_goals_${ym}.csv`, [
+      ['Title', 'Current', 'Target', 'Unit', 'Progress %'],
+      ...goals.map((g: any) => {
+        const cur = Number(g.currentValue ?? g.progress) || 0;
+        const tgt = Math.max(1, Number(g.targetValue ?? g.target) || 1);
+        return [g.title || '', cur, tgt, g.unit || '', Math.min(100, Math.round((cur / tgt) * 100))];
+      }),
+    ]);
+  };
+
+  const exportHabitsCsv = () => {
+    const daysInMonth = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+    const header = ['Habit', ...Array.from({ length: daysInMonth }, (_, i) => `D${i + 1}`)];
+    const rows = habits.map((h) => [
+      h.name,
+      ...Array.from({ length: daysInMonth }, (_, i) => (matrix[i + 1]?.[h.id] ? '1' : '0')),
+    ]);
+    downloadCsv(`cadence_habits_${ym}.csv`, [header, ...rows]);
+  };
+
   return (
     <div className="w-full min-h-full p-4 sm:p-6 lg:p-10 max-w-6xl mx-auto flex flex-col gap-6">
       <PageCover
@@ -244,6 +265,20 @@ export default function WeeklyReviewPage() {
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs text-white transition"
           >
             <Download className="w-3.5 h-3.5" /> Tasks CSV
+          </button>
+          <button
+            type="button"
+            onClick={exportHabitsCsv}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs text-white transition"
+          >
+            <Download className="w-3.5 h-3.5" /> Habits CSV
+          </button>
+          <button
+            type="button"
+            onClick={exportGoalsCsv}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs text-white transition"
+          >
+            <Download className="w-3.5 h-3.5" /> Goals CSV
           </button>
           <button
             type="button"

@@ -57,15 +57,52 @@ export default function WorkspaceLayout({
   }, []);
 
   useEffect(() => {
+    let gPressed = false;
+    let gTimer: ReturnType<typeof setTimeout> | null = null;
+    const GO_ROUTES: Record<string, string> = {
+      d: '/app',
+      t: '/app/todos',
+      h: '/app/habits',
+      g: '/app/goals',
+      s: '/app/study',
+      b: '/app/budget',
+      r: '/app/review',
+      w: '/app/gym',
+      m: '/app/meals',
+      p: '/app/plans',
+      i: '/app/ideas',
+      u: '/app/profile',
+      ',': '/app/settings',
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsCommandPaletteOpen((open) => !open);
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const inInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
+      if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (gPressed && GO_ROUTES[k]) {
+        e.preventDefault();
+        gPressed = false;
+        if (gTimer) clearTimeout(gTimer);
+        router.push(GO_ROUTES[k]);
+        return;
+      }
+      if (k === 'g') {
+        gPressed = true;
+        if (gTimer) clearTimeout(gTimer);
+        gTimer = setTimeout(() => { gPressed = false; }, 900);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (gTimer) clearTimeout(gTimer);
+    };
+  }, [router]);
 
   const handleExportBackup = async () => {
     try {
@@ -110,7 +147,7 @@ export default function WorkspaceLayout({
     <UserProvider user={user} onChange={setUser}>
     <CurrencyProvider>
       <ThemeProvider>
-        <div className="w-full h-[100dvh] overflow-hidden flex bg-black text-zinc-100">
+        <div className="cad-app-shell w-full h-[100dvh] overflow-hidden flex bg-[var(--ws-bg)] text-zinc-100">
           <AppSidebar
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
             onExportBackup={handleExportBackup}

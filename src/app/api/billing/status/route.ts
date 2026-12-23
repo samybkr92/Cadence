@@ -9,12 +9,15 @@ export async function GET() {
 
   const stripeConfigured = Boolean(
     process.env.STRIPE_SECRET_KEY &&
-      (process.env.STRIPE_PRICE_PRO_MONTHLY || process.env.STRIPE_PRICE_STUDENT_MONTHLY)
+      (process.env.STRIPE_PRICE_BASIC_MONTHLY ||
+        process.env.STRIPE_PRICE_PRO_MONTHLY ||
+        process.env.STRIPE_PRICE_STUDENT_MONTHLY)
   );
+  const chargilyConfigured = Boolean(process.env.CHARGILY_SECRET_KEY);
 
   return NextResponse.json({
     stripeConfigured,
-    plan: 'free',
+    chargilyConfigured,
     email: user.email,
   });
 }

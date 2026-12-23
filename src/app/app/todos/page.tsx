@@ -41,7 +41,9 @@ function normalizeTodo(raw: any): TodoItem {
   };
 }
 
-function formatDue(due: string) {
+import { useAppearance, formatDatePref, confirmDeleteIfEnabled } from '@/lib/appearance';
+
+function formatDue(due: string, fmt: ReturnType<typeof useAppearance>['appearance']['dateFormat'] = 'pretty') {
   if (!due) return '';
   const d = parseLocalDate(due);
   if (!d) return due;
@@ -49,7 +51,7 @@ function formatDue(due: string) {
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Tomorrow';
   if (diff === -1) return 'Yesterday';
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return formatDatePref(due, fmt);
 }
 
 function isOverdue(t: TodoItem) {
@@ -59,6 +61,10 @@ function isOverdue(t: TodoItem) {
 }
 
 export default function TasksPage() {
+  const { appearance } = useAppearance();
+  const safeDelete = (id: string, title: string) => {
+    if (confirmDeleteIfEnabled(title, appearance.confirmDelete)) deleteItem(id);
+  };
   const { items: todos, loading, addItem, deleteItem, updateItem } = useCadenceModule<TodoItem>(
     'todos',
     normalizeTodo
@@ -291,7 +297,7 @@ export default function TasksPage() {
                     )}
                     {t.dueDate && (
                       <span className={`text-xs tabular-nums ${late ? 'text-rose-400' : 'text-zinc-500'}`}>
-                        {formatDue(t.dueDate)}
+                        {formatDue(t.dueDate, appearance.dateFormat)}
                       </span>
                     )}
                     <select
@@ -317,7 +323,7 @@ export default function TasksPage() {
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
                     <button
-                      onClick={() => deleteItem(t.id)}
+                      onClick={() => safeDelete(t.id, t.title)}
                       aria-label="Delete task"
                       className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-white/[0.05] transition"
                     >
@@ -388,7 +394,7 @@ export default function TasksPage() {
                   >
                     <div className={`text-sm ${s === 'Done' ? 'text-zinc-500 line-through' : 'text-zinc-100'}`}>{t.title}</div>
                     <div className="mt-2 flex items-center justify-between">
-                      <span className={`text-xs ${isOverdue(t) ? 'text-rose-400' : 'text-zinc-500'}`}>{formatDue(t.dueDate)}</span>
+                      <span className={`text-xs ${isOverdue(t) ? 'text-rose-400' : 'text-zinc-500'}`}>{formatDue(t.dueDate, appearance.dateFormat)}</span>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition">
                         {STATUSES.filter((x) => x !== s).map((x) => (
                           <button
@@ -399,7 +405,7 @@ export default function TasksPage() {
                             {x}
                           </button>
                         ))}
-                        <button onClick={() => deleteItem(t.id)} aria-label="Delete task" className="p-1 text-zinc-500 hover:text-rose-400">
+                        <button onClick={() => safeDelete(t.id, t.title)} aria-label="Delete task" className="p-1 text-zinc-500 hover:text-rose-400">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>

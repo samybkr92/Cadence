@@ -11,17 +11,23 @@
   --text-dim: #9ca3af;
   --accent: #60a5fa;
   --accent-2: #a78bfa;
-  --r-card: 28px;
+  --r-card: 26px;
   --r-inner: 16px;
+  --r-btn: 9999px;
   --ws-bg: #000000;
   --sb-bg: #050506;
   --sb-w: 288px;
   --content-max: 1280px;
   --tint-alpha: 0.6;
   --surface-alpha: 0.65;
+  --blur-px: 14px;
   --pattern-alpha: 0.5;
   --cell-r: 7px;
   --cell-gap: 6px;
+  --ws-tracking: -0.005em;
+  --heading-weight: 600;
+  --wp-url: none;
+  --wp-dim: 0.72;
 }
 
 * {
@@ -31,19 +37,19 @@
 
 body {
   margin: 0;
-  background-color: #000000;
+  background-color: var(--ws-bg);
   color: var(--text-main);
   font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   font-feature-settings: 'cv11', 'ss01';
-  letter-spacing: -0.005em;
+  letter-spacing: var(--ws-tracking);
 }
 
-::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); }
 
 :focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.3));
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, rgba(255, 255, 255, 0.3));
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -74,7 +80,7 @@ body {
 .cadence-card {
   background: var(--glass-card);
   border: 1px solid var(--glass-border);
-  border-radius: 14px;
+  border-radius: var(--r-card);
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -83,11 +89,17 @@ body {
   border-color: rgba(255, 255, 255, 0.12);
 }
 
+/* Grayscale focus mode */
+[data-grayscale="on"] body {
+  filter: grayscale(1);
+}
+
 /* Scrollbar styles */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.25); }
+[data-color-mode="light"] ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); }
 [data-scrollbar="minimal"] ::-webkit-scrollbar { width: 3px; height: 3px; }
 [data-scrollbar="hidden"] ::-webkit-scrollbar { width: 0px; height: 0px; }
 [data-scrollbar="hidden"] * { scrollbar-width: none; }
@@ -104,19 +116,58 @@ button {
   pointer-events: auto !important;
 }
 
-/* ---------- Workspace styling ---------- */
+/* ---------- Workspace styling (applies across ALL pages) ---------- */
 main.cad-workspace {
+  position: relative;
   background-color: var(--ws-bg);
   overscroll-behavior: contain;
+  letter-spacing: var(--ws-tracking);
 }
 
+/* Optional custom wallpaper with dark dim overlay */
+[data-wallpaper="on"] main.cad-workspace {
+  background-image:
+    linear-gradient(
+      rgba(0, 0, 0, var(--wp-dim)),
+      rgba(0, 0, 0, var(--wp-dim))
+    ),
+    var(--wp-url) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-attachment: fixed !important;
+}
+
+/* Hide optional page headers / block editors globally */
+[data-show-covers="off"] main.cad-workspace header.cad-page-cover {
+  display: none !important;
+}
+[data-show-blocks="off"] main.cad-workspace .cad-block-editor {
+  display: none !important;
+}
+
+/* Header scale */
+[data-header-scale="compact"] main.cad-workspace header.cad-page-cover input[aria-label="Page title"] {
+  font-size: 1.55rem !important;
+  padding-top: 0.25rem !important;
+}
+[data-header-scale="large"] main.cad-workspace header.cad-page-cover input[aria-label="Page title"] {
+  font-size: 3.1rem !important;
+}
+
+/* Universal card surface selector — applies to ALL 16+ modules, not just Dashboard */
 main.cad-workspace .cad-card,
 main.cad-workspace .rounded-3xl,
-main.cad-workspace section.rounded-2xl {
+main.cad-workspace :is(div, section, article, form):is(
+  .rounded-2xl,
+  .rounded-\[22px\],
+  .rounded-\[24px\],
+  .rounded-\[26px\],
+  .rounded-\[28px\]
+):not(.cad-no-surface) {
   border-radius: var(--r-card);
 }
+
 main.cad-workspace .rounded-xl { border-radius: var(--r-inner); }
-main.cad-workspace .shadow-xl, main.cad-workspace .shadow-2xl { box-shadow: none; }
 
 /* Content width scaling */
 main.cad-workspace > div {
@@ -124,73 +175,205 @@ main.cad-workspace > div {
 }
 
 /* Density */
-[data-density="compact"] main.cad-workspace > div { padding: 1.15rem !important; gap: 0.85rem !important; }
-[data-density="spacious"] main.cad-workspace > div { padding: 2.5rem !important; gap: 1.85rem !important; }
+[data-density="compact"] main.cad-workspace > div { padding: 1.1rem !important; gap: 0.8rem !important; }
+[data-density="compact"] main.cad-workspace .cad-card { padding: 0.9rem !important; }
+[data-density="spacious"] main.cad-workspace > div { padding: 2.6rem !important; gap: 2rem !important; }
 
-/* Card styles */
+/* Card styles applied to EVERY module card */
 .cad-card {
   border-radius: var(--r-card);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
-main.cad-workspace [class~="bg-white/[0.02]"],
-main.cad-workspace [class~="bg-white/[0.03]"],
-main.cad-workspace [class~="bg-[#101014]"] {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, calc(0.055 * var(--surface-alpha))),
-    rgba(255, 255, 255, calc(0.02 * var(--surface-alpha)))
-  );
+/* Base surface matching for hardcoded dark cards across all pages */
+main.cad-workspace :is(div, section, article, form):is(
+  [class~="bg-white/[0.02]"],
+  [class~="bg-white/[0.025]"],
+  [class~="bg-white/[0.03]"],
+  [class~="bg-[#101013]"],
+  [class~="bg-[#101014]"],
+  [class~="bg-[#111116]"],
+  [class~="bg-[#121216]"],
+  [class~="bg-[#131317]"],
+  [class~="bg-[#141418]"]
+) {
+  border-radius: var(--r-card);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
-[data-card-style="tinted"] main.cad-workspace .cad-card {
+/* 1. Tinted */
+[data-card-style="tinted"] main.cad-workspace :is(
+  .cad-card,
+  :is(div, section, article, form):is(
+    [class~="bg-white/[0.02]"],
+    [class~="bg-white/[0.025]"],
+    [class~="bg-white/[0.03]"],
+    [class~="bg-[#101013]"],
+    [class~="bg-[#101014]"],
+    [class~="bg-[#111116]"],
+    [class~="bg-[#121216]"],
+    [class~="bg-[#131317]"],
+    [class~="bg-[#141418]"]
+  )
+) {
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, var(--accent) calc(16% * var(--tint-alpha)), rgba(255, 255, 255, calc(0.05 * var(--surface-alpha)))),
+    color-mix(in srgb, var(--accent) calc(15% * var(--tint-alpha)), rgba(255, 255, 255, calc(0.05 * var(--surface-alpha)))),
     rgba(255, 255, 255, calc(0.02 * var(--surface-alpha))) 62%
   ) !important;
-  border-color: color-mix(in srgb, var(--accent) calc(28% * var(--tint-alpha)), rgba(255, 255, 255, 0.08)) !important;
+  border-color: color-mix(in srgb, var(--accent) calc(26% * var(--tint-alpha)), rgba(255, 255, 255, 0.08)) !important;
 }
-[data-card-style="solid"] main.cad-workspace .cad-card {
-  background: color-mix(in srgb, var(--ws-bg) 88%, #ffffff) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+
+/* 2. Solid */
+[data-card-style="solid"] main.cad-workspace :is(
+  .cad-card,
+  :is(div, section, article, form):is(
+    [class~="bg-white/[0.02]"],
+    [class~="bg-white/[0.025]"],
+    [class~="bg-white/[0.03]"],
+    [class~="bg-[#101013]"],
+    [class~="bg-[#101014]"],
+    [class~="bg-[#111116]"],
+    [class~="bg-[#121216]"],
+    [class~="bg-[#131317]"],
+    [class~="bg-[#141418]"]
+  )
+) {
+  background: color-mix(in srgb, var(--ws-bg) 90%, #ffffff) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
 }
-[data-card-style="outline"] main.cad-workspace .cad-card {
+
+/* 3. Outline */
+[data-card-style="outline"] main.cad-workspace :is(
+  .cad-card,
+  :is(div, section, article, form):is(
+    [class~="bg-white/[0.02]"],
+    [class~="bg-white/[0.025]"],
+    [class~="bg-white/[0.03]"],
+    [class~="bg-[#101013]"],
+    [class~="bg-[#101014]"],
+    [class~="bg-[#111116]"],
+    [class~="bg-[#121216]"],
+    [class~="bg-[#131317]"],
+    [class~="bg-[#141418]"]
+  )
+) {
   background: transparent !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
 }
-[data-card-style="glass"] main.cad-workspace .cad-card {
+
+/* 4. Glass */
+[data-card-style="glass"] main.cad-workspace :is(
+  .cad-card,
+  :is(div, section, article, form):is(
+    [class~="bg-white/[0.02]"],
+    [class~="bg-white/[0.025]"],
+    [class~="bg-white/[0.03]"],
+    [class~="bg-[#101013]"],
+    [class~="bg-[#101014]"],
+    [class~="bg-[#111116]"],
+    [class~="bg-[#121216]"],
+    [class~="bg-[#131317]"],
+    [class~="bg-[#141418]"]
+  )
+) {
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, var(--accent) calc(14% * var(--tint-alpha)), rgba(255, 255, 255, 0.08)),
+    color-mix(in srgb, var(--accent) calc(13% * var(--tint-alpha)), rgba(255, 255, 255, 0.08)),
     rgba(255, 255, 255, calc(0.03 * var(--surface-alpha)))
   ) !important;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(var(--blur-px));
+  -webkit-backdrop-filter: blur(var(--blur-px));
 }
-[data-card-style="minimal"] main.cad-workspace .cad-card {
-  background: rgba(255, 255, 255, calc(0.025 * var(--surface-alpha))) !important;
+
+/* 5. Minimal */
+[data-card-style="minimal"] main.cad-workspace :is(
+  .cad-card,
+  :is(div, section, article, form):is(
+    [class~="bg-white/[0.02]"],
+    [class~="bg-white/[0.025]"],
+    [class~="bg-white/[0.03]"],
+    [class~="bg-[#101013]"],
+    [class~="bg-[#101014]"],
+    [class~="bg-[#111116]"],
+    [class~="bg-[#121216]"],
+    [class~="bg-[#131317]"],
+    [class~="bg-[#141418]"]
+  )
+) {
+  background: rgba(255, 255, 255, calc(0.028 * var(--surface-alpha))) !important;
   border-color: transparent !important;
 }
 
-/* Borders */
-[data-border-style="none"] main.cad-workspace .cad-card,
-[data-border-style="none"] main.cad-workspace [class~="border-white/[0.08]"],
-[data-border-style="none"] main.cad-workspace [class~="border-white/10"] {
+/* 6. Elevated */
+[data-card-style="elevated"] main.cad-workspace :is(
+  .cad-card,
+  :is(div, section, article, form):is(
+    [class~="bg-white/[0.02]"],
+    [class~="bg-white/[0.025]"],
+    [class~="bg-white/[0.03]"],
+    [class~="bg-[#101013]"],
+    [class~="bg-[#101014]"],
+    [class~="bg-[#111116]"],
+    [class~="bg-[#121216]"],
+    [class~="bg-[#131317]"],
+    [class~="bg-[#141418]"]
+  )
+) {
+  background: color-mix(in srgb, var(--ws-bg) 86%, #ffffff) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 18px 36px -20px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+/* 7. Neon */
+[data-card-style="neon"] main.cad-workspace :is(
+  .cad-card,
+  :is(div, section, article, form):is(
+    [class~="bg-white/[0.02]"],
+    [class~="bg-white/[0.025]"],
+    [class~="bg-white/[0.03]"],
+    [class~="bg-[#101013]"],
+    [class~="bg-[#101014]"],
+    [class~="bg-[#111116]"],
+    [class~="bg-[#121216]"],
+    [class~="bg-[#131317]"],
+    [class~="bg-[#141418]"]
+  )
+) {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) calc(18% * var(--tint-alpha)), rgba(0, 0, 0, 0.55)),
+    color-mix(in srgb, var(--accent-2) calc(12% * var(--tint-alpha)), rgba(0, 0, 0, 0.65))
+  ) !important;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important;
+  box-shadow: 0 0 24px -10px color-mix(in srgb, var(--accent) 55%, transparent) !important;
+}
+
+/* Borders globally */
+[data-border-style="none"] main.cad-workspace :is(.cad-card, [class~="border-white/[0.08]"], [class~="border-white/[0.07]"], [class~="border-white/10"]) {
   border-color: transparent !important;
 }
-[data-border-style="subtle"] main.cad-workspace [class~="border-white/[0.08]"],
-[data-border-style="subtle"] main.cad-workspace [class~="border-white/10"] {
-  border-color: rgba(255, 255, 255, 0.06);
+[data-border-style="subtle"] main.cad-workspace :is([class~="border-white/[0.08]"], [class~="border-white/10"]) {
+  border-color: rgba(255, 255, 255, 0.07);
 }
-[data-border-style="crisp"] main.cad-workspace .cad-card,
-[data-border-style="crisp"] main.cad-workspace [class~="border-white/[0.08]"],
-[data-border-style="crisp"] main.cad-workspace [class~="border-white/10"] {
-  border-color: rgba(255, 255, 255, 0.16) !important;
+[data-border-style="crisp"] main.cad-workspace :is(.cad-card, [class~="border-white/[0.08]"], [class~="border-white/[0.07]"], [class~="border-white/10"]) {
+  border-color: rgba(255, 255, 255, 0.19) !important;
 }
-[data-border-style="accent"] main.cad-workspace .cad-card {
-  border-color: color-mix(in srgb, var(--accent) 42%, transparent) !important;
+[data-border-style="accent"] main.cad-workspace :is(.cad-card, [class~="border-white/[0.08]"]) {
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent) !important;
+}
+[data-border-style="glow"] main.cad-workspace :is(.cad-card, [class~="border-white/[0.08]"]) {
+  border-color: color-mix(in srgb, var(--accent) 62%, transparent) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent), 0 0 22px -12px var(--accent) !important;
+}
+
+/* Shadow depth */
+[data-shadow-depth="soft"] main.cad-workspace .cad-card {
+  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.45);
+}
+[data-shadow-depth="deep"] main.cad-workspace .cad-card {
+  box-shadow: 0 24px 52px -18px rgba(0, 0, 0, 0.75);
 }
 
 /* Glow intensity */
@@ -198,22 +381,102 @@ main.cad-workspace [class~="bg-[#101014]"] {
   box-shadow: 0 12px 32px -18px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 [data-glow="vivid"] main.cad-workspace .cad-card {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent), 0 16px 40px -14px color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 16px 44px -14px color-mix(in srgb, var(--accent) 52%, transparent);
 }
 
-/* Sidebar customization */
+/* Primary button shape + optional accent tinting across ALL pages */
+main.cad-workspace button.bg-white,
+main.cad-workspace a.bg-white {
+  border-radius: var(--r-btn) !important;
+}
+[data-accent-btns="on"] main.cad-workspace :is(button.bg-white, a.bg-white) {
+  background-color: var(--accent) !important;
+  color: #050507 !important;
+}
+[data-accent-btns="on"] main.cad-workspace :is(button.bg-white, a.bg-white):hover {
+  filter: brightness(1.08);
+}
+
+/* ---------- Light / Paper Mode (works cleanly across ALL pages) ---------- */
+[data-color-mode="light"] body,
+[data-color-mode="light"] main.cad-workspace {
+  background-color: var(--ws-bg) !important;
+  color: #111827 !important;
+}
+[data-color-mode="light"] aside.cad-sidebar {
+  background-color: var(--sb-bg) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+  color: #1f2937 !important;
+}
+[data-color-mode="light"] main.cad-workspace :is(.text-white, .text-zinc-100, .text-zinc-200) {
+  color: #111827 !important;
+}
+[data-color-mode="light"] main.cad-workspace :is(.text-zinc-300, .text-zinc-400) {
+  color: #4b5563 !important;
+}
+[data-color-mode="light"] main.cad-workspace :is(.text-zinc-500, .text-zinc-600) {
+  color: #6b7280 !important;
+}
+[data-color-mode="light"] aside.cad-sidebar :is(.text-white, .text-zinc-100, .text-zinc-200) {
+  color: #111827 !important;
+}
+[data-color-mode="light"] aside.cad-sidebar :is(.text-zinc-300, .text-zinc-400, .text-zinc-500) {
+  color: #4b5563 !important;
+}
+[data-color-mode="light"] main.cad-workspace :is(
+  .cad-card,
+  :is(div, section, article, form):is(
+    [class~="bg-white/[0.02]"],
+    [class~="bg-white/[0.025]"],
+    [class~="bg-white/[0.03]"],
+    [class~="bg-[#101013]"],
+    [class~="bg-[#101014]"],
+    [class~="bg-[#111116]"],
+    [class~="bg-[#121216]"],
+    [class~="bg-[#131317]"],
+    [class~="bg-[#141418]"]
+  )
+) {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 4px 18px -10px rgba(15, 23, 42, 0.14) !important;
+}
+[data-color-mode="light"] main.cad-workspace :is([class~="bg-black/20"], [class~="bg-black/25"], [class~="bg-black/30"], [class~="bg-black/35"], [class~="bg-black/40"], [class~="bg-black/50"], [class~="bg-black/60"]) {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+}
+[data-color-mode="light"] main.cad-workspace :is(input, select, textarea) {
+  color: #111827 !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+[data-color-mode="light"] main.cad-workspace button.bg-white {
+  background-color: #111827 !important;
+  color: #ffffff !important;
+}
+[data-color-mode="light"][data-accent-btns="on"] main.cad-workspace :is(button.bg-white, a.bg-white) {
+  background-color: var(--accent) !important;
+  color: #ffffff !important;
+}
+
+/* Sidebar customization & position */
 aside.cad-sidebar {
   background-color: var(--sb-bg);
 }
 @media (min-width: 1024px) {
   aside.cad-sidebar { width: var(--sb-w); }
+  [data-sidebar-pos="right"] .cad-app-shell {
+    flex-direction: row-reverse;
+  }
+  [data-sidebar-pos="right"] aside.cad-sidebar {
+    border-right: none;
+    border-left: 1px solid rgba(255, 255, 255, 0.06);
+  }
 }
 [data-sidebar-style="tinted"] aside.cad-sidebar {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--sb-bg)), var(--sb-bg) 45%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, var(--sb-bg)), var(--sb-bg) 48%);
 }
 [data-sidebar-style="transparent"] aside.cad-sidebar {
-  background: color-mix(in srgb, var(--ws-bg) 70%, transparent);
-  backdrop-filter: blur(18px);
+  background: color-mix(in srgb, var(--ws-bg) 68%, transparent);
+  backdrop-filter: blur(var(--blur-px));
 }
 [data-sidebar-style="floating"] aside.cad-sidebar {
   margin: 12px;
@@ -254,7 +517,7 @@ aside.cad-sidebar {
   color: var(--accent) !important;
 }
 
-/* Typography */
+/* Typography applied globally across ALL pages */
 main.cad-workspace .font-mono {
   font-family: inherit;
   font-variant-numeric: tabular-nums;
@@ -262,17 +525,17 @@ main.cad-workspace .font-mono {
 }
 main.cad-workspace .font-display-modern { font-family: inherit; letter-spacing: -0.02em; }
 
-[data-font="jakarta"] main.cad-workspace { font-family: var(--font-jakarta), var(--font-inter), sans-serif; }
-[data-font="grotesk"] main.cad-workspace { font-family: var(--font-grotesk), var(--font-inter), sans-serif; }
-[data-font="display"] main.cad-workspace :is(h1, h2, h3, input[aria-label="Page title"]) {
-  font-family: var(--font-syne), var(--font-inter), sans-serif !important;
-  letter-spacing: -0.015em;
-}
-[data-font="mono"] main.cad-workspace,
+[data-font="jakarta"] :is(body, main.cad-workspace) { font-family: var(--font-jakarta), var(--font-inter), sans-serif; }
+[data-font="grotesk"] :is(body, main.cad-workspace) { font-family: var(--font-grotesk), var(--font-inter), sans-serif; }
+[data-font="display"] :is(body, main.cad-workspace) { font-family: var(--font-syne), var(--font-inter), sans-serif; }
+[data-font="mono"] :is(body, main.cad-workspace),
 [data-font="mono"] main.cad-workspace .font-mono {
   font-family: var(--font-mono), monospace;
 }
 
+main.cad-workspace :is(h1, h2, h3, input[aria-label="Page title"]) {
+  font-weight: var(--heading-weight);
+}
 [data-heading-font="display"] main.cad-workspace :is(h1, h2, h3, input[aria-label="Page title"]) {
   font-family: var(--font-syne), var(--font-inter), sans-serif !important;
 }
@@ -307,13 +570,12 @@ main.cad-workspace select, main.cad-workspace textarea {
 main.cad-workspace [class~="bg-black/60"], main.cad-workspace [class~="bg-black/40"] {
   background-color: rgba(255, 255, 255, 0.05);
 }
-main.cad-workspace button.bg-white { border-radius: 9999px; }
 main.cad-workspace input[type="checkbox"] { accent-color: var(--accent); border-radius: 6px; }
 
 /* Empty states */
 main.cad-workspace [class~="border-dashed"] {
   border-style: solid;
-  border-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.07);
   background: radial-gradient(120% 140% at 50% 0%, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015) 60%);
 }
 main.cad-workspace .italic.text-zinc-600, main.cad-workspace .italic.text-zinc-500 {
@@ -324,10 +586,13 @@ main.cad-workspace .italic.text-zinc-600, main.cad-workspace .italic.text-zinc-5
 .accent-text { color: var(--accent); }
 .accent-bg { background: var(--accent); }
 
-/* Patterns */
+/* 12 Background Patterns */
 [data-pattern="dots"] main.cad-workspace {
-  background-image: radial-gradient(rgba(255, 255, 255, calc(0.14 * var(--pattern-alpha))) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(255, 255, 255, calc(0.15 * var(--pattern-alpha))) 1px, transparent 1px);
   background-size: 18px 18px;
+}
+[data-color-mode="light"][data-pattern="dots"] main.cad-workspace {
+  background-image: radial-gradient(rgba(15, 23, 42, calc(0.16 * var(--pattern-alpha))) 1px, transparent 1px);
 }
 [data-pattern="grid"] main.cad-workspace {
   background-image:
@@ -344,11 +609,35 @@ main.cad-workspace .italic.text-zinc-600, main.cad-workspace .italic.text-zinc-5
 [data-pattern="lines"] main.cad-workspace {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(255, 255, 255, calc(0.045 * var(--pattern-alpha))) 0px,
-    rgba(255, 255, 255, calc(0.045 * var(--pattern-alpha))) 1px,
+    rgba(255, 255, 255, calc(0.05 * var(--pattern-alpha))) 0px,
+    rgba(255, 255, 255, calc(0.05 * var(--pattern-alpha))) 1px,
     transparent 1px,
     transparent 14px
   );
+}
+[data-pattern="cross"] main.cad-workspace {
+  background-image:
+    radial-gradient(circle at center, rgba(255, 255, 255, calc(0.18 * var(--pattern-alpha))) 1.2px, transparent 1.2px),
+    linear-gradient(rgba(255, 255, 255, calc(0.04 * var(--pattern-alpha))) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, calc(0.04 * var(--pattern-alpha))) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+[data-pattern="mesh"] main.cad-workspace {
+  background-image:
+    radial-gradient(45% 40% at 20% 15%, color-mix(in srgb, var(--accent) calc(38% * var(--pattern-alpha)), transparent), transparent 70%),
+    radial-gradient(40% 35% at 85% 25%, color-mix(in srgb, var(--accent-2) calc(34% * var(--pattern-alpha)), transparent), transparent 70%),
+    radial-gradient(50% 45% at 50% 85%, color-mix(in srgb, var(--accent) calc(22% * var(--pattern-alpha)), transparent), transparent 70%);
+}
+[data-pattern="stars"] main.cad-workspace {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, calc(0.32 * var(--pattern-alpha))) 1px, transparent 1px),
+    radial-gradient(color-mix(in srgb, var(--accent) calc(45% * var(--pattern-alpha)), #fff) 1px, transparent 1px);
+  background-size: 64px 64px, 97px 97px;
+  background-position: 0 0, 29px 41px;
+}
+[data-pattern="noise"] main.cad-workspace {
+  background-image: radial-gradient(rgba(255, 255, 255, calc(0.09 * var(--pattern-alpha))) 0.8px, transparent 0.8px);
+  background-size: 6px 6px;
 }
 [data-pattern="glow"] main.cad-workspace {
   background-image:
@@ -405,7 +694,7 @@ input[type="range"].cad-slider {
   appearance: none;
   height: 5px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   outline: none;
 }
 input[type="range"].cad-slider::-webkit-slider-thumb {

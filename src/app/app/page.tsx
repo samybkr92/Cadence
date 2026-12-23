@@ -605,9 +605,10 @@ const FocusWidget = React.memo(function FocusWidget({ color }: { color: string }
     setLeft(length * 60);
   };
 
+  const defaultBreak = Math.max(2, Math.min(30, Number(appearance.breakMinutes) || 5));
   const presets = useMemo(
-    () => Array.from(new Set([15, 25, defaultMinutes, 50])).sort((a, b) => a - b),
-    [defaultMinutes]
+    () => Array.from(new Set([defaultBreak, 15, 25, defaultMinutes, 50])).sort((a, b) => a - b),
+    [defaultBreak, defaultMinutes]
   );
 
   const pct = 100 - (left / Math.max(1, length * 60)) * 100;
@@ -629,7 +630,7 @@ const FocusWidget = React.memo(function FocusWidget({ color }: { color: string }
         </button>
         <button onClick={resetTimer} aria-label="Reset" className="p-2 rounded-full bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]"><RotateCcw className="w-4 h-4" /></button>
       </div>
-      <div className="flex gap-1">
+      <div className="flex flex-wrap justify-center gap-1">
         {presets.map((m) => (
           <button
             key={m}
@@ -646,7 +647,7 @@ const FocusWidget = React.memo(function FocusWidget({ color }: { color: string }
             }}
             className={`px-2.5 py-1 rounded-full text-[11px] ${length === m ? 'bg-white/[0.14] text-white' : 'text-zinc-500 hover:text-white'}`}
           >
-            {m}m
+            {m === defaultBreak ? `Break ${m}m` : `${m}m`}
           </button>
         ))}
       </div>

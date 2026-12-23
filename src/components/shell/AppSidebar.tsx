@@ -8,6 +8,7 @@ import { useCurrency, CURRENCIES } from '@/context/CurrencyContext';
 import { SYNC_EVENT, SyncStatus, signOut } from '@/lib/sync';
 import { useUser, displayName } from '@/context/UserContext';
 import { usePlan } from '@/lib/billing';
+import { useAppearance } from '@/lib/appearance';
 import {
   CustomPage,
   PAGES_EVENT,
@@ -93,6 +94,7 @@ const NAV_GROUPS = [
   {
     title: 'Personal',
     items: [
+      { name: 'Profile', href: '/app/profile', color: '#f472b6', icon: UserRound },
       { name: 'Ideas', href: '/app/ideas', color: '#fde047', icon: Lightbulb },
       { name: 'Watchlist', href: '/app/movies', color: '#f87171', icon: Film },
     ],
@@ -151,7 +153,8 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
   const [editingName, setEditingName] = useState<string | null>(null);
   const menuContainerRef = React.useRef<HTMLDivElement | null>(null);
   const { user, setName } = useUser();
-  const { plan, planDef } = usePlan();
+  const { planDef, status: billingStatus, trialDaysLeft } = usePlan();
+  const { appearance } = useAppearance();
 
   useEffect(() => {
     onClose();
@@ -211,10 +214,12 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
     <aside className={`cad-sidebar fixed lg:static inset-y-0 left-0 z-50 w-[288px] max-w-[85vw] h-full border-r border-white/[0.05] flex flex-col shrink-0 select-none transition-transform duration-300 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
       {/* Brand */}
       <div className="h-[72px] px-5 flex items-center justify-between">
-        <Link href="/app" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-white/[0.14] to-white/[0.03] flex items-center justify-center transition group-hover:bg-white/[0.1]">
-            <CadenceLogo className="w-5 h-5 text-white" />
-          </div>
+        <Link href={appearance.defaultRoute || '/app'} className="flex items-center gap-3 group">
+          {appearance.showBrandLogo !== false && (
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-white/[0.14] to-white/[0.03] flex items-center justify-center transition group-hover:bg-white/[0.1]">
+              <CadenceLogo className="w-5 h-5 text-white" />
+            </div>
+          )}
           <div className="text-[17px] font-semibold tracking-tight text-white">Cadence</div>
         </Link>
         <button
@@ -305,6 +310,9 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
       <div ref={menuContainerRef} className="relative p-2 m-3 rounded-3xl bg-white/[0.03] border border-white/[0.05]">
         {menuOpen && (
           <div className="absolute bottom-full left-0 right-0 mb-2 p-2 rounded-2xl bg-[#111114] border border-white/[0.08] shadow-2xl space-y-0.5 z-30">
+            <Link href="/app/profile" onClick={() => setMenuOpen(false)} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
+              <UserRound className="w-4 h-4 text-pink-400" /> Profile &amp; Friends
+            </Link>
             {editingName !== null ? (
               <form
                 onSubmit={async (e) => { e.preventDefault(); await setName(editingName); setEditingName(null); }}
@@ -324,7 +332,9 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
             </Link>
             <Link href="/app/settings?tab=billing" onClick={() => setMenuOpen(false)} className="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
               <span className="flex items-center gap-2.5"><Crown className="w-4 h-4 text-amber-400" /> Plan &amp; Billing</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/[0.08] text-zinc-200 font-medium">{planDef.name}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 font-medium">
+                {billingStatus === 'trialing' ? `${trialDaysLeft}d trial` : planDef.name}
+              </span>
             </Link>
             <button onClick={() => { setCustomizing((v) => !v); setMenuOpen(false); }} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-zinc-300 hover:text-white hover:bg-white/[0.06]">
               <SlidersHorizontal className="w-4 h-4 text-zinc-500" /> {customizing ? 'Done customizing sidebar' : 'Customize sidebar'}
@@ -353,15 +363,15 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
           <span className="flex-1 min-w-0">
             <span className="flex items-center gap-1.5">
               <span className="text-[13px] text-zinc-200 truncate">{user.name || displayName(user) || userEmail}</span>
-              {plan !== 'free' && (
-                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 uppercase shrink-0">
-                  {planDef.name}
-                </span>
-              )}
+              <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 uppercase shrink-0">
+                {billingStatus === 'trialing' ? `${trialDaysLeft}d` : planDef.name}
+              </span>
             </span>
-            <span className="block text-[11px] text-zinc-500">
-              {syncStatus === 'saving' ? 'Saving…' : syncStatus === 'offline' ? 'Offline, will retry' : 'All changes saved'}
-            </span>
+            {appearance.showSyncStatus !== false && (
+              <span className="block text-[11px] text-zinc-500">
+                {syncStatus === 'saving' ? 'Saving…' : syncStatus === 'offline' ? 'Offline, will retry' : 'All changes saved'}
+              </span>
+            )}
           </span>
           <Settings className="w-4 h-4 text-zinc-500 shrink-0" />
         </button>

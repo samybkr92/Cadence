@@ -37,6 +37,7 @@ import {
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
+import { useAppearance } from '@/lib/appearance';
 
 // 8 Core Daily Habit Templates
 
@@ -50,6 +51,7 @@ type DayHabitRecord = Record<string, boolean>; // { sleep: true, food: false, ..
 type MonthlyData = Record<number, DayHabitRecord>; // { 1: { ... }, 2: { ... } }
 
 export default function HabitsPage() {
+  const { appearance } = useAppearance();
   const [viewMode, setViewMode] = useState<'month' | 'gallery' | 'year'>('gallery');
   const now = new Date();
   const realMonth = now.getMonth();
@@ -274,7 +276,14 @@ export default function HabitsPage() {
               const doneToday = isCurrentMonth && Boolean((monthData[today] || {})[h.id]);
               const count = daysArray.filter((d) => (monthData[d] || {})[h.id]).length;
               const streak = computeHabitStreak(h.id, now);
-              const offset = (new Date(currentYear, currentMonth, 1).getDay() + 6) % 7;
+              const startDay = appearance.weekStart === 'sunday' ? 0 : appearance.weekStart === 'saturday' ? 6 : 1;
+              const offset = (new Date(currentYear, currentMonth, 1).getDay() - startDay + 7) % 7;
+              const weekdayLetters =
+                appearance.weekStart === 'sunday'
+                  ? ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+                  : appearance.weekStart === 'saturday'
+                  ? ['S', 'S', 'M', 'T', 'W', 'T', 'F']
+                  : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
               const cells = [...Array(offset).fill(0), ...daysArray];
               return (
                 <div
@@ -305,7 +314,7 @@ export default function HabitsPage() {
                     <span className="text-[11px] text-zinc-500 tabular-nums">{count}/{daysInMonth} days</span>
                   </div>
                   <div className="cad-cell-grid grid grid-cols-7 gap-1.5">
-                    {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => (
+                    {weekdayLetters.map((w, i) => (
                       <span key={`w${i}`} className="text-center text-[10px] font-medium text-zinc-500">{w}</span>
                     ))}
                     {cells.map((d, i) => {

@@ -20,6 +20,10 @@ import {
   Eye,
   EyeOff,
   Crown,
+  Shuffle,
+  Save,
+  Trash2,
+  Keyboard,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -30,24 +34,35 @@ import {
   TEXT_SCALES,
   THEME_PRESETS,
   useAppearance,
+  getSavedThemes,
+  saveCustomTheme,
+  deleteCustomTheme,
+  randomAppearancePatch,
+  type SavedTheme,
   type Appearance,
   type Background,
   type BorderStyle,
   type CardStyle,
   type CellGap,
   type CellShape,
+  type ColorMode,
   type ContentWidth,
   type DateFormat,
   type Density,
   type FontChoice,
   type GlowLevel,
+  type HeaderScale,
   type HeadingFontChoice,
+  type HeadingWeight,
   type IconStyle,
+  type LetterSpacing,
   type LineHeight,
   type MotionLevel,
   type Pattern,
   type ScrollbarStyle,
+  type ShadowDepth,
   type Shape,
+  type SidebarPosition,
   type SidebarStyle,
   type SidebarWidth,
   type TextSize,
@@ -58,7 +73,8 @@ import { useCurrency, CURRENCIES } from '@/context/CurrencyContext';
 import { useUser } from '@/context/UserContext';
 import { forceSync, getLastSyncedAt, restoreSnapshot } from '@/lib/sync';
 import { getHiddenModules, setHiddenModules } from '@/lib/customPages';
-import { PLANS, usePlan, type BillingInterval, type PlanId } from '@/lib/billing';
+import { usePlan } from '@/lib/billing';
+import { BillingPanel } from '@/components/billing/BillingPanel';
 
 type TabId = 'themes' | 'colors' | 'layout' | 'typography' | 'effects' | 'preferences' | 'billing' | 'data';
 
@@ -80,7 +96,7 @@ const TAB_KEYWORDS: Record<TabId, string[]> = {
   typography: ['font', 'typography', 'heading', 'text', 'size', 'scale', 'line', 'height', 'spacing', 'uppercase', 'label', 'tabular', 'numbers', 'mono', 'inter', 'grotesk', 'jakarta'],
   effects: ['effect', 'pattern', 'dots', 'grid', 'lines', 'aurora', 'vignette', 'motion', 'animation', 'reduced', 'hover', 'lift', 'scrollbar', 'cell', 'shape', 'gap'],
   preferences: ['preference', 'currency', 'money', 'time', 'format', '12h', '24h', 'clock', 'seconds', 'week', 'start', 'date', 'focus', 'timer', 'pomodoro', 'break', 'sound', 'chime', 'delete', 'confirm', 'default', 'route'],
-  billing: ['plan', 'billing', 'price', 'pricing', 'pro', 'student', 'free', 'upgrade', 'subscribe', 'subscription', 'stripe', 'payment', 'cancel', 'annual', 'monthly'],
+  billing: ['plan', 'billing', 'price', 'pricing', 'basic', 'pro', 'student', 'trial', '15', 'dzd', 'usd', 'upgrade', 'subscribe', 'subscription', 'stripe', 'chargily', 'edahabia', 'cib', 'baridimob', 'ccp', 'paypal', 'crypto', 'payment', 'cancel', 'annual', 'monthly'],
   data: ['account', 'data', 'sync', 'backup', 'restore', 'export', 'import', 'json', 'reset', 'profile', 'name', 'cloud'],
 };
 
@@ -223,11 +239,9 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
   const { currency, setCurrencyCode } = useCurrency();
   const { user, setName } = useUser();
   const searchParams = useSearchParams();
-  const { plan, planDef, interval: currentInterval, stripeConfigured, previewMode, startCheckout } = usePlan();
+  const { planDef, status: billingStatus, trialDaysLeft } = usePlan();
 
   const [tab, setTab] = useState<TabId>('themes');
-  const [billingInterval, setBillingInterval] = useState<BillingInterval>(currentInterval || 'annual');
-  const [checkoutBusy, setCheckoutBusy] = useState<PlanId | null>(null);
   const [query, setQuery] = useState('');
   const [nameDraft, setNameDraft] = useState(user.name || '');
   const [nameSaved, setNameSaved] = useState(false);
@@ -236,7 +250,14 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
   const [statusMsg, setStatusMsg] = useState('');
   const [themeJson, setThemeJson] = useState('');
   const [showThemeImport, setShowThemeImport] = useState(false);
+  const [savedThemes, setSavedThemes] = useState<SavedTheme[]>([]);
+  const [themeNameDraft, setThemeNameDraft] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const themeFileRef = useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    setSavedThemes(getSavedThemes());
+  }, []);
 
   React.useEffect(() => {
     setNameDraft(user.name || '');
@@ -264,6 +285,42 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
   const flash = (msg: string) => {
     setStatusMsg(msg);
     setTimeout(() => setStatusMsg(''), 2500);
+  };
+
+  const handleSaveThemeSlot = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!themeNameDraft.trim()) return;
+    setSavedThemes(saveCustomTheme(themeNameDraft.trim(), a));
+    setThemeNameDraft('');
+    flash('Saved theme slot');
+  };
+
+  const handleDownloadThemeFile = () => {
+    const blob = new Blob([JSON.stringify(a, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cadence-theme-${a.presetId || 'custom'}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    flash('Theme file downloaded');
+  };
+
+  const handleImportThemeFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as Partial<Appearance>;
+      if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
+      update({ ...parsed, presetId: 'custom' });
+      flash('Theme file applied');
+    } catch {
+      flash('Invalid theme JSON file');
+    } finally {
+      if (themeFileRef.current) themeFileRef.current.value = '';
+    }
   };
 
   const toggleModule = (href: string) => {
@@ -446,8 +503,8 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                   <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : t.id === 'billing' ? 'text-amber-400' : 'text-zinc-500'}`} />
                   <span className="whitespace-nowrap flex-1">{t.label}</span>
                   {t.id === 'billing' && (
-                    <span className="hidden lg:inline text-[9px] px-1.5 py-0.5 rounded-full bg-white/[0.08] text-zinc-300">
-                      {planDef.name}
+                    <span className="hidden lg:inline text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25">
+                      {billingStatus === 'trialing' ? `${trialDaysLeft}d trial` : planDef.name}
                     </span>
                   )}
                 </button>
@@ -511,8 +568,41 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
           {/* TAB 1: THEMES */}
           {activeVisibleTab === 'themes' && (
             <>
-              <Section title="One-click themes" desc="Instantly switch colors, card surfaces, radius, typography, and background mood.">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              <Section title="Color mode" desc="Applies globally across every single page — Tasks, Habits, Study, Budget, Settings, and more.">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex-1 min-w-[220px]">
+                    <Segmented<ColorMode>
+                      value={a.colorMode}
+                      onChange={(colorMode) =>
+                        update({
+                          colorMode,
+                          background: colorMode === 'light' ? 'paper' : colorMode === 'dim' ? 'charcoal' : 'black',
+                          presetId: 'custom',
+                        })
+                      }
+                      cols={3}
+                      options={[
+                        { id: 'dark', label: 'Dark' },
+                        { id: 'dim', label: 'Dim' },
+                        { id: 'light', label: 'Light' },
+                      ]}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      update(randomAppearancePatch());
+                      flash('Randomized theme!');
+                    }}
+                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-xs font-medium text-white transition"
+                  >
+                    <Shuffle className="w-3.5 h-3.5" /> Surprise me
+                  </button>
+                </div>
+              </Section>
+
+              <Section title="One-click themes (16 presets)" desc="Instantly switch colors, card surfaces, radius, typography, and background mood on every page.">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                   {THEME_PRESETS.map((preset) => {
                     const active = a.presetId === preset.id;
                     return (
@@ -549,22 +639,82 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                 </div>
               </Section>
 
-              <Section title="Shareable theme JSON" desc="Copy your exact visual setup or paste someone else's theme.">
+              <Section title="My saved themes" desc="Snapshot your current look into reusable theme slots (up to 8).">
+                <form onSubmit={handleSaveThemeSlot} className="flex gap-2">
+                  <input
+                    value={themeNameDraft}
+                    onChange={(e) => setThemeNameDraft(e.target.value)}
+                    placeholder="Theme name (e.g. Late Night Study)..."
+                    maxLength={32}
+                    className="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/25"
+                  />
+                  <button
+                    type="submit"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition shrink-0"
+                  >
+                    <Save className="w-3.5 h-3.5" /> Save current
+                  </button>
+                </form>
+                {savedThemes.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
+                    {savedThemes.map((t) => (
+                      <div key={t.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black/25 border border-white/[0.08]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            update({ ...t.appearance, presetId: 'custom' });
+                            flash(`Applied "${t.name}"`);
+                          }}
+                          className="flex items-center gap-2 min-w-0 flex-1 text-left"
+                        >
+                          <span className="w-4 h-4 rounded-full shrink-0 border border-white/20" style={{ background: t.appearance.accent }} />
+                          <span className="text-xs font-medium text-white truncate">{t.name}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSavedThemes(deleteCustomTheme(t.id))}
+                          aria-label="Delete saved theme"
+                          className="p-1 text-zinc-500 hover:text-rose-400 transition shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Section>
+
+              <Section title="Share & backup theme JSON" desc="Copy, download, or import any Cadence theme.">
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={handleCopyTheme}
                     className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-medium text-white transition"
                   >
-                    <Copy className="w-3.5 h-3.5" /> Copy current theme
+                    <Copy className="w-3.5 h-3.5" /> Copy JSON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadThemeFile}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-medium text-white transition"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Download .json
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => themeFileRef.current?.click()}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-zinc-300 transition"
+                  >
+                    <Upload className="w-3.5 h-3.5" /> Upload .json
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowThemeImport((v) => !v)}
                     className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-zinc-300 transition"
                   >
-                    <Upload className="w-3.5 h-3.5" /> Import theme JSON
+                    Paste JSON
                   </button>
+                  <input ref={themeFileRef} type="file" accept="application/json" className="hidden" onChange={handleImportThemeFile} />
                 </div>
                 {showThemeImport && (
                   <div className="space-y-2 pt-1">
@@ -617,7 +767,7 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                     <span>Custom</span>
                   </label>
                 </div>
-                <div className="pt-2 flex flex-wrap items-center gap-3 text-xs">
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <label className="flex items-center gap-2 text-zinc-400">
                     <span>Secondary accent</span>
                     <input
@@ -629,15 +779,27 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                     <span className="font-mono text-zinc-500">{a.secondaryAccent}</span>
                   </label>
                 </div>
+                <ToggleRow
+                  label="Tint primary buttons with accent color"
+                  desc="Apply your accent color to primary CTA buttons on every page"
+                  checked={a.accentButtons}
+                  onChange={(accentButtons) => update({ accentButtons })}
+                />
               </Section>
 
-              <Section title="Workspace background" desc="Deep dark tones tuned for long focus sessions.">
+              <Section title="Workspace background" desc="Deep dark tones and crisp light paper modes.">
                 <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-2">
                   {(Object.keys(BACKGROUNDS) as Exclude<Background, 'custom'>[]).map((id) => (
                     <button
                       type="button"
                       key={id}
-                      onClick={() => update({ background: id, presetId: 'custom' })}
+                      onClick={() =>
+                        update({
+                          background: id,
+                          colorMode: BACKGROUNDS[id].isLight ? 'light' : 'dark',
+                          presetId: 'custom',
+                        })
+                      }
                       className={`p-2 rounded-xl border text-center transition ${
                         a.background === id ? 'border-white/50 bg-white/[0.06]' : 'border-white/[0.07] hover:border-white/20'
                       }`}
@@ -665,32 +827,48 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                 </div>
               </Section>
 
-              <Section title="Card style, borders & glow">
+              <Section title="Card style, borders, blur & glow" desc="Changes apply across every module card in the app.">
                 <div className="space-y-4">
                   <Segmented<CardStyle>
                     value={a.cardStyle}
                     onChange={(cardStyle) => update({ cardStyle, presetId: 'custom' })}
-                    cols={5}
+                    cols={7}
                     options={[
                       { id: 'tinted', label: 'Tinted' },
                       { id: 'solid', label: 'Solid' },
                       { id: 'outline', label: 'Outline' },
                       { id: 'glass', label: 'Glass' },
                       { id: 'minimal', label: 'Minimal' },
+                      { id: 'elevated', label: 'Elevated' },
+                      { id: 'neon', label: 'Neon' },
                     ]}
                   />
-                  <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="grid sm:grid-cols-3 gap-4">
                     <div>
                       <div className="text-xs text-zinc-400 mb-1.5">Border style</div>
                       <Segmented<BorderStyle>
                         value={a.borderStyle}
                         onChange={(borderStyle) => update({ borderStyle, presetId: 'custom' })}
-                        cols={4}
+                        cols={5}
                         options={[
                           { id: 'none', label: 'None' },
                           { id: 'subtle', label: 'Subtle' },
                           { id: 'crisp', label: 'Crisp' },
                           { id: 'accent', label: 'Accent' },
+                          { id: 'glow', label: 'Glow' },
+                        ]}
+                      />
+                    </div>
+                    <div>
+                      <div className="text-xs text-zinc-400 mb-1.5">Shadow depth</div>
+                      <Segmented<ShadowDepth>
+                        value={a.shadowDepth}
+                        onChange={(shadowDepth) => update({ shadowDepth })}
+                        cols={3}
+                        options={[
+                          { id: 'none', label: 'None' },
+                          { id: 'soft', label: 'Soft' },
+                          { id: 'deep', label: 'Deep' },
                         ]}
                       />
                     </div>
@@ -708,14 +886,15 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                       />
                     </div>
                   </div>
-                  <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="grid sm:grid-cols-3 gap-4">
                     <SliderRow label="Color tint intensity" value={a.tintIntensity} min={0} max={100} unit="%" onChange={(tintIntensity) => update({ tintIntensity })} />
                     <SliderRow label="Surface opacity" value={a.surfaceOpacity} min={10} max={100} unit="%" onChange={(surfaceOpacity) => update({ surfaceOpacity })} />
+                    <SliderRow label="Glass backdrop blur" value={a.backdropBlur} min={0} max={24} unit="px" onChange={(backdropBlur) => update({ backdropBlur })} />
                   </div>
                 </div>
               </Section>
 
-              <Section title="Corner radius" desc="Use quick presets or fine-tune card and inner element roundness.">
+              <Section title="Corner radius & button shape" desc="Fine-tune card roundness, inner elements, and CTA button geometry.">
                 <Segmented<Shape>
                   value={a.shape}
                   onChange={(shape) => update({ shape, cardRadius: SHAPES[shape].card, innerRadius: SHAPES[shape].inner, presetId: 'custom' })}
@@ -730,6 +909,20 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                   <SliderRow label="Card radius" value={a.cardRadius} min={0} max={36} unit="px" onChange={(cardRadius) => update({ cardRadius })} />
                   <SliderRow label="Inner radius" value={a.innerRadius} min={0} max={24} unit="px" onChange={(innerRadius) => update({ innerRadius })} />
                 </div>
+                <div className="pt-1">
+                  <div className="text-xs text-zinc-400 mb-1.5">Primary button shape</div>
+                  <Segmented<Shape>
+                    value={a.buttonShape}
+                    onChange={(buttonShape) => update({ buttonShape })}
+                    cols={4}
+                    options={[
+                      { id: 'sharp', label: 'Sharp' },
+                      { id: 'soft', label: 'Soft' },
+                      { id: 'round', label: 'Round' },
+                      { id: 'pill', label: 'Pill' },
+                    ]}
+                  />
+                </div>
               </Section>
             </>
           )}
@@ -737,7 +930,7 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
           {/* TAB 3: LAYOUT & SIDEBAR */}
           {activeVisibleTab === 'layout' && (
             <>
-              <Section title="Sidebar appearance">
+              <Section title="Sidebar appearance & position">
                 <div className="space-y-3">
                   <Segmented<SidebarStyle>
                     value={a.sidebarStyle}
@@ -750,7 +943,19 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                       { id: 'floating', label: 'Floating' },
                     ]}
                   />
-                  <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="grid sm:grid-cols-3 gap-4">
+                    <div>
+                      <div className="text-xs text-zinc-400 mb-1.5">Sidebar side</div>
+                      <Segmented<SidebarPosition>
+                        value={a.sidebarPosition}
+                        onChange={(sidebarPosition) => update({ sidebarPosition })}
+                        cols={2}
+                        options={[
+                          { id: 'left', label: 'Left' },
+                          { id: 'right', label: 'Right' },
+                        ]}
+                      />
+                    </div>
                     <div>
                       <div className="text-xs text-zinc-400 mb-1.5">Sidebar width</div>
                       <Segmented<SidebarWidth>
@@ -782,12 +987,14 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                   <div className="divide-y divide-white/[0.05]">
                     <ToggleRow label="Show group headers" desc="Display Plan, Learn, Health, Money, Personal titles" checked={a.showNavGroupTitles} onChange={(showNavGroupTitles) => update({ showNavGroupTitles })} />
                     <ToggleRow label="Compact sidebar items" desc="Tighter spacing so more modules fit without scrolling" checked={a.compactNav} onChange={(compactNav) => update({ compactNav })} />
+                    <ToggleRow label="Show brand logo" desc="Display the Cadence icon mark next to the wordmark" checked={a.showBrandLogo} onChange={(showBrandLogo) => update({ showBrandLogo })} />
+                    <ToggleRow label="Show sync status" desc="Display 'All changes saved' below your name in the sidebar" checked={a.showSyncStatus} onChange={(showSyncStatus) => update({ showSyncStatus })} />
                   </div>
                 </div>
               </Section>
 
-              <Section title="Workspace width & density">
-                <div className="grid sm:grid-cols-2 gap-4">
+              <Section title="Workspace chrome & density" desc="Controls page headers, notes blocks, content width, and padding on every page.">
+                <div className="grid sm:grid-cols-3 gap-4">
                   <div>
                     <div className="text-xs text-zinc-400 mb-1.5">Content max width</div>
                     <Segmented<ContentWidth>
@@ -815,6 +1022,23 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                       ]}
                     />
                   </div>
+                  <div>
+                    <div className="text-xs text-zinc-400 mb-1.5">Page header size</div>
+                    <Segmented<HeaderScale>
+                      value={a.headerScale}
+                      onChange={(headerScale) => update({ headerScale })}
+                      cols={3}
+                      options={[
+                        { id: 'compact', label: 'Small' },
+                        { id: 'default', label: 'Default' },
+                        { id: 'large', label: 'Large' },
+                      ]}
+                    />
+                  </div>
+                </div>
+                <div className="divide-y divide-white/[0.05] pt-1">
+                  <ToggleRow label="Show page title headers" desc="Toggle the editable title & subtitle banner across all pages" checked={a.showPageCovers} onChange={(showPageCovers) => update({ showPageCovers })} />
+                  <ToggleRow label="Show Notion block editor" desc="Show or hide the bottom freeform notes block editor on pages" checked={a.showBlockEditor} onChange={(showBlockEditor) => update({ showBlockEditor })} />
                 </div>
               </Section>
 
@@ -937,6 +1161,35 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                       ]}
                     />
                   </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <div className="text-xs text-zinc-400 mb-1.5">Heading weight</div>
+                      <Segmented<HeadingWeight>
+                        value={a.headingWeight}
+                        onChange={(headingWeight) => update({ headingWeight })}
+                        cols={4}
+                        options={[
+                          { id: 'medium', label: 'Medium' },
+                          { id: 'semibold', label: 'Semi' },
+                          { id: 'bold', label: 'Bold' },
+                          { id: 'extrabold', label: 'Black' },
+                        ]}
+                      />
+                    </div>
+                    <div>
+                      <div className="text-xs text-zinc-400 mb-1.5">Letter spacing</div>
+                      <Segmented<LetterSpacing>
+                        value={a.letterSpacing}
+                        onChange={(letterSpacing) => update({ letterSpacing })}
+                        cols={3}
+                        options={[
+                          { id: 'tight', label: 'Tight' },
+                          { id: 'normal', label: 'Normal' },
+                          { id: 'wide', label: 'Wide' },
+                        ]}
+                      />
+                    </div>
+                  </div>
                   <div className="divide-y divide-white/[0.05]">
                     <ToggleRow label="Uppercase micro-labels" desc="Use uppercase styling on small metadata captions" checked={a.uppercaseLabels} onChange={(uppercaseLabels) => update({ uppercaseLabels })} />
                     <ToggleRow label="Tabular numbers" desc="Align digits evenly in tables, timers, and budgets" checked={a.tabularNums} onChange={(tabularNums) => update({ tabularNums })} />
@@ -949,7 +1202,7 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
           {/* TAB 5: EFFECTS & MOTION */}
           {activeVisibleTab === 'effects' && (
             <>
-              <Section title="Background pattern">
+              <Section title="Background pattern (12 styles)">
                 <div className="space-y-4">
                   <Segmented<Pattern>
                     value={a.pattern}
@@ -961,6 +1214,10 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                       { id: 'grid', label: 'Grid' },
                       { id: 'finegrid', label: 'Fine Grid' },
                       { id: 'lines', label: 'Diagonal' },
+                      { id: 'cross', label: 'Cross' },
+                      { id: 'mesh', label: 'Mesh' },
+                      { id: 'stars', label: 'Stars' },
+                      { id: 'noise', label: 'Noise' },
                       { id: 'glow', label: 'Glow' },
                       { id: 'aurora', label: 'Aurora' },
                       { id: 'vignette', label: 'Vignette' },
@@ -970,7 +1227,28 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                 </div>
               </Section>
 
-              <Section title="Performance, motion & scrollbars" desc="Use Reduced motion for ultra-snappy, instant UI response on older devices.">
+              <Section title="Custom wallpaper" desc="Set any https:// image URL as a subtle backdrop across the whole workspace.">
+                <div className="flex gap-2">
+                  <input
+                    value={a.wallpaperUrl}
+                    onChange={(e) => update({ wallpaperUrl: e.target.value })}
+                    placeholder="https://images.unsplash.com/..."
+                    className="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/25"
+                  />
+                  {a.wallpaperUrl && (
+                    <button
+                      type="button"
+                      onClick={() => update({ wallpaperUrl: '' })}
+                      className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs text-zinc-300"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <SliderRow label="Wallpaper dark overlay" value={a.wallpaperDim} min={20} max={95} unit="%" onChange={(wallpaperDim) => update({ wallpaperDim })} />
+              </Section>
+
+              <Section title="Performance, motion & focus mode" desc="Use Instant motion or Grayscale focus mode to eliminate distractions.">
                 <div className="space-y-3">
                   <div>
                     <div className="text-xs text-zinc-400 mb-1.5">Animations & transitions</div>
@@ -998,8 +1276,21 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                       ]}
                     />
                   </div>
-                  <ToggleRow label="Card hover lift" desc="Gently elevate cards when hovering with a mouse" checked={a.hoverLift} onChange={(hoverLift) => update({ hoverLift })} />
+                  <div className="divide-y divide-white/[0.05]">
+                    <ToggleRow label="Card hover lift" desc="Gently elevate cards when hovering with a mouse" checked={a.hoverLift} onChange={(hoverLift) => update({ hoverLift })} />
+                    <ToggleRow label="Focus grayscale mode" desc="Desaturate the entire app for deep monochrome focus" checked={a.grayscale} onChange={(grayscale) => update({ grayscale })} />
+                  </div>
                 </div>
+              </Section>
+
+              <Section title="Power-user custom CSS" desc="Inject custom CSS rules live across Cadence. Cleared on Reset defaults.">
+                <textarea
+                  rows={4}
+                  value={a.customCss}
+                  onChange={(e) => update({ customCss: e.target.value })}
+                  placeholder={'/* Example:\nmain.cad-workspace .cad-card { letter-spacing: 0.01em; }\n*/'}
+                  className="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-xs font-mono text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-white/25"
+                />
               </Section>
             </>
           )}
@@ -1069,6 +1360,21 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
               </Section>
 
               <Section title="Focus & workflow defaults">
+                <label className="space-y-1.5 block text-xs pb-2">
+                  <span className="text-zinc-400 font-medium">Default home page (when clicking the Cadence logo)</span>
+                  <select
+                    value={a.defaultRoute}
+                    onChange={(e) => update({ defaultRoute: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white focus:outline-none"
+                  >
+                    <option value="/app" className="bg-zinc-900 text-white">Dashboard</option>
+                    <option value="/app/todos" className="bg-zinc-900 text-white">Tasks</option>
+                    <option value="/app/habits" className="bg-zinc-900 text-white">Habits</option>
+                    <option value="/app/study" className="bg-zinc-900 text-white">Study</option>
+                    <option value="/app/budget" className="bg-zinc-900 text-white">Budget</option>
+                    <option value="/app/review" className="bg-zinc-900 text-white">Weekly Review</option>
+                  </select>
+                </label>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <SliderRow label="Default focus session" value={a.focusMinutes} min={10} max={90} step={5} unit="m" onChange={(focusMinutes) => update({ focusMinutes })} />
                   <SliderRow label="Default short break" value={a.breakMinutes} min={3} max={20} step={1} unit="m" onChange={(breakMinutes) => update({ breakMinutes })} />
@@ -1076,7 +1382,37 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                 <div className="divide-y divide-white/[0.05] pt-1">
                   <ToggleRow label="Completion chime" desc="Play a gentle 528Hz chime when a focus timer finishes" checked={a.focusSound} onChange={(focusSound) => update({ focusSound })} />
                   <ToggleRow label="Show seconds on Dashboard clock" desc="Hide seconds to reduce distraction and CPU wakeups" checked={a.showClockSeconds} onChange={(showClockSeconds) => update({ showClockSeconds })} />
-                  <ToggleRow label="Confirm before deleting items" desc="Guard destructive deletes with a confirmation prompt" checked={a.confirmDelete} onChange={(confirmDelete) => update({ confirmDelete })} />
+                  <ToggleRow label="Confirm before deleting items" desc="Guard destructive deletes across Tasks, Budget, and Study" checked={a.confirmDelete} onChange={(confirmDelete) => update({ confirmDelete })} />
+                </div>
+              </Section>
+
+              <Section title="Keyboard shortcuts" desc="Press these anywhere outside an input field to jump instantly.">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                  {[
+                    ['Cmd/Ctrl + K', 'Command palette'],
+                    ['G then D', 'Dashboard'],
+                    ['G then T', 'Tasks'],
+                    ['G then H', 'Habits'],
+                    ['G then G', 'Goals'],
+                    ['G then S', 'Study'],
+                    ['G then B', 'Budget'],
+                    ['G then R', 'Weekly Review'],
+                    ['G then W', 'Workouts'],
+                    ['G then M', 'Meals'],
+                    ['G then U', 'Profile'],
+                    ['G then ,', 'Settings'],
+                    ['Esc', 'Close modal / cancel'],
+                  ].map(([k, label]) => (
+                    <div key={k} className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-black/25 border border-white/[0.06]">
+                      <span className="text-zinc-400 truncate flex items-center gap-1.5">
+                        <Keyboard className="w-3 h-3 shrink-0 opacity-60" />
+                        {label}
+                      </span>
+                      <kbd className="px-1.5 py-0.5 rounded bg-white/[0.08] text-[10px] font-mono text-white shrink-0">
+                        {k}
+                      </kbd>
+                    </div>
+                  ))}
                 </div>
               </Section>
             </>
@@ -1084,137 +1420,21 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
 
           {/* TAB 7: PLAN & BILLING */}
           {activeVisibleTab === 'billing' && (
-            <>
-              <Section
-                title={`Current plan: ${planDef.name}`}
-                desc={
-                  stripeConfigured
-                    ? 'Manage your subscription and billing interval.'
-                    : previewMode
-                    ? 'Preview mode active — Stripe keys are not yet connected, so you can test Pro features freely in this browser.'
-                    : 'Upgrade to unlock unlimited subject boards, auto exam schedules, CSV/PDF reports, and all Studio themes.'
-                }
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex items-center p-1 rounded-xl bg-black/40 border border-white/[0.08] text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setBillingInterval('monthly')}
-                      className={`px-3 py-1.5 rounded-lg transition ${billingInterval === 'monthly' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'}`}
-                    >
-                      Monthly
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBillingInterval('annual')}
-                      className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${billingInterval === 'annual' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'}`}
-                    >
-                      Annual
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold">-28%</span>
-                    </button>
-                  </div>
-                  <Link
-                    href="/pricing"
-                    className="text-xs text-zinc-400 hover:text-white underline underline-offset-4 transition"
-                  >
-                    Compare full plan details →
-                  </Link>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Plan &amp; Billing</h3>
+                  <p className="text-xs text-zinc-400">15-day free trial on every plan · Global &amp; Algerian payment methods (Edahabia, CIB, BaridiMob, CCP, Stripe, PayPal, USDT).</p>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
-                  {(['free', 'student', 'pro'] as PlanId[]).map((pid) => {
-                    const p = PLANS[pid];
-                    const isCurrent = plan === pid;
-                    const price = billingInterval === 'annual' ? p.annualPrice : p.monthlyPrice;
-                    return (
-                      <div
-                        key={pid}
-                        className={`rounded-2xl p-4 border flex flex-col justify-between gap-4 ${
-                          p.highlight
-                            ? 'bg-white/[0.06] border-white/30'
-                            : 'bg-black/30 border-white/[0.08]'
-                        }`}
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm font-semibold text-white">{p.name}</span>
-                            {p.badge && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 font-semibold">
-                                {p.badge}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-2xl font-bold text-white tabular-nums">${price}</span>
-                            <span className="text-xs text-zinc-500">
-                              {price === 0 ? 'forever' : billingInterval === 'annual' ? '/year' : '/month'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-zinc-400">{p.tagline}</p>
-                          <ul className="space-y-1.5 pt-2">
-                            {p.features.map((f) => (
-                              <li key={f} className="text-[11px] text-zinc-300 flex items-start gap-1.5">
-                                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                                <span>{f}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={isCurrent || checkoutBusy !== null}
-                          onClick={async () => {
-                            setCheckoutBusy(pid);
-                            const res = await startCheckout(pid, billingInterval);
-                            setCheckoutBusy(null);
-                            if (res.mode === 'preview') {
-                              flash(`Previewing ${p.name} plan locally`);
-                            } else if (res.mode === 'local') {
-                              flash('Switched to Free plan');
-                            } else if (!res.ok) {
-                              flash(res.message || 'Checkout unavailable');
-                            }
-                          }}
-                          className={`w-full py-2 rounded-xl text-xs font-semibold transition ${
-                            isCurrent
-                              ? 'bg-white/[0.08] text-zinc-400 cursor-default'
-                              : p.highlight
-                              ? 'bg-white text-black hover:bg-zinc-200'
-                              : 'bg-white/[0.1] text-white hover:bg-white/[0.18]'
-                          }`}
-                        >
-                          {isCurrent
-                            ? 'Current plan'
-                            : checkoutBusy === pid
-                            ? 'Starting...'
-                            : pid === 'free'
-                            ? 'Switch to Free'
-                            : stripeConfigured
-                            ? `Upgrade to ${p.name}`
-                            : `Try ${p.name} preview`}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </Section>
-
-              <Section title="Stripe billing status" desc="Connect Stripe environment variables to accept live recurring payments.">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-zinc-400">Payment gateway</span>
-                  <span
-                    className={`px-2.5 py-1 rounded-full border text-[11px] font-medium ${
-                      stripeConfigured
-                        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                        : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-                    }`}
-                  >
-                    {stripeConfigured ? 'Live Stripe connected' : 'Preview mode (no STRIPE_SECRET_KEY set)'}
-                  </span>
-                </div>
-              </Section>
-            </>
+                <Link
+                  href="/pricing"
+                  className="text-xs text-zinc-400 hover:text-white underline underline-offset-4 transition shrink-0"
+                >
+                  Open full pricing page →
+                </Link>
+              </div>
+              <BillingPanel compact />
+            </div>
           )}
 
           {/* TAB 8: ACCOUNT & DATA */}

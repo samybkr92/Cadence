@@ -21,6 +21,7 @@ import { PageCover } from '@/components/notion/PageCover';
 import { NotionBlockEditor } from '@/components/notion/NotionBlockEditor';
 import { ChartCard, GroupedBars, Donut } from '@/components/charts/Charts';
 import { localDateKey, localYearMonth } from '@/lib/dates';
+import { useAppearance, formatDatePref, confirmDeleteIfEnabled } from '@/lib/appearance';
 
 interface Transaction {
   id: string;
@@ -78,6 +79,7 @@ function normalizeTransaction(raw: any): Transaction {
 
 export default function BudgetPage() {
   const { currency, formatCurrency } = useCurrency();
+  const { appearance } = useAppearance();
   const { items: transactions, loading, addItem, deleteItem, updateItem } = useCadenceModule<Transaction>(
     'budget',
     normalizeTransaction
@@ -697,7 +699,7 @@ export default function BudgetPage() {
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-white truncate">{tx.description}</div>
                         <div className="text-[10px] font-mono text-zinc-500">
-                          {tx.category} • {tx.date}
+                          {tx.category} • {formatDatePref(tx.date, appearance.dateFormat)}
                         </div>
                       </div>
                     </div>
@@ -715,7 +717,9 @@ export default function BudgetPage() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          deleteItem(tx.id);
+                          if (confirmDeleteIfEnabled(tx.description, appearance.confirmDelete)) {
+                            deleteItem(tx.id);
+                          }
                         }}
                         className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition"
                       >

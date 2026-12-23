@@ -44,7 +44,7 @@ export function PageCover({ pageId, title: defaultTitle, subtitle: defaultSubtit
   };
 
   return (
-    <header className="w-full shrink-0 flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-3 pt-1 sm:pt-2">
+    <header className="cad-page-cover w-full shrink-0 flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-3 pt-1 sm:pt-2">
       <div className="flex-1 min-w-0">
         <input
           type="text"

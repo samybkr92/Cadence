@@ -208,7 +208,7 @@ export function NotionBlockEditor({ pageId }: NotionBlockEditorProps) {
   if (!mounted) return null;
 
   return (
-    <div className="w-full mt-6 space-y-3">
+    <div className="cad-block-editor w-full mt-6 space-y-3">
       {/* Notion Toolbar Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">

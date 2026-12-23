@@ -308,21 +308,21 @@ export default function LandingPage() {
 
       {/* ------------------------------------------------ Pricing */}
       <section id="pricing" className="relative max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
-        <Label>05 / Plans</Label>
+        <Label>05 / Plans · 15-day free trial</Label>
         <div className="mt-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <h2 className="font-display-modern font-extrabold text-3xl sm:text-5xl leading-[0.95] tracking-tight">
-            Start free.<br />
-            <span className="text-zinc-600">Scale when ready.</span>
+            15 days free.<br />
+            <span className="text-zinc-600">Then from $1/mo.</span>
           </h2>
           <Link href="/pricing" className="text-xs font-mono uppercase tracking-widest text-zinc-300 hover:text-white flex items-center gap-1.5">
-            Compare all features <ArrowRight className="w-3.5 h-3.5" />
+            See plans &amp; payment methods <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
         <div className="mt-8 grid sm:grid-cols-3 gap-4">
           {[
-            { name: 'Free', price: '$0', desc: 'Core trackers, 3 subject boards, 3 custom pages, JSON backups.' },
-            { name: 'Student', price: '$4/mo', desc: 'Unlimited study boards, auto exam scheduler, PDF/CSV reports & all themes.' },
-            { name: 'Pro', price: '$8/mo', desc: 'Unlimited everything, full theme studio, priority sync & upcoming AI imports.', highlight: true },
+            { name: 'Basic', price: '$1/mo · 150 DZD', desc: '15-day free trial. All core modules, profile, heatmap, 5 subject boards & cloud sync.' },
+            { name: 'Student', price: '$4/mo · 600 DZD', desc: '15-day free trial. Unlimited study boards, auto exam scheduler, friends & challenges.' },
+            { name: 'Pro', price: '$8/mo · 1,200 DZD', desc: '15-day free trial. Unlimited everything, full theme studio, CSV/PDF reports & custom CSS.', highlight: true },
           ].map((tier) => (
             <Link
               key={tier.name}
@@ -335,12 +335,15 @@ export default function LandingPage() {
             >
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-base font-semibold text-white">{tier.name}</span>
-                <span className="font-mono text-sm text-white font-bold">{tier.price}</span>
+                <span className="font-mono text-xs text-white font-bold">{tier.price}</span>
               </div>
               <p className="mt-2 text-xs sm:text-sm text-zinc-400 leading-relaxed">{tier.desc}</p>
             </Link>
           ))}
         </div>
+        <p className="mt-4 text-xs text-zinc-500 font-mono">
+          Pay globally (Card · Apple/Google Pay · PayPal · USDT) or locally in Algeria (Edahabia · CIB · BaridiMob · CCP · Bank Transfer).
+        </p>
       </section>
 
       {/* ------------------------------------------------ Final CTA */}
