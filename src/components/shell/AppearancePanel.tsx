@@ -78,16 +78,24 @@ import { BillingPanel } from '@/components/billing/BillingPanel';
 
 type TabId = 'themes' | 'colors' | 'layout' | 'typography' | 'effects' | 'preferences' | 'billing' | 'data';
 
-const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'themes', label: 'Themes', icon: Sparkles },
-  { id: 'colors', label: 'Colors & Cards', icon: Palette },
-  { id: 'layout', label: 'Layout & Sidebar', icon: LayoutPanelLeft },
-  { id: 'typography', label: 'Typography', icon: Type },
-  { id: 'effects', label: 'Effects & Motion', icon: Wand2 },
-  { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
-  { id: 'billing', label: 'Plan & Billing', icon: Crown },
-  { id: 'data', label: 'Account & Data', icon: Database },
+const TABS: {
+  id: TabId;
+  label: string;
+  desc: string;
+  group: 'Appearance' | 'Workspace' | 'Account';
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'themes', label: 'Themes', desc: 'One-click presets, saved theme slots, and theme JSON import/export.', group: 'Appearance', icon: Sparkles },
+  { id: 'colors', label: 'Colors & Cards', desc: 'Color mode, accents, background, card style, borders, blur, glow, and radius.', group: 'Appearance', icon: Palette },
+  { id: 'layout', label: 'Layout & Sidebar', desc: 'Sidebar side, width, icon style, content width, density, and visible modules.', group: 'Appearance', icon: LayoutPanelLeft },
+  { id: 'typography', label: 'Typography', desc: 'Fonts, heading weight, text scale, line height, and letter spacing.', group: 'Appearance', icon: Type },
+  { id: 'effects', label: 'Effects & Motion', desc: 'Background patterns, custom wallpaper, motion level, and scrollbars.', group: 'Appearance', icon: Wand2 },
+  { id: 'preferences', label: 'Preferences', desc: 'Currency, date/time format, focus timer defaults, and keyboard shortcuts.', group: 'Workspace', icon: SlidersHorizontal },
+  { id: 'billing', label: 'Plan & Billing', desc: '15-day free trial, Basic/Student/Pro plans, and global + Algerian payment methods.', group: 'Account', icon: Crown },
+  { id: 'data', label: 'Account & Data', desc: 'Display name, cloud sync status, JSON backups, and factory reset.', group: 'Account', icon: Database },
 ];
+
+const TAB_GROUPS: ('Appearance' | 'Workspace' | 'Account')[] = ['Appearance', 'Workspace', 'Account'];
 
 const TAB_KEYWORDS: Record<TabId, string[]> = {
   themes: ['theme', 'preset', 'palette', 'json', 'import', 'export', 'share', 'look', 'dark', 'oled', 'nord', 'dracula', 'rose'],
@@ -252,12 +260,66 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
   const [showThemeImport, setShowThemeImport] = useState(false);
   const [savedThemes, setSavedThemes] = useState<SavedTheme[]>([]);
   const [themeNameDraft, setThemeNameDraft] = useState('');
+  const [savingChanges, setSavingChanges] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState<{
+    appearance: Appearance;
+    currencyCode: string;
+    hidden: string[];
+  } | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const themeFileRef = useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
     setSavedThemes(getSavedThemes());
   }, []);
+
+  // Capture initial confirmed baseline once mounted so live edits can be previewed and explicitly confirmed or discarded
+  React.useEffect(() => {
+    setSavedSnapshot((prev) =>
+      prev ?? {
+        appearance: a,
+        currencyCode: currency.code,
+        hidden: typeof window !== 'undefined' ? getHiddenModules() : [],
+      }
+    );
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const changedCount = React.useMemo(() => {
+    if (!savedSnapshot) return 0;
+    let count = 0;
+    const keys = Object.keys(a) as (keyof Appearance)[];
+    for (const k of keys) {
+      if (a[k] !== savedSnapshot.appearance[k]) count++;
+    }
+    if (currency.code !== savedSnapshot.currencyCode) count++;
+    if (JSON.stringify([...hidden].sort()) !== JSON.stringify([...savedSnapshot.hidden].sort())) count++;
+    return count;
+  }, [a, currency.code, hidden, savedSnapshot]);
+
+  const isDirty = changedCount > 0;
+
+  const handleConfirmChanges = async () => {
+    setSavingChanges(true);
+    setHiddenModules(hidden);
+    const snapshot = {
+      appearance: { ...a },
+      currencyCode: currency.code,
+      hidden: [...hidden],
+    };
+    setSavedSnapshot(snapshot);
+    await forceSync().catch(() => {});
+    setSavingChanges(false);
+    flash('Changes confirmed & saved');
+  };
+
+  const handleDiscardChanges = () => {
+    if (!savedSnapshot) return;
+    update(savedSnapshot.appearance);
+    setCurrencyCode(savedSnapshot.currencyCode);
+    setHidden(savedSnapshot.hidden);
+    setHiddenModules(savedSnapshot.hidden);
+    flash('Unsaved changes discarded');
+  };
 
   React.useEffect(() => {
     setNameDraft(user.name || '');
@@ -455,12 +517,12 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
       )}
 
       <div className={`flex-1 min-w-0 w-full flex flex-col lg:flex-row ${fullPage ? 'gap-5 items-start' : 'min-h-0'}`}>
-        {/* Left Navigation Rail */}
+        {/* Left Navigation Rail (grouped & calm) */}
         <nav
           className={
             fullPage
-              ? 'w-full lg:w-60 shrink-0 lg:sticky lg:top-6 rounded-2xl bg-white/[0.025] border border-white/[0.07] p-3 flex flex-col gap-2'
-              : 'lg:w-60 shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.06] bg-black/25 p-3 flex flex-col gap-2'
+              ? 'w-full lg:w-64 shrink-0 lg:sticky lg:top-6 rounded-2xl bg-white/[0.025] border border-white/[0.07] p-3.5 flex flex-col gap-3.5'
+              : 'lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.06] bg-black/25 p-3.5 flex flex-col gap-3.5'
           }
         >
           <div className="relative">
@@ -485,29 +547,40 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
             />
           </div>
 
-          <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
-            {visibleTabs.map((t) => {
-              const Icon = t.icon;
-              const active = activeVisibleTab === t.id;
+          <div className="flex lg:flex-col gap-3 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+            {TAB_GROUPS.map((group) => {
+              const items = visibleTabs.filter((t) => t.group === group);
+              if (!items.length) return null;
               return (
-                <button
-                  type="button"
-                  key={t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition text-left ${
-                    active
-                      ? 'bg-white/[0.12] text-white'
-                      : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : t.id === 'billing' ? 'text-amber-400' : 'text-zinc-500'}`} />
-                  <span className="whitespace-nowrap flex-1">{t.label}</span>
-                  {t.id === 'billing' && (
-                    <span className="hidden lg:inline text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25">
-                      {billingStatus === 'trialing' ? `${trialDaysLeft}d trial` : planDef.name}
-                    </span>
-                  )}
-                </button>
+                <div key={group} className="flex lg:flex-col gap-1 shrink-0">
+                  <div className="hidden lg:block px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+                    {group}
+                  </div>
+                  {items.map((t) => {
+                    const Icon = t.icon;
+                    const active = activeVisibleTab === t.id;
+                    return (
+                      <button
+                        type="button"
+                        key={t.id}
+                        onClick={() => setTab(t.id)}
+                        className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition text-left ${
+                          active
+                            ? 'bg-white/[0.11] text-white'
+                            : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+                        }`}
+                      >
+                        <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : t.id === 'billing' ? 'text-amber-400' : 'text-zinc-500'}`} />
+                        <span className="whitespace-nowrap flex-1">{t.label}</span>
+                        {t.id === 'billing' && (
+                          <span className="hidden lg:inline text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25">
+                            {billingStatus === 'trialing' ? `${trialDaysLeft}d` : planDef.name}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               );
             })}
             {visibleTabs.length === 0 && (
@@ -515,28 +588,91 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
             )}
           </div>
 
-          {fullPage && statusMsg && (
-            <div className="mt-1 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-xs text-emerald-300">
-              {statusMsg}
-            </div>
-          )}
-
           {fullPage && (
-            <button
-              type="button"
-              onClick={() => {
-                reset();
-                flash('Reset to defaults');
-              }}
-              className="hidden lg:flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] text-zinc-400 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] transition mt-1"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset defaults
-            </button>
+            <div className="hidden lg:flex flex-col gap-2 pt-2 border-t border-white/[0.06]">
+              <button
+                type="button"
+                onClick={handleConfirmChanges}
+                disabled={savingChanges || !isDirty}
+                className={`w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                  isDirty
+                    ? 'bg-white text-black hover:bg-zinc-200'
+                    : 'bg-white/[0.05] text-zinc-500 cursor-default'
+                }`}
+              >
+                <Check className="w-3.5 h-3.5" />
+                {savingChanges ? 'Saving...' : isDirty ? `Confirm changes (${changedCount})` : 'All changes saved'}
+              </button>
+              {isDirty && (
+                <button
+                  type="button"
+                  onClick={handleDiscardChanges}
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] text-zinc-400 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] transition"
+                >
+                  Discard unsaved
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  reset();
+                  flash('Reset preview — click Confirm changes to save');
+                }}
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] text-zinc-400 hover:text-white hover:bg-white/[0.05] transition"
+              >
+                <RotateCcw className="w-3 h-3" /> Reset defaults
+              </button>
+            </div>
           )}
         </nav>
 
         {/* Main Panel Content */}
-        <div className={`flex-1 min-w-0 w-full space-y-4 ${fullPage ? '' : 'min-h-0 overflow-y-auto p-5'}`}>
+        <div className={`flex-1 min-w-0 w-full space-y-4 ${fullPage ? 'pb-24' : 'min-h-0 overflow-y-auto p-5 pb-24'}`}>
+          {/* Clean Section Heading + Status / Confirm Action */}
+          {(() => {
+            const meta = TABS.find((t) => t.id === activeVisibleTab);
+            if (!meta) return null;
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.07]">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+                    {meta.group}
+                  </div>
+                  <h2 className="text-lg font-semibold text-white mt-0.5">{meta.label}</h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">{meta.desc}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {statusMsg && (
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[11px] text-emerald-300">
+                      {statusMsg}
+                    </span>
+                  )}
+                  {isDirty && (
+                    <button
+                      type="button"
+                      onClick={handleDiscardChanges}
+                      className="px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition"
+                    >
+                      Discard
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleConfirmChanges}
+                    disabled={savingChanges || !isDirty}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition ${
+                      isDirty
+                        ? 'bg-white text-black hover:bg-zinc-200'
+                        : 'bg-white/[0.06] text-zinc-500 border border-white/[0.06] cursor-default'
+                    }`}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    {savingChanges ? 'Saving...' : isDirty ? 'Confirm changes' : 'Saved'}
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
           {/* Live Preview Banner on visual tabs — uses real .cad-card so every style slider shows live */}
           {(activeVisibleTab === 'themes' || activeVisibleTab === 'colors' || activeVisibleTab === 'typography' || activeVisibleTab === 'effects') && (
             <div className="cad-card p-5 flex flex-wrap items-center justify-between gap-4">
@@ -1459,9 +1595,9 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition"
                   >
-                    {nameSaved ? 'Saved ✓' : 'Save name'}
+                    {nameSaved ? (<><Check className="w-3.5 h-3.5" /> Saved</>) : 'Save name'}
                   </button>
                 </form>
                 <div className="text-xs text-zinc-500">Signed in as <span className="text-zinc-300">{user.email}</span></div>
@@ -1510,7 +1646,7 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
                   type="button"
                   onClick={() => {
                     reset();
-                    flash('Appearance reset to default');
+                    flash('Reset preview — click Confirm changes to save');
                   }}
                   className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-medium text-rose-300 transition"
                 >
@@ -1521,6 +1657,36 @@ export function SettingsStudio({ onClose, fullPage = false }: { onClose?: () => 
           )}
         </div>
       </div>
+
+      {/* Floating Confirm / Discard Bar whenever Settings has unsaved changes */}
+      {isDirty && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,540px)] px-4 py-3 rounded-2xl bg-[#111116]/95 border border-white/15 backdrop-blur-xl shadow-2xl flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-white">Unsaved changes</div>
+            <div className="text-[11px] text-zinc-400 tabular-nums">
+              {changedCount} setting{changedCount === 1 ? '' : 's'} modified — previewing live
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleDiscardChanges}
+              className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-zinc-200 transition"
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmChanges}
+              disabled={savingChanges}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-white text-black hover:bg-zinc-200 text-xs font-semibold transition disabled:opacity-60"
+            >
+              <Check className="w-3.5 h-3.5" />
+              {savingChanges ? 'Saving...' : 'Confirm changes'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 

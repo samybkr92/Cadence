@@ -1,5 +1,8 @@
 'use client';
 
+import { seedAvatar, type AvatarConfig } from '@/components/avatar/Avatar';
+import { sanitizeAvatar } from '@/lib/sanitizeAvatar';
+
 export type StatusMood = 'Deep Focus' | 'Exam Prep' | 'Building' | 'Rest Day' | 'Available';
 export type ProfileVisibility = 'public' | 'friends' | 'private';
 export type ChallengeCategory = 'habits' | 'study' | 'fitness' | 'reading' | 'finance' | 'mindset';
@@ -18,6 +21,9 @@ export interface UserProfile {
   bio: string;
   location: string;
   role: string;
+  avatar: AvatarConfig;
+  useCustomPhoto: boolean;
+  useCustomBanner: boolean;
   bannerUrl: string;
   bannerGradient: string;
   avatarUrl: string;
@@ -38,6 +44,7 @@ export interface FriendItem {
   name: string;
   username: string;
   avatarColor: string;
+  avatar?: AvatarConfig;
   mood: StatusMood;
   streak: number;
   weeklyXp: number;
@@ -92,12 +99,14 @@ export const FEED_KEY = 'cadence_activity_feed_v1';
 export const FREEZES_KEY = 'cadence_streak_freezes_v1';
 export const PROFILE_EVENT = 'cadence:profile-change';
 
-export const STATUS_MOODS: { id: StatusMood; emoji: string; color: string; desc: string }[] = [
-  { id: 'Deep Focus', emoji: '🎯', color: '#818cf8', desc: 'Heads down, no distractions' },
-  { id: 'Exam Prep', emoji: '📚', color: '#a78bfa', desc: 'Revising chapters & past papers' },
-  { id: 'Building', emoji: '🛠️', color: '#38bdf8', desc: 'Shipping projects & skills' },
-  { id: 'Rest Day', emoji: '🌿', color: '#4ade80', desc: 'Recovering without guilt' },
-  { id: 'Available', emoji: '✨', color: '#fbbf24', desc: 'Open for study sprints & challenges' },
+export type MoodIconId = 'target' | 'book-open' | 'hammer' | 'leaf' | 'sparkles';
+
+export const STATUS_MOODS: { id: StatusMood; icon: MoodIconId; color: string; desc: string }[] = [
+  { id: 'Deep Focus', icon: 'target', color: '#818cf8', desc: 'Heads down, no distractions' },
+  { id: 'Exam Prep', icon: 'book-open', color: '#a78bfa', desc: 'Revising chapters & past papers' },
+  { id: 'Building', icon: 'hammer', color: '#38bdf8', desc: 'Shipping projects & skills' },
+  { id: 'Rest Day', icon: 'leaf', color: '#4ade80', desc: 'Recovering without guilt' },
+  { id: 'Available', icon: 'sparkles', color: '#fbbf24', desc: 'Open for study sprints & challenges' },
 ];
 
 export const PRESET_BANNERS: { id: string; label: string; css: string }[] = [
@@ -219,11 +228,25 @@ export interface BadgeMetrics {
   focusHours: number;
 }
 
+export type BadgeIconId =
+  | 'rocket'
+  | 'flame'
+  | 'shield'
+  | 'graduation-cap'
+  | 'timer'
+  | 'book-open'
+  | 'dumbbell'
+  | 'wallet'
+  | 'target'
+  | 'users'
+  | 'trophy'
+  | 'check-circle';
+
 export interface BadgeDefinition {
   id: string;
   title: string;
   desc: string;
-  emoji: string;
+  icon: BadgeIconId;
   color: string;
   xp: number;
   progress: (m: BadgeMetrics) => { current: number; target: number };
@@ -234,7 +257,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'first_step',
     title: 'First Step',
     desc: 'Create at least 1 task in Cadence.',
-    emoji: '🚀',
+    icon: 'rocket',
     color: '#60a5fa',
     xp: 100,
     progress: (m) => ({ current: m.todosCount, target: 1 }),
@@ -243,7 +266,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'streak_7',
     title: '7-Day Momentum',
     desc: 'Reach a 7-day habit or check-in streak.',
-    emoji: '🔥',
+    icon: 'flame',
     color: '#fb923c',
     xp: 250,
     progress: (m) => ({ current: Math.max(m.currentStreak, m.longestStreak), target: 7 }),
@@ -251,8 +274,8 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: 'streak_30',
     title: 'Iron Consistency',
-    desc: 'Hold a 30-day streak (freezes count!).',
-    emoji: '🛡️',
+    desc: 'Hold a 30-day streak (freezes count).',
+    icon: 'shield',
     color: '#34d399',
     xp: 750,
     progress: (m) => ({ current: Math.max(m.currentStreak, m.longestStreak), target: 30 }),
@@ -261,7 +284,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'scholar',
     title: 'Chapter Crusher',
     desc: 'Finish 10 chapters across your Study boards.',
-    emoji: '🎓',
+    icon: 'graduation-cap',
     color: '#a78bfa',
     xp: 400,
     progress: (m) => ({ current: m.chaptersDone, target: 10 }),
@@ -270,7 +293,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'deep_worker',
     title: 'Deep Worker',
     desc: 'Log 10 focused hours with the Focus timer.',
-    emoji: '⏱️',
+    icon: 'timer',
     color: '#818cf8',
     xp: 450,
     progress: (m) => ({ current: Math.floor(m.focusHours), target: 10 }),
@@ -279,7 +302,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'bookworm',
     title: 'Avid Reader',
     desc: 'Add 5 books to your Reading shelf.',
-    emoji: '📚',
+    icon: 'book-open',
     color: '#f472b6',
     xp: 250,
     progress: (m) => ({ current: m.booksCount, target: 5 }),
@@ -288,7 +311,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'athlete',
     title: 'Consistent Athlete',
     desc: 'Log 5 gym exercises or workout sessions.',
-    emoji: '💪',
+    icon: 'dumbbell',
     color: '#fb7185',
     xp: 300,
     progress: (m) => ({ current: m.gymCount, target: 5 }),
@@ -297,7 +320,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'money_wise',
     title: 'Budget Tracker',
     desc: 'Track 10 income or expense entries.',
-    emoji: '💰',
+    icon: 'wallet',
     color: '#10b981',
     xp: 250,
     progress: (m) => ({ current: m.financeCount, target: 10 }),
@@ -306,7 +329,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'goal_setter',
     title: 'Goal Architect',
     desc: 'Set 3 monthly goals.',
-    emoji: '🎯',
+    icon: 'target',
     color: '#fbbf24',
     xp: 200,
     progress: (m) => ({ current: m.goalsCount, target: 3 }),
@@ -315,7 +338,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'circle_builder',
     title: 'Accountability Circle',
     desc: 'Connect with 3 friends on Cadence.',
-    emoji: '🤝',
+    icon: 'users',
     color: '#38bdf8',
     xp: 300,
     progress: (m) => ({ current: m.friendsCount, target: 3 }),
@@ -324,7 +347,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'challenger',
     title: 'Challenge Finisher',
     desc: 'Complete a solo or group challenge.',
-    emoji: '🏆',
+    icon: 'trophy',
     color: '#facc15',
     xp: 500,
     progress: (m) => ({ current: m.challengesCompleted, target: 1 }),
@@ -333,7 +356,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     id: 'organizer',
     title: 'Task Master',
     desc: 'Manage 20 tasks in your workspace.',
-    emoji: '✅',
+    icon: 'check-circle',
     color: '#2dd4bf',
     xp: 300,
     progress: (m) => ({ current: m.todosCount, target: 20 }),
@@ -380,6 +403,9 @@ export function getDefaultProfile(name = '', email = ''): UserProfile {
     bio: 'Building calm, consistent days with Cadence.',
     location: 'Algeria',
     role: 'Student & Builder',
+    avatar: seedAvatar(baseName),
+    useCustomPhoto: false,
+    useCustomBanner: false,
     bannerUrl: '',
     bannerGradient: PRESET_BANNERS[0].css,
     avatarUrl: '',
@@ -403,9 +429,13 @@ export function loadProfile(fallbackName = '', fallbackEmail = ''): UserProfile 
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<UserProfile>;
       const def = getDefaultProfile(fallbackName, fallbackEmail);
+      const validAvatar = sanitizeAvatar(parsed.avatar) ?? def.avatar;
       return {
         ...def,
         ...parsed,
+        avatar: validAvatar,
+        useCustomPhoto: Boolean(parsed.useCustomPhoto && parsed.avatarUrl),
+        useCustomBanner: Boolean(parsed.useCustomBanner && parsed.bannerUrl),
         socials: { ...def.socials, ...(parsed.socials || {}) },
         pinnedGoals: Array.isArray(parsed.pinnedGoals) ? parsed.pinnedGoals : def.pinnedGoals,
       };

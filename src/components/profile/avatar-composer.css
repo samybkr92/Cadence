@@ -1,0 +1,326 @@
+/* Scoped tokens + responsive grid & crop rules for AvatarComposer + Avatar frames.
+   Tuned specifically to blend seamlessly with Cadence's dark, dim, and light themes. */
+
+.avatar-kit {
+  --ak-ink: rgba(255, 255, 255, 0.1);
+  --ak-tint: var(--accent, #818cf8);
+  --ak-tint-fg: #09090b;
+  --ak-surface: rgba(255, 255, 255, 0.025);
+  --ak-raised: rgba(255, 255, 255, 0.045);
+  --ak-raised-hover: rgba(255, 255, 255, 0.085);
+  --ak-fg: #f4f4f5;
+  --ak-fg-muted: #a1a1aa;
+  --ak-border: rgba(255, 255, 255, 0.08);
+  --ak-ring: rgba(255, 255, 255, 0.18);
+}
+
+[data-color-mode="light"] .avatar-kit {
+  --ak-ink: rgba(0, 0, 0, 0.12);
+  --ak-surface: rgba(0, 0, 0, 0.025);
+  --ak-raised: rgba(0, 0, 0, 0.04);
+  --ak-raised-hover: rgba(0, 0, 0, 0.08);
+  --ak-fg: #18181b;
+  --ak-fg-muted: #52525b;
+  --ak-border: rgba(0, 0, 0, 0.1);
+  --ak-ring: rgba(0, 0, 0, 0.2);
+}
+
+/* Portrait centering inside circular/rounded avatar frames (head sits at ~43% of 120x120 box) */
+.avatar-fit {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.avatar-fit > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform: scale(1.1) translateY(5.5%);
+  transform-origin: 50% 50%;
+}
+
+/* Cadence Composer Layout */
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.composer-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ak-border);
+}
+
+.composer-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 176px;
+  height: 176px;
+  border-radius: 9999px;
+  border: 3px solid var(--ak-ring);
+  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  transition: transform 180ms ease;
+}
+
+.composer-portrait > svg {
+  width: 168px;
+  height: 168px;
+  transform: scale(1.06) translateY(5%);
+  transform-origin: 50% 50%;
+}
+
+.composer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.composer-tabs {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.composer-tabs::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 640px) {
+  .composer-tabs {
+    justify-content: flex-start;
+  }
+}
+
+.composer-panel {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 100%;
+  min-height: 220px;
+}
+
+/* 12-item pickers (6 / 4 / 3 columns for crisp legible thumbnails in Cadence) */
+.pick-grid {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  align-content: start;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  max-width: 960px;
+  margin-inline: auto;
+}
+@media (max-width: 900px) {
+  .pick-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .pick-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 6px 7px;
+  cursor: pointer;
+  border: 1px solid var(--ak-border);
+  border-radius: 14px;
+  background: var(--ak-raised);
+  overflow: hidden;
+  font: inherit;
+  color: var(--ak-fg);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+.pick:hover {
+  background: var(--ak-raised-hover);
+  border-color: var(--ak-ring);
+}
+.pick[aria-pressed="true"] {
+  border-color: var(--ak-tint);
+  box-shadow: 0 0 0 1px var(--ak-tint);
+  background: var(--ak-raised-hover);
+}
+.pick-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.pick-art > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pick.zoom-face .pick-art > svg {
+  transform: scale(1.78);
+  transform-origin: 50% 42%;
+}
+.pick.zoom-bust .pick-art > svg {
+  transform: scale(1.42);
+  transform-origin: 50% 76%;
+}
+.pick-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ak-fg-muted);
+  max-width: 100%;
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pick[aria-pressed="true"] .pick-label {
+  color: var(--ak-fg);
+}
+
+/* Haircuts grid (10 / 8 / 5 columns for comfortable viewing) */
+.hair-grid {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  align-content: start;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  max-width: 960px;
+  margin-inline: auto;
+}
+@media (max-width: 960px) {
+  .hair-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .hair-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.hair-item {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 2px;
+  cursor: pointer;
+  border-radius: 12px;
+  background: var(--ak-raised);
+  border: 1px solid var(--ak-border);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.hair-item:hover {
+  border-color: var(--ak-ring);
+  background: var(--ak-raised-hover);
+}
+.hair-item[aria-pressed="true"] {
+  border-color: var(--ak-tint);
+  box-shadow: 0 0 0 1px var(--ak-tint);
+}
+.hair-item svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* 45 patterned banners (9 / 5 columns) */
+.banner-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+}
+@media (max-width: 720px) {
+  .banner-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.banner-tile {
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+.banner-tile:hover {
+  transform: translateY(-1px);
+}
+.banner-tile[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--ak-tint), 0 0 0 4px rgba(0, 0, 0, 0.5);
+  border-color: #ffffff;
+}
+
+/* 4 colour groups x 15 swatches (5 per row) */
+.colour-groups {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+  justify-items: center;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+  .colour-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .colour-groups {
+    grid-template-columns: 1fr;
+  }
+}
+
+.swatch-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: 100%;
+  max-width: 220px;
+}
+.swatch-btn {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.swatch-btn:hover {
+  transform: scale(1.06);
+}
+.swatch-btn[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--ak-fg);
+  border-color: transparent;
+}
+
+@media (max-width: 560px) {
+  .composer-portrait {
+    width: 136px;
+    height: 136px;
+  }
+  .composer-portrait > svg {
+    width: 128px;
+    height: 128px;
+  }
+}

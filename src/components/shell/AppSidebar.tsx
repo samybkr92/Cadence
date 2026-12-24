@@ -9,6 +9,10 @@ import { SYNC_EVENT, SyncStatus, signOut } from '@/lib/sync';
 import { useUser, displayName } from '@/context/UserContext';
 import { usePlan } from '@/lib/billing';
 import { useAppearance } from '@/lib/appearance';
+import { Avatar } from '@/components/avatar/Avatar';
+import { bannerStyle } from '@/components/avatar/banner';
+import { PROFILE_EVENT, loadProfile, type UserProfile } from '@/lib/profile';
+import '@/components/profile/avatar-composer.css';
 import {
   CustomPage,
   PAGES_EVENT,
@@ -155,6 +159,14 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
   const { user, setName } = useUser();
   const { planDef, status: billingStatus, trialDaysLeft } = usePlan();
   const { appearance } = useAppearance();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    const load = () => setProfile(loadProfile(user.name, userEmail));
+    load();
+    window.addEventListener(PROFILE_EVENT, load);
+    return () => window.removeEventListener(PROFILE_EVENT, load);
+  }, [user.name, userEmail]);
 
   useEffect(() => {
     onClose();
@@ -357,8 +369,18 @@ export function AppSidebar({ onOpenCommandPalette, onExportBackup, userEmail, op
           </div>
         )}
         <button onClick={() => { setMenuOpen((v) => !v); setEditingName(null); }} className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-2xl hover:bg-white/[0.04] transition text-left">
-          <span className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-black uppercase shrink-0" style={{ background: 'var(--accent)' }}>
-            {(user.name || userEmail).charAt(0)}
+          <span
+            className="avatar-fit w-9 h-9 rounded-full shrink-0 border border-white/15 overflow-hidden"
+            style={profile ? (profile.useCustomPhoto && profile.avatarUrl ? undefined : bannerStyle(profile.avatar.banner)) : { background: 'var(--accent)' }}
+          >
+            {profile?.useCustomPhoto && profile.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.avatarUrl} alt={profile.displayName} className="w-full h-full object-cover" />
+            ) : profile ? (
+              <Avatar {...profile.avatar} size={36} bg="transparent" />
+            ) : (
+              <span className="text-xs font-semibold text-black uppercase">{(user.name || userEmail).charAt(0)}</span>
+            )}
           </span>
           <span className="flex-1 min-w-0">
             <span className="flex items-center gap-1.5">
